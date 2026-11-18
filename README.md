@@ -23,6 +23,9 @@ npm ci
 npm run typecheck
 npm test
 npm run build
+npm run check:bundle
+npx playwright install chromium
+npm run test:e2e
 npm run dev
 ```
 
@@ -56,3 +59,6 @@ The Hub in [Shared Core](https://github.com/AdityaSreevatsaK/Taiyous-Shared-Core
 Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [the domain contracts](docs/DATA_CONTRACTS.md), [security](docs/SECURITY.md), [testing](docs/TESTING.md), [the operations runbook](docs/OPERATIONS.md), [roadmap](docs/ROADMAP.md) and [session handover](docs/SESSION_HANDOVER_PROMPT.md).
 
 Open a feature PR against `master`; do not merge without successful executed checks and review. Private storage, authentication, metadata provider licence, offline support and any deployment require an approved design and security review. No protected-video scraping, DRM bypass, downloaded film/episode assets or unlicensed embedded players.
+
+## Synthetic browser previews
+The browser CI job captures **390px mobile** and **1280px desktop** screenshots of the fictional demo, uploading them as a GitHub Actions artefact on successful runs. These are non-production screenshots without personal media or data. Look at the latest successful PR workflow artefacts to review the visual layout.

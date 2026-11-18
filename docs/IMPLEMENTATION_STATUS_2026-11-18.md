@@ -26,3 +26,11 @@ Private storage, authentication, metadata provider, artwork acquisition, video p
 5. Consider Shared Core primitives only after another app demonstrates reuse.
 
 No production release, visibility change, cross-repository edit or permanent data deletion has been performed by this session.
+
+
+## Executed validation evidence (PR branch)
+GitHub Actions [run 44317388870](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/actions/runs/44317388870) at commit `051df3f330730e1552727ae7500fc551daec23ab`: `npm ci`, TypeScript typecheck, 26 Vitest unit tests, Vite production build, bundle-size check, Chromium installation and **8 Playwright browser tests all passed**.
+
+The browser suite verified no horizontal overflow at 320, 375, 390, 768 and 1280 px, separate film and series progress, specials, reversible per-episode marking, reset on refresh, filters, skip navigation and no outbound HTTP requests in the synthetic demo. Uncompressed build assets measured **163,185 bytes JS** and **9,543 bytes CSS**. A later PR revision adds 390/1280px synthetic preview screenshot artefacts; that addition needs a fresh passing run.
+
+This is not proof of a real Android/iOS device, comprehensive WCAG 2.2 audit, cross-browser compatibility, production auth, private sync, offline operation or restore readiness.

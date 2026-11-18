@@ -9,6 +9,9 @@ for (const width of [320, 375, 390, 768, 1280]) {
     const overflow = await page.evaluate(() =>
       document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
+    if (width === 390 || width === 1280) {
+      await page.screenshot({ path: `test-results/screenshots/demo-${width}px.png`, fullPage: true, animations: 'disabled' });
+    }
   });
 }
 

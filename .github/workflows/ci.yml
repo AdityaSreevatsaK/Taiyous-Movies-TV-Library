@@ -43,6 +43,13 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Exercise narrow-screen, keyboard and film/TV behaviour
         run: npm run test:e2e
+      - name: Attach synthetic layout previews
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: movies-tv-synthetic-previews
+          path: test-results/screenshots/
+          if-no-files-found: error
       - name: Attach failure evidence
         if: failure()
         uses: actions/upload-artifact@v4
