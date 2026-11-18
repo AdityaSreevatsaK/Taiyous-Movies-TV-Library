@@ -19,6 +19,7 @@ Requires **Node.js 22** and npm. No external service/API key is needed.
 ```bash
 git clone https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library.git
 cd Taiyous-Movies-TV-Library
+# Before PR #2 merges, use: git switch feature/film-tv-catalogue-progress-v1
 npm ci
 npm run typecheck
 npm test

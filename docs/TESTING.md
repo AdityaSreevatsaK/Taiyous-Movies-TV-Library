@@ -27,3 +27,7 @@ The feature branch adds `@playwright/test`, `playwright.config.ts` and `tests/ca
 Run `npm run test:e2e` after `npx playwright install chromium`. GitHub Actions installs Chromium on a runner and runs E2E after `quality`, retaining failure traces only. `npm run check:bundle` checks an uncompressed JS asset budget of 400 kB and CSS of 70 kB after `npm run build`; these are provisional guardrails, not measured real-world load times.
 
 **Limitations:** Chromium smoke tests are not full WCAG audits, actual mobile-device measurements, Firefox/WebKit compatibility checks, public deployment or evidence of private storage/offline operation. Record executed workflow SHA and results before updating completion flags. Browser test reports and traces are excluded from Git.
+
+
+## Dependency security review
+CI additionally runs `npm audit --omit=dev --audit-level=high` on the lockfile after installation. This blocks known high/critical **production** dependency advisories. Dev-only audit, provider/asset security, SBOM, secret scanning and static source review remain separate manual release checks; do not misrepresent the production audit as a complete supply-chain certification.
