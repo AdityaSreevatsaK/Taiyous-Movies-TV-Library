@@ -1,6 +1,6 @@
 # Movies & TV Data Contracts, Identity and Migration
 
-**Current type definitions:** `src/domain/types.ts`. They are intentionally local and preliminary. No persisted schema or migration has been deployed.
+**Current PR #2 implementation:** `src/domain/types.ts`, `src/domain/validation.ts` and `src/domain/progress.ts`. The v1 contract is implemented as an in-memory parse/serialise boundary with strict tests. **There is no deployed persisted schema, user data or migration yet.**
 
 ## Core entities
 MovieEntry, TelevisionEntry, VideoEntry, MovieProgress, TelevisionProgress
@@ -16,7 +16,7 @@ Use immutable opaque IDs scoped to this media kind; never use mutable titles, li
 - **Sync metadata:** opaque revision, updatedAt, tombstones, origin/device identifier if required and conflict records, separate from display data.
 
 ## Versioning and validation
-Future persisted documents must declare `schemaVersion`, `mediaKind`, revision and validated arrays/objects. Validate at the untrusted boundary (runtime, not only TypeScript), limit lengths/counts and reject duplicate IDs. Keep backward-compatible migrations version-to-version with reversible backups. Unsupported future schema versions must fail closed, never silently truncate. Do not add database or sync until an ADR chooses a store.
+The proposed v1 **catalogue document** is `{schemaVersion: 1, entries: VideoEntry[]}` and the proposed independent **progress document** is `{schemaVersion: 1, progress: VideoProgress[]}`. Every entry/progress record has its own `kind: 'movie' | 'tv'` discriminator; identity is namespaced `kind:localId`, not title/provider ID. `MovieProgress` has `watched`, `status`, optional ISO watch dates and `updatedAt`; `TelevisionProgress` has `watchedEpisodeIds`, explicit status and `updatedAt`. Source metadata IDs and artwork provenance are separate fields and must not replace local IDs. The runtime parser rejects unknown fields and future schemas, invalid types/dates/IDs, duplicate movie/TV identities, duplicate season IDs and duplicate episode IDs across a series. `serialize*Document` validates first. Unknown watched IDs from a changed provider catalogue are retained but **not counted as known watched episodes**. Future private persistence must add server-side revisions, version-to-version migrations, approved backups, access control and tested restores; it does not exist today.
 
 ## Progress and edge cases
 A film is watched as one work; TV progress is a set of watched episode IDs. A shared 'last position' field cannot represent both correctly.
@@ -30,4 +30,4 @@ Shared Core's `MediaIdentity` is a potential exchange boundary, not a replacemen
 Distinguish reversible removal from a shelf, clearing an offline cache, soft-deleting personal metadata and permanent deletion of originals. Permanent deletion requires explicit owner action, confirmation of affected objects, backups and a tested recovery path. Never cascade across other media repos.
 
 ## Next schema work
-Write `docs/DECISIONS.md` ADR for source/provider mapping; add runtime parsers and fixtures with valid, invalid and legacy versions; write migration tests; then implement an adapter behind a typed interface. Until then, the current catalogue is empty by design.
+Proposed runtime parsers, fixtures and negative tests now exist in PR #2. Next: approve ADR-006, design authenticated per-record revision-guarded storage and provider attribution/licensing; add controlled version migration with immutable backup/restore tests, intentional offline policy and error handling. This branch renders fictional fixtures only; no private data is connected.

@@ -3,7 +3,7 @@
 Act as the **Principal Engineer, domain architect, security reviewer and accessibility lead** for **Taiyous-Movies-TV-Library**:
 https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library
 
-This is ONE of five Taiyou repositories. Your session owns **only** this repository. Other sessions own Shared Core/hub, existing Novel Library, Manga, Anime and Movies & TV separately.
+This is ONE of five Taiyou repositories. Your session owns **only** this repository. Other sessions independently own Shared Core/hub, existing Novel Library, Manga and Anime.
 
 ## Mandatory preparation
 1. Inspect actual `master`, branches, open PRs, workflow failures, repo settings and current files. Do not assume historical descriptions represent current code.
@@ -15,11 +15,10 @@ This is ONE of five Taiyou repositories. Your session owns **only** this reposit
 Manage movies and television in one app while keeping film and episodic progress distinct. Concentrate on:
 Movies and TV series are discriminated domain types. Movies have watched/unwatched and optional watch dates; TV series have seasons/episodes, specials, uneven release orders and watched episode IDs.
 
-Current scaffold is deliberately small: it has types, a local search function, tests, an empty catalogue and a responsive UI. There is **NO** live data, sign-in, media source integration, playback, cloud sync or deployment. Do not misrepresent these as implemented.
+PR #2 implements a fictional, memory-only seven-item catalogue with search/filter/details, separate film and TV progress, special episodes, schema v1 runtime parsers, 26 Vitest unit tests, 8 Chromium browser tests and locked Node 22 CI. **There is still NO real private catalogue, sign-in, remote source, playback, persistence, cloud sync, offline cache or deployment.** See `docs/IMPLEMENTATION_STATUS_2026-11-18.md` and the most recent PR Actions evidence before making a new plan.
 
-## Suggested first deliverable
-Implement separate film and TV catalogue fixtures, status filters, and pure progress aggregation helpers. Keep playback out of MVP.
-Acceptance: Tests show that marking a film watched does not affect a series and that season/special handling never invents watched episodes.
+## Next deliverable after PR #2 review
+Assess visual screenshots/real-device accessibility, route-level deep linking, and public repository visibility; follow high-severity build-tool issue #3. Before any real data, obtain owner approval of proposed `docs/adr/006-private-media-data-provider-and-sync.md` covering private storage, per-app authentication, metadata terms/artwork rights, offline retention, revision-guarded writes and recovery. No deployment or video playback without explicit approval.
 
 ## Safety
 Preserve privacy and independent app operation if the hub is down. No real media/credentials in Git. No copyrighted-content scraping or paywall/DRM bypass. No cross-origin session assumptions. Keep stable IDs, typed migrations and revision-guarded personal writes when storage is added. Tests must run with synthetic fixtures and no paid API.

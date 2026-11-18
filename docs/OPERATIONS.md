@@ -7,10 +7,13 @@ Node.js 22+, Git, a recent Chromium browser and editor. Supported baseline OS: W
 ~~~powershell
 git clone https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library.git
 cd Taiyous-Movies-TV-Library
-npm install
+npm ci
 npm run typecheck
 npm test
 npm run build
+npm run check:bundle
+npx playwright install chromium
+npm run test:e2e
 npm run dev
 ~~~
 Use the local URL printed by Vite. The catalogue is intentionally empty; this is expected. If a step fails, inspect the error and Node version; do not suppress type failures or remove tests to pass CI.
