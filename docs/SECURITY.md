@@ -30,3 +30,9 @@ Use only user-owned, authorised or appropriately licensed media and metadata. Ke
 
 ## Security tests
 Unit tests for malicious strings, invalid IDs, malformed manifests and boundary values. Integration tests for unauthorised reads/writes, expired credentials, CSRF, conflict rejection, failed uploads, rollback, and offline cache eviction. Do not run private integration tests in public CI without isolated disposable fixtures.
+
+
+## Known development-tooling advisory (18 November 2026)
+[`GHSA-fc5q-39xc-vjpf`](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) is a high-severity ReDoS advisory affecting current `picomatch` releases through 4.0.7. The Vite build-tool transitive graph currently includes an affected version. No patched version was listed by GitHub on 18 November 2026. This is **not** a claim that the dev toolchain is clean.
+
+`@vitejs/plugin-react` is a **development dependency**, and the production dependency audit verifies the runtime tree independently. Issue [#3](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/issues/3) tracks upstream remediation and full `npm audit` validation. Never feed arbitrary untrusted glob patterns to build tooling or expose the local Vite dev server to untrusted networks. Do not suppress the finding or force-downgrade Vite merely to turn an audit green.

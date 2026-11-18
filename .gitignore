@@ -11,3 +11,7 @@ coverage/
 .vscode/
 *.log
 *.tsbuildinfo
+
+# Browser smoke-test outputs
+playwright-report/
+test-results/

@@ -1,10 +1,13 @@
-name: Verify scaffold
+name: Verify Movies and TV
 on:
   push:
     branches: [master]
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: movies-tv-verify-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -13,8 +16,48 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      # No lockfile on the initial scaffold. Commit one and switch to npm ci.
-      - run: npm install --no-audit --no-fund
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Audit production dependency vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Check asset size budget
+        run: npm run check:bundle
+  browser:
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium for browser smoke tests
+        run: npx playwright install --with-deps chromium
+      - name: Exercise narrow-screen, keyboard and film/TV behaviour
+        run: npm run test:e2e
+      - name: Attach synthetic layout previews
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: movies-tv-synthetic-previews
+          path: test-results/screenshots/
+          if-no-files-found: error
+      - name: Attach failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: movies-tv-browser-failure
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore

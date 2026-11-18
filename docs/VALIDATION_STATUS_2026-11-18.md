@@ -1,5 +1,7 @@
 # Scaffolding Validation Status (18 November 2026)
 
+> **Historical snapshot of the original scaffold.** The initial no-step failure was later resolved. PR #2 has since executed Node 22 quality and Chromium browser checks; consult `docs/IMPLEMENTATION_STATUS_2026-11-18.md` and the latest PR run for current verification. Preserve the original failure history below for traceability.
+
 ## What was actually committed
 movie/series domain, local search and initial UI. Playback, watchlist persistence and cross-provider metadata are not implemented.
 All documentation and source changes are on branch `chore/ecosystem-foundation-20261118` (with a PR); inspect `master` for merge state.

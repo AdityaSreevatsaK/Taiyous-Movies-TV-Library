@@ -7,7 +7,7 @@
 **Status: accepted.** The live EPUB app is not a universal media backend. Its private HF data schema and same-origin OAuth session are novel-specific. Evaluate storage options separately and record owner approval.
 
 ## ADR-003: Domain-specific progress
-**Status: accepted for design, implementation pending.** A film is watched as one work; TV progress is a set of watched episode IDs. A shared 'last position' field cannot represent both correctly. Cross-media common contracts must not erase these semantics.
+**Status: implemented in PR #2 (not yet merged/deployed).** A film is watched as one work; TV progress is a set of immutable episode IDs, including specials. Series completion is never inferred merely because all listed episodes have been checked. A shared 'last position' field cannot represent both correctly. Cross-media contracts must not erase these semantics.
 
 ## ADR-004: Shared Core adoption is opt-in and versioned
 **Status: accepted.** Shared code starts experimental and private; do not install mutable local imports from other repositories or deploy runtime Shared Core dependencies.

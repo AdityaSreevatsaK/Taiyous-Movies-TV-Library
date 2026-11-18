@@ -6,14 +6,14 @@
 - [x] Domain model and local search tests.
 - [x] CI typecheck/test/build (no deploy).
 - [x] Agent, architecture, security, contracts and operations documentation.
-- [ ] Generate and commit `package-lock.json`; move CI to `npm ci`.
-- [ ] Run a full local/CI acceptance pass and record the SHA.
+- [x] Generate and commit `package-lock.json`; move CI to `npm ci` (on PR #2 branch, merge pending).
+- [x] Run the full Node 22 CI quality and Chromium browser acceptance checks (run 44317388870, SHA 051df3f3). Local independent tests and device acceptance remain pending.
 
 ## Phase 1: read-only useful catalogue
-- [ ] Approve stable identity rules, runtime parser and documented schema migrations.
-- [ ] Build local fixture-powered catalogue, detail view and status/rating/tag filters.
-- [ ] Add responsive and accessibility tests; persist nothing sensitive yet.
-- [ ] Implement separate film and TV catalogue fixtures, status filters, and pure progress aggregation helpers. Keep playback out of MVP.
+- [x] Implement proposed version-1 local identity, runtime validators and serialisers (PR #2; not deployed; future migrations still require approval).
+- [x] Build fictional fixture-powered catalogue, detail view, title/alias/genre/status filters and distinct film/TV controls (PR #2). Ratings and tags remain future work.
+- [x] Add Chromium smoke tests for 320/375/390/768/1280px overflow, keyboard skip navigation and workflow actions (PR #2, 8 browser tests passed on 051df3f3). No sensitive persistence.
+- [x] Implement separate film/TV fictional fixtures, status filters, pure progress transformations and season/special counts (PR #2). No playback.
 - [ ] Demonstrate no accidental network calls to protected providers.
 
 ## Phase 2: private personal data
