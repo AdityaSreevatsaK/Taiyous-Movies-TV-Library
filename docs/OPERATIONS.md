@@ -38,3 +38,6 @@ For code: revert the PR or redeploy the last known good tested commit. For a fut
 
 ## Operational checklist
 Check build, mobile accessibility, empty/error/offline states, CSP, provider quota/rate limits, private asset authorisation, logs redaction, cache versions, two-device conflict behaviour and any cost implications. Document actual results before claiming production readiness.
+
+## Optional public synthetic preview
+The manual workflow at `.github/workflows/pages-preview.yml` is intentionally separate from CI and production. It publishes only fictional `dist/` assets to GitHub Pages after the owner enables Pages with `GitHub Actions` as the source and manually dispatches the workflow from `master`. See `docs/DEMO_PREVIEW.md`. This does not approve or enable real private catalogue deployment.

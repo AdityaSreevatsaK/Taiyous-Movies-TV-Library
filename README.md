@@ -4,7 +4,7 @@ A responsive **films and television tracking prototype** with a shared catalogue
 
 > **No production deployment, real personal catalogue, sign-in, metadata provider, persisted viewing history, authorised video player, sync or offline cache exists.** This is not a streaming service.
 
-## Features on this working branch
+## Features
 - Film cards and TV series cards, separate progress and stable local IDs.
 - Search by title and alias; filters by media type, genre and status.
 - Film watched/unwatched transition, optional watch date and status.
@@ -19,7 +19,6 @@ Requires **Node.js 22** and npm. No external service/API key is needed.
 ```bash
 git clone https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library.git
 cd Taiyous-Movies-TV-Library
-# Before PR #2 merges, use: git switch feature/film-tv-catalogue-progress-v1
 npm ci
 npm run typecheck
 npm test
@@ -29,8 +28,6 @@ npx playwright install chromium
 npm run test:e2e
 npm run dev
 ```
-
-**Note:** Until PR #2 is merged, the implementation listed here is available on `feature/film-tv-catalogue-progress-v1` rather than `master`. Check out that branch to try it.
 
 ## Project structure
 ```text
@@ -60,6 +57,11 @@ The Hub in [Shared Core](https://github.com/AdityaSreevatsaK/Taiyous-Shared-Core
 Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [the domain contracts](docs/DATA_CONTRACTS.md), [security](docs/SECURITY.md), [testing](docs/TESTING.md), [the operations runbook](docs/OPERATIONS.md), [roadmap](docs/ROADMAP.md) and [session handover](docs/SESSION_HANDOVER_PROMPT.md).
 
 Open a feature PR against `master`; do not merge without successful executed checks and review. Private storage, authentication, metadata provider licence, offline support and any deployment require an approved design and security review. No protected-video scraping, DRM bypass, downloaded film/episode assets or unlicensed embedded players.
+
+## Run or preview the demo
+
+- **Local:** run `npm ci && npm run dev` and open the URL printed by Vite, usually `http://127.0.0.1:5173`.
+- **Public browser demo (optional):** see [the one-time GitHub Pages setup](docs/DEMO_PREVIEW.md). Publishing is manual and the deployed site contains only fictional fixtures. It is **not** a private catalogue or production release.
 
 ## Synthetic browser previews
 The browser CI job captures **390px mobile** and **1280px desktop** screenshots of the fictional demo, uploading them as a GitHub Actions artefact on successful runs. These are non-production screenshots without personal media or data. Look at the latest successful PR workflow artefacts to review the visual layout.
