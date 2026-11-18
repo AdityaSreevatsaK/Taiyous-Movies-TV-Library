@@ -120,14 +120,15 @@ function parseProgress(value: unknown, path: string): VideoProgress {
   const updatedAt = iso(o.updatedAt, path+'.updatedAt');
   if (o.kind === 'movie') {
     keys(o, ['kind','mediaId','watched','status','watchDates','updatedAt'], path);
-    if (typeof o.watched !== 'boolean') fail(path+'.watched', 'expected boolean');
+    const watched = o.watched;
+    if (typeof watched !== 'boolean') fail(path+'.watched', 'expected boolean');
     if (!['planned','completed','dropped'].includes(String(o.status))) fail(path+'.status', 'invalid movie status');
-    if (o.watched !== (o.status === 'completed')) fail(path, 'movie watched/status mismatch');
+    if (watched !== (o.status === 'completed')) fail(path, 'movie watched/status mismatch');
     const watchDates = o.watchDates === undefined ? undefined :
       array(o.watchDates, path+'.watchDates', 100).map((v,i) => date(v, `${path}.watchDates[${i}]`));
     if (watchDates) unique(watchDates, path+'.watchDates');
-    if (!o.watched && watchDates?.length) fail(path, 'unwatched movie cannot have watch dates');
-    const movie: MovieProgress = { kind: 'movie', mediaId, watched: o.watched, status: o.status as MovieProgress['status'],
+    if (!watched && watchDates?.length) fail(path, 'unwatched movie cannot have watch dates');
+    const movie: MovieProgress = { kind: 'movie', mediaId, watched, status: o.status as MovieProgress['status'],
       ...(watchDates === undefined ? {} : { watchDates }), updatedAt };
     return movie;
   }
