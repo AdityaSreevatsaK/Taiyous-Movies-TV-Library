@@ -7,16 +7,16 @@
 - Responsive film/TV catalogue, title/alias/genre search and filters, details, reversible film watched state, controlled film/series status, and stable-ID TV episode checklists.
 - Separate `MovieProgress` / `TelevisionProgress`; per-episode known counts and stale-ID reporting; explicit rather than inferred series completion.
 - Strict schema v1 runtime parsers and serialisers (distinct metadata/progress documents), bounded arrays and strings, namespace-scoped IDs, source ID vs artwork provenance separation, version rejection and unit tests.
-- The initial scaffold CI ran successfully after a rerun. The branch's final PR checks and browser tests must be evaluated independently.
+- The initial scaffold CI ran successfully after a rerun. The domain/UI branch then passed the locked-install quality checks at `675e06ec`. The later browser and bundle-size checks require separate verification.
 
 ## Not yet implemented
 Private storage, authentication, metadata provider, artwork acquisition, video player or streaming, offline persistence, cross-device sync, backup/restore execution, production deploy, cross-repo Shared Core dependency, browser/E2E automation, ratings, notes or real user data. Demo edits **reset on refresh**. Schema v1 is not a deployed persisted format.
 
 ## Verification record
 - Node 22 with GitHub-hosted runners; original no-step failure was a runner-access/availability symptom, not a test failure.
-- A temporary branch-scoped workflow generated the npm v3 lockfile using `npm install --package-lock-only --ignore-scripts` and was removed.
+- Temporary branch-scoped workflows generated and updated the npm v3 lockfile using `npm install --package-lock-only --ignore-scripts`; both are removed in the feature history. Node 22 locked-install checks are the permanent gate.
 - Main CI should now use `npm ci`, `npm run typecheck`, `npm test`, `npm run build`. Record the final executed run URL and commit SHA in the PR before merging.
-- Manual layout checks at 320, 375, 390, 768 and 1280px remain pending unless independently performed.
+- Chromium browser smoke checks now target 320, 375, 390, 768 and 1280px; real devices, Firefox/WebKit and full accessibility review remain pending.
 
 ## Risk and next stages
 1. Review final PR CI and fix genuine errors. Confirm zero network calls and no private data leak.

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { entries } from './data/catalogue';
 import { catalogueGenres, filterCatalogue, type KindFilter, type StatusFilter } from './domain/filters';
 import {
@@ -23,6 +23,13 @@ export default function App() {
   const [genre, setGenre] = useState('all');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const detailRef = useRef<HTMLElement>(null);
+  const lastOpenRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => { if (selectedKey) detailRef.current?.focus(); }, [selectedKey]);
+  function closeDetails(): void {
+    setSelectedKey(null);
+    lastOpenRef.current?.focus();
+  }
   const genres = useMemo(() => catalogueGenres(entries), []);
   const filtered = useMemo(() => filterCatalogue(entries, progress, { query, kind, genre, status }),
     [progress, query, kind, genre, status]);
@@ -129,7 +136,7 @@ export default function App() {
             const currentStatus = p?.status ?? 'planned';
             const filmWatched = entry.kind === 'movie' && p?.kind === 'movie' && p.watched;
             return <li className="poster-card" key={mediaKey(entry.kind, entry.id)}>
-              <button type="button" className="poster-open" onClick={() => setSelectedKey(mediaKey(entry.kind, entry.id))}
+              <button type="button" className="poster-open" onClick={event => { lastOpenRef.current = event.currentTarget; setSelectedKey(mediaKey(entry.kind, entry.id)); }}
                 aria-label={`View details for ${entry.title} (${entry.kind === 'movie' ? 'film' : 'TV series'})`}>
                 <div className={`poster-art art-${index % 5}`} aria-hidden="true">
                   <span className="poster-sun">✺</span><span className="poster-monogram">{entry.title.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('')}</span>
@@ -154,11 +161,11 @@ export default function App() {
           <button type="button" className="secondary" onClick={() => { setQuery(''); setGenre('all'); setKind('all'); setStatus('all'); }}>Clear filters</button>
         </div>}
       </section>
-      {selected && <section className="details" aria-labelledby="details-heading">
+      {selected && <section className="details" ref={detailRef} tabIndex={-1} aria-labelledby="details-heading">
         <div className="details-head">
           <div><p className="eyebrow">{selected.kind === 'movie' ? 'FILM DETAILS' : 'SERIES DETAILS'}</p>
             <h2 id="details-heading">{selected.title}</h2></div>
-          <button type="button" className="secondary" onClick={() => setSelectedKey(null)}>Close details</button>
+          <button type="button" className="secondary" onClick={closeDetails}>Close details</button>
         </div>
         <p className="details-summary">{selected.synopsis ?? 'No synopsis available.'}</p>
         <div className="detail-chips"><span>{selected.releaseYear ?? 'Year unknown'}</span>

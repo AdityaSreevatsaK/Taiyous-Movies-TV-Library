@@ -19,3 +19,11 @@ Successful locked install, typecheck, tests, build, vulnerability review, browse
 
 ## Risk register
 Initial scaffolds intentionally omit persistence, authentication, image/video delivery, end-to-end tests, production CSP configuration and provider integrations. These omissions are documented, not hidden.
+
+
+## Browser and asset-size gates (PR #2)
+The feature branch adds `@playwright/test`, `playwright.config.ts` and `tests/catalogue.spec.ts` with **Chromium** checks at 320, 375, 390, 768 and 1280 CSS pixels. It also exercises film-vs-series isolation with equal titles, specials, watched toggles, refresh-clears-memory semantics, title/alias/genre/status search, keyboard skip navigation and absence of outbound HTTP requests during a demo session.
+
+Run `npm run test:e2e` after `npx playwright install chromium`. GitHub Actions installs Chromium on a runner and runs E2E after `quality`, retaining failure traces only. `npm run check:bundle` checks an uncompressed JS asset budget of 400 kB and CSS of 70 kB after `npm run build`; these are provisional guardrails, not measured real-world load times.
+
+**Limitations:** Chromium smoke tests are not full WCAG audits, actual mobile-device measurements, Firefox/WebKit compatibility checks, public deployment or evidence of private storage/offline operation. Record executed workflow SHA and results before updating completion flags. Browser test reports and traces are excluded from Git.

@@ -58,7 +58,7 @@ export interface TelevisionProgress {
   kind: 'tv';
   mediaId: string;
   watchedEpisodeIds: string[];
-  /** Status is owner-controlled; never infer series completion from listed episodes. */
+  /** Completion is owner-controlled; first watched episode can move planned to watching. */
   status: TelevisionStatus;
   updatedAt: string;
 }
