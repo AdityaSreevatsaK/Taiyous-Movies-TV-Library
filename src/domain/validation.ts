@@ -128,7 +128,7 @@ function parseProgress(value: unknown, path: string): VideoProgress {
       array(o.watchDates, path+'.watchDates', 100).map((v,i) => date(v, `${path}.watchDates[${i}]`));
     if (watchDates) unique(watchDates, path+'.watchDates');
     if (!watched && watchDates?.length) fail(path, 'unwatched movie cannot have watch dates');
-    const movie: MovieProgress = { kind: 'movie', mediaId, watched, status: o.status as MovieProgress['status'],
+    const movie: MovieProgress = { kind: 'movie', mediaId, watched: watched as boolean, status: o.status as MovieProgress['status'],
       ...(watchDates === undefined ? {} : { watchDates }), updatedAt };
     return movie;
   }
