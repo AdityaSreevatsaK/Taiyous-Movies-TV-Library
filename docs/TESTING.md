@@ -1,7 +1,7 @@
 # Test Strategy and Quality Gates
 
 ## Commands
-`npm run typecheck`, `npm test`, `npm run build`. The initial workflow runs all three on pull requests and master; no browser E2E or deployed smoke exists yet. Do not claim they do.
+`npm run typecheck`, `npm test`, `npm run build`. GitHub Actions on pull requests and `master` runs the locked install, production audit, all three commands, bundle budget, Cloudflare build check and 8 Chromium E2E tests. Deployment health and real-device testing must be checked separately.
 
 ## Testing layers
 1. **Pure unit:** search, identity, sorting, status transformations, MovieEntry, TelevisionEntry, VideoEntry, MovieProgress, TelevisionProgress, invalid/empty inputs and Unicode names.
@@ -18,16 +18,20 @@ Every new path has a positive, negative and boundary case. Tests fail on regress
 Successful locked install, typecheck, tests, build, vulnerability review, browser mobile/desktop checks, private endpoint auth tests, performance review, real-device sign-off and rollback verification. A green CI alone does not authorise deployment. Record the build SHA and scope.
 
 ## Risk register
-Initial scaffolds intentionally omit persistence, authentication, image/video delivery, end-to-end tests, production CSP configuration and provider integrations. These omissions are documented, not hidden.
+The fictional demo intentionally omits private persistence, authentication, image/video delivery, any provider integration and a tested production private-data service. Basic CSP/static security headers ship in `public/_headers`, but private API CSP rules, authentication and authorised provider integration are unimplemented.
 
 
 ## Browser and asset-size gates (PR #2)
-The feature branch adds `@playwright/test`, `playwright.config.ts` and `tests/catalogue.spec.ts` with **Chromium** checks at 320, 375, 390, 768 and 1280 CSS pixels. It also exercises film-vs-series isolation with equal titles, specials, watched toggles, refresh-clears-memory semantics, title/alias/genre/status search, keyboard skip navigation and absence of outbound HTTP requests during a demo session.
+Merged PR #2 adds `@playwright/test`, `playwright.config.ts` and `tests/catalogue.spec.ts` with **Chromium** checks at 320, 375, 390, 768 and 1280 CSS pixels. It also exercises film-vs-series isolation with equal titles, specials, watched toggles, refresh-clears-memory semantics, title/alias/genre/status search, keyboard skip navigation and absence of outbound HTTP requests during a demo session.
 
 Run `npm run test:e2e` after `npx playwright install chromium`. GitHub Actions installs Chromium on a runner and runs E2E after `quality`, retaining failure traces only. `npm run check:bundle` checks an uncompressed JS asset budget of 400 kB and CSS of 70 kB after `npm run build`; these are provisional guardrails, not measured real-world load times.
 
-**Limitations:** Chromium smoke tests are not full WCAG audits, actual mobile-device measurements, Firefox/WebKit compatibility checks, public deployment or evidence of private storage/offline operation. Record executed workflow SHA and results before updating completion flags. Browser test reports and traces are excluded from Git.
+**Limitations:** Chromium smoke tests are not full WCAG audits, actual mobile-device measurements, Firefox/WebKit compatibility checks, verified Cloudflare live deployment or evidence of private storage/offline operation. Record executed workflow SHA and results before updating completion flags. Browser test reports and traces are excluded from Git.
 
 
 ## Dependency security review
 CI additionally runs `npm audit --omit=dev --audit-level=high` on the lockfile after installation. This blocks known high/critical **production** dependency advisories. Dev-only audit, provider/asset security, SBOM, secret scanning and static source review remain separate manual release checks; do not misrepresent the production audit as a complete supply-chain certification.
+
+
+## Cloudflare Pages static demo gate
+`npm run build` must create `dist/index.html` with root-relative `/assets/` JS/CSS and copy `public/_headers` into `dist/_headers`. GitHub Actions runs `node scripts/check-cloudflare-build.mjs` after build. The check is local/static evidence, not confirmation that Cloudflare deployed or is enforcing headers at the live edge; validate the actual response and UI after the owner creates the Pages project.

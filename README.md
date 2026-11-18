@@ -2,7 +2,7 @@
 
 A responsive **films and television tracking prototype** with a shared catalogue UI and two **distinct** personal progress models. The demo currently contains **seven fictional works**. All watchlist edits are intentionally **memory-only** and reset on refresh.
 
-> **No production deployment, real personal catalogue, sign-in, metadata provider, persisted viewing history, authorised video player, sync or offline cache exists.** This is not a streaming service.
+> **No private production service, real personal catalogue, sign-in, metadata provider, persisted viewing history, authorised video player, sync or offline cache exists.** The optional Cloudflare Pages website is a **public synthetic demonstration only**. This is not a streaming service.
 
 ## Features
 - Film cards and TV series cards, separate progress and stable local IDs.
@@ -61,7 +61,7 @@ Open a feature PR against `master`; do not merge without successful executed che
 ## Run or preview the demo
 
 - **Local:** run `npm ci && npm run dev` and open the URL printed by Vite, usually `http://127.0.0.1:5173`.
-- **Public browser demo (optional):** see [the one-time GitHub Pages setup](docs/DEMO_PREVIEW.md). Publishing is manual and the deployed site contains only fictional fixtures. It is **not** a private catalogue or production release.
+- **Cloudflare Pages demo:** [https://taiyous-movies-tv-library.pages.dev/](https://taiyous-movies-tv-library.pages.dev/) after the Git-integrated project has been created and its deployment succeeds. Settings: React (Vite), `master`, `npm run build`, `dist`, repository root, `NODE_VERSION=22`. See [deployment and rollback guide](docs/DEMO_PREVIEW.md). The site is **public and synthetic**, not a private catalogue, video player or production data service. Connected pushes to `master` automatically deploy.
 
 ## Synthetic browser previews
 The browser CI job captures **390px mobile** and **1280px desktop** screenshots of the fictional demo, uploading them as a GitHub Actions artefact on successful runs. These are non-production screenshots without personal media or data. Look at the latest successful PR workflow artefacts to review the visual layout.

@@ -29,10 +29,8 @@ jobs:
         run: npm run build
       - name: Check asset size budget
         run: npm run check:bundle
-      - name: Validate GitHub Pages build path (no deployment)
-        run: |
-          npm run build -- --base=/Taiyous-Movies-TV-Library/
-          node scripts/check-preview-path.mjs
+      - name: Validate Cloudflare Pages static build (no deployment)
+        run: node scripts/check-cloudflare-build.mjs
   browser:
     needs: quality
     runs-on: ubuntu-latest

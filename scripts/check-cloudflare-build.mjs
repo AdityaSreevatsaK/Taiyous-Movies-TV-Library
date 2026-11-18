@@ -1,0 +1,17 @@
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+
+const html = await readFile('dist/index.html', 'utf8');
+const headers = await readFile('dist/_headers', 'utf8');
+
+assert.match(html, /src="\/assets\/[^"]+\.js"/,
+  'Cloudflare Pages builds must reference root-relative JavaScript assets');
+assert.match(html, /href="\/assets\/[^"]+\.css"/,
+  'Cloudflare Pages builds must reference root-relative CSS assets');
+assert.doesNotMatch(html, /\/Taiyous-Movies-TV-Library\/assets\//,
+  'GitHub Pages subpath assets are not valid for the Cloudflare origin');
+assert.match(headers, /X-Content-Type-Options:\s*nosniff/,
+  'Cloudflare Pages must publish the baseline security headers');
+assert.match(headers, /Content-Security-Policy:/,
+  'Cloudflare Pages must publish a CSP for this static demo');
+console.log('Cloudflare Pages /dist assets and baseline security headers validated.');
