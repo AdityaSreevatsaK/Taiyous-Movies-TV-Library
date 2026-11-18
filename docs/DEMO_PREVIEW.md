@@ -36,7 +36,7 @@ Before merge the Node 22 GitHub CI runs `npm ci`, production dependency audit, t
 
 After Cloudflare deploys, verify:
 1. The dashboard reports a successful deployment from the expected `master` SHA.
-2. Open the `pages.dev` origin in an incognito tab and on your phone. Refresh a nested film/series view and confirm the app loads.
+2. Open the `pages.dev` origin in an incognito tab and on your phone. Refresh the site and confirm the catalogue loads again; individual selections currently have no deep-link routes.
 3. Confirm search, film watched toggle, TV seasons/specials and reset-on-refresh work; no login or film file upload should appear.
 4. Inspect failed builds or missing CSS/JS as needed. Vite's base is `/` for this Pages origin, **not** the former GitHub repository subpath.
 5. Do not treat passing CI as proof of this public deployment or full accessibility/security validation.
