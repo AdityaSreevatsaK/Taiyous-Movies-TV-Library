@@ -6,7 +6,7 @@
 - [x] Domain model and local search tests.
 - [x] CI typecheck/test/build (no deploy).
 - [x] Agent, architecture, security, contracts and operations documentation.
-- [x] Generate and commit `package-lock.json`; move CI to `npm ci` (on PR #2 branch, merge pending).
+- [x] Generate and commit `package-lock.json`; move CI to `npm ci` (merged in PR #2).
 - [x] Run the full Node 22 CI quality and Chromium browser acceptance checks (run 44317388870, SHA 051df3f3). Local independent tests and device acceptance remain pending.
 
 ## Phase 1: read-only useful catalogue
@@ -15,6 +15,11 @@
 - [x] Add Chromium smoke tests for 320/375/390/768/1280px overflow, keyboard skip navigation and workflow actions (PR #2, 8 browser tests passed on 051df3f3). No sensitive persistence.
 - [x] Implement separate film/TV fictional fixtures, status filters, pure progress transformations and season/special counts (PR #2). No playback.
 - [ ] Demonstrate no accidental network calls to protected providers.
+
+## Public demonstration deployment
+- [x] Owner approved an independent Cloudflare Pages Git-connected **fictional demo** project, with `master`, React (Vite), `npm run build`, `dist`, `NODE_VERSION=22` and root left blank.
+- [x] Repo prepared for Cloudflare origin, root-relative assets and baseline security headers; removed unused GitHub Pages workflow.
+- [ ] Confirm Cloudflare deployment reports success and the actual `pages.dev` URL works on a phone and desktop.
 
 ## Phase 2: private personal data
 - [ ] Select private persistence backend and per-app authentication after a security ADR.

@@ -1,43 +1,50 @@
-# Optional browser preview for Taiyou's Movies & TV Library
+# Cloudflare Pages browser demo (fictional fixtures only)
 
-## What is published
-A **public**, unauthenticated **demo only**, containing seven deliberately fictional films and TV series, CSS-generated placeholder artwork and no personally identifiable information. You can search/filter and mark movie/TV episodes watched. **Everything resets when you refresh.** This is not production, personal catalogue storage, a video player or an upload interface.
+## Scope and expected site
+**Project:** `taiyous-movies-tv-library` on Cloudflare Pages
+**Expected origin:** https://taiyous-movies-tv-library.pages.dev/
 
-## One-time setup you may need to do (repository owner)
-The connected GitHub integration does not expose Pages settings, so this setup cannot be assumed to be completed. In [repository Settings](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/settings/pages):
-1. Go to **Pages** under **Code and automation**.
-2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-3. Save, if prompted.
+This address is a **target, not proof of a working deployment**. Only report live availability after Cloudflare shows deployment **Success** and the browser loads it. The currently supported interface is a seven-item *fictional* movie/TV tracker with memory-only changes that **reset on refresh**. It has no video uploads, video playback, remote metadata, private records, login, persistent progress or streaming.
 
-Then open [Actions](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/actions), select **Publish synthetic GitHub Pages demo (manual)**, choose the `master` branch and click **Run workflow**. The workflow only runs when manually dispatched; it does **not** automatically deploy with CI or pushes to master.
+## One-time GitHub connection and build settings
+Create a **new Cloudflare Pages project** linked to `AdityaSreevatsaK/Taiyous-Movies-TV-Library`. Do not connect to the Novel Library's existing Pages project or reuse its secrets.
 
-After GitHub Pages completes successfully, its expected repository-site address is:
+| Cloudflare field | Value |
+| --- | --- |
+| Project name | `taiyous-movies-tv-library` |
+| Git provider/repository | GitHub / `AdityaSreevatsaK/Taiyous-Movies-TV-Library` |
+| Production branch | `master` |
+| Framework preset | React (Vite) |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Root directory | repository root (leave advanced path blank) |
+| Environment variable | `NODE_VERSION` = `22` |
 
-`https://adityasreevatsak.github.io/Taiyous-Movies-TV-Library/`
+No extra build command, Wrangler deploy command, `wrangler.toml`, service token, GitHub Actions deploy workflow or `VITE_*` credential is needed for this **static** application. Cloudflare installs dependencies from the committed npm lockfile. The build invokes `tsc --noEmit && vite build` from `package.json`.
 
-**Do not treat this address as live until the workflow provides a successful deployment URL.** You can view your actual deployed link under the successful workflow's `github-pages` environment or the repository's Pages settings.
+**Important:** Once connected, Cloudflare Pages Git integration **automatically publishes commits to `master`**; preview deployments may also be created from feature branches. GitHub Actions CI still runs tests, but Cloudflare deployment is a **separate gate**. Do not claim it waits for or is protected by CI unless Cloudflare branch/build controls are explicitly configured and verified. Avoid pushing sensitive functionality or real data to the public site.
 
-## Validation and safety
-The workflow uses Node.js 22 with `npm ci`, a production-dependency high/critical audit, typechecking, 26 synthetic unit tests, a Vite production build using `--base=/Taiyous-Movies-TV-Library/`, an asset size check and `scripts/check-preview-path.mjs`. It uploads only `dist/` and does not contact movie databases, video providers, the novel dataset or any private backend.
+## Security and privacy
+- Only the seven synthetic catalogue fixtures are shipped as public assets; all local progress is volatile in-memory state.
+- `public/_headers` is copied into `dist/_headers` and applies baseline security headers, including a restrictive static-demo Content Security Policy. Adding future remote metadata, cover images, provider APIs or sign-in will require deliberate CSP/rights/security review and tests.
+- Never commit account tokens, private metadata, history, movie files, image copyrights or secrets into the public repository or into `VITE_*` variables.
+- The app is independent of the Novel Library's OAuth session and private Hugging Face dataset.
+- For future private functionality, introduce a deliberately reviewed Cloudflare Pages Functions/auth/data architecture. A public Pages URL is **not** authorisation.
 
-The existing CI additionally runs 8 Chromium smoke tests, including 320/375/390/768/1280px layout widths, isolated film/TV tracking and absence of outbound requests. Preview publication does not imply successful end-to-end testing of the live Pages URL.
+## Verification
+Before merge the Node 22 GitHub CI runs `npm ci`, production dependency audit, typecheck, 26 unit tests, Vite build, bundle budget, and `node scripts/check-cloudflare-build.mjs`. The Chromium job also checks 8 browser behaviours including mobile and desktop layouts and demo outbound requests.
 
-Avoid importing personal viewing history, uploads, copyrighted videos, licensed artwork or credentials into this demo. Pages is public even though there is no real authentication.
+After Cloudflare deploys, verify:
+1. The dashboard reports a successful deployment from the expected `master` SHA.
+2. Open the `pages.dev` origin in an incognito tab and on your phone. Refresh the site and confirm the catalogue loads again; individual selections currently have no deep-link routes.
+3. Confirm search, film watched toggle, TV seasons/specials and reset-on-refresh work; no login or film file upload should appear.
+4. Inspect failed builds or missing CSS/JS as needed. Vite's base is `/` for this Pages origin, **not** the former GitHub repository subpath.
+5. Do not treat passing CI as proof of this public deployment or full accessibility/security validation.
 
-## Local preview without a Pages site
-On Windows PowerShell or another Node.js 22 shell:
+## Rollback and support
+Cloudflare dashboard > Workers & Pages > project > Deployments: review the failed/successful deployment and select a known good deployment for rollback (if available). Because Git integration automatically deploys `master`, fix/revert an offending commit to avoid a later redeployment of bad code. You can disable automatic deployments under Pages branch controls if required. Cloudflare dashboard access is owner-controlled and is not assumed accessible to GitHub tools.
 
-```powershell
-git clone https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library.git
-cd Taiyous-Movies-TV-Library
-npm ci
-npm run dev
-```
+The former GitHub Pages manual workflow was removed. Do not enable GitHub Pages for this repository.
 
-Open the URL Vite prints, normally `http://127.0.0.1:5173`. No secrets or cloud accounts are needed.
-
-## Real content later
-A real watchlist requires owner decisions on a metadata source and its copyright/artwork terms, secure per-app authentication, private storage, backups and revision-safe updates (see `docs/adr/006-private-media-data-provider-and-sync.md`). Adding **movie/TV titles** with permitted metadata is planned; uploading and streaming **video files** is specifically not implemented and needs a separate rights/storage/security review.
-
-## Rollback and clean-up
-To stop publication, disable Pages via repository Settings (owner action). This does not delete source code or private data (none are in the demo). To change the preview, first review the source in `master`, then manually rerun the workflow. A failed GitHub Pages publish should not be reported as a live website.
+## Later expansion
+Real watchlists need decisions on metadata rights/licensing, authenticated private storage, revision-safe updates, backup/restore and opt-in offline cache. User-supplied **titles and notes** are not the same as serving or storing copyrighted video files. Video playback requires separately authorised rights, storage and security design.

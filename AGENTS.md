@@ -13,7 +13,7 @@ Build a secure, maintainable, privacy-respecting movies & tv application to mana
 5. Implement only the current agreed scope on a short-lived feature branch.
 6. Add tests, update docs, run CI, review the PR diff and verify the merge state before claiming completion.
 7. Do not merge changes that break the typecheck, unit tests, build, privacy rules or user-visible core functionality.
-8. Do not deploy or set production secrets without explicit owner approval.
+8. A **public static Cloudflare demo with fictional fixtures** is owner-approved; do not deploy private production data, server secrets or new sensitive services without separate explicit approval.
 
 ## Source of truth and boundaries
 - This repository owns its domain types and implementation. Shared Core's v0 contracts are **proposals**, not a migration mandate.
@@ -39,7 +39,7 @@ Propose schema changes as versioned, backwards-compatible ADRs. Never silently m
 ## Hard stop conditions
 Stop a destructive operation, forced push, production data migration, deletion of source files, disclosure of private media, unsanctioned external scraping, or authentication weakening pending explicit approval. Stop and ask for the specific required consent rather than guessing it.
 
-## Milestone state (PR #2, 18 November 2026)
-The first domain and catalogue milestone is implemented on `feature/film-tv-catalogue-progress-v1`: seven clearly synthetic works, `kind`-discriminated schemas, strict v1 runtime validation, separate movie/TV progress, filters, detailed film/season/episode UI, Node 22 locked CI and Chromium browser smoke tests. See `docs/IMPLEMENTATION_STATUS_2026-11-18.md`. This is **not** live private tracking, production deployment or storage.
+## Milestone state (18 November 2026)
+PR #2 is merged to `master`. The first domain and catalogue milestone includes: seven clearly synthetic works, `kind`-discriminated schemas, strict v1 runtime validation, separate movie/TV progress, filters, detailed film/season/episode UI, Node 22 locked CI and Chromium browser smoke tests. See `docs/IMPLEMENTATION_STATUS_2026-11-18.md`. The owner has authorised a **Cloudflare Pages synthetic public preview**, configured by Git integration to deploy from `master` once connected; it is **not** live private tracking, production storage or video playback. The prior GitHub Pages workflow was removed. See `docs/DEMO_PREVIEW.md`.
 
-**Next milestones:** review the visual/device and accessibility evidence; follow the documented dev-tool security advisory (#3); obtain owner approval on ADR-006 before private persistence, metadata, artwork, auth, offline cache, backup or deployment. Do not change another repository.
+**Next milestones:** review the visual/device and accessibility evidence; follow the documented dev-tool security advisory (#3); obtain owner approval on ADR-006 before private persistence, metadata, artwork, auth, offline cache or private production deployment. Do not change another repository.
