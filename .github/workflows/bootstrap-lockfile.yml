@@ -1,0 +1,34 @@
+# Temporary one-time lockfile refresh; delete after success.
+name: Bootstrap lockfile (temporary)
+on:
+  push:
+    branches: [feature/film-tv-catalogue-progress-v1]
+permissions:
+  contents: read
+jobs:
+  lockfile:
+    if: github.repository == 'AdityaSreevatsaK/Taiyous-Movies-TV-Library' && github.ref == 'refs/heads/feature/film-tv-catalogue-progress-v1'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Push lockfile only
+        shell: bash
+        run: |
+          test -f package-lock.json
+          git diff --exit-code -- package.json
+          git add -- package-lock.json
+          if git diff --staged --quiet; then
+            echo "Already locked"
+            exit 0
+          fi
+          git diff --staged --name-only | grep -Fx 'package-lock.json'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: classify React Vite plugin as build-only in npm lockfile'
+          git push origin HEAD:refs/heads/feature/film-tv-catalogue-progress-v1
