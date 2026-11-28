@@ -65,7 +65,7 @@ async function callback(req:Request,url:URL,c:Config,request:typeof fetch):Promi
   if(!tokenPattern.test(state)||cookie(req,stateCookie)!==state||!code||code.length>4096) return respond({error:'Invalid login attempt'},400);
   const row=await c.db.prepare('DELETE FROM oauth_attempts WHERE state_hash = ? AND expires > ? RETURNING verifier').bind(await hash(state),now()).first<{verifier:string}>();
   if(!row) return respond({error:'Expired or consumed login attempt'},400);
-  const token=await request('https://huggingface.co/oauth/token',{method:'POST',redirect:'error',headers:{Authorization:'Basic '+btoa(c.clientId+':'+c.secret),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:c.origin+'/api/private/callback',code_verifier:row.verifier})});
+  const token=await request('https://huggingface.co/oauth/token',{method:'POST',redirect:'error',headers:{Authorization:'Basic '+btoa(c.clientId+':'+c.secret),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',client_id:c.clientId,code,redirect_uri:c.origin+'/api/private/callback',code_verifier:row.verifier})});
   if(!token.ok) return respond({error:'Sign-in failed'},401);
   const data=await token.json() as {access_token?:unknown};
   if(typeof data.access_token!=='string'||!data.access_token||data.access_token.length>8192) return respond({error:'Sign-in failed'},401);

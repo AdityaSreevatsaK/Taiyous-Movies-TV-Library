@@ -67,5 +67,6 @@ jobs:
           name: movies-tv-browser-failure
           path: |
             test-results/
+            test-results-private/
             playwright-report/
           if-no-files-found: ignore
