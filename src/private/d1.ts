@@ -4,6 +4,7 @@ import { checkedValue, parseRemote, type RemoteRecord, type WriteOperation, type
 interface Statement {
   bind(...values: (string | number | null)[]): Statement;
   first<T>(): Promise<T | null>;
+  all<T>(): Promise<{results: T[]}>;
 }
 export interface PrivateDatabase { prepare(sql: string): Statement }
 interface Row { revision: number; value_json: string | null; last_operation: string }
@@ -18,6 +19,11 @@ export class D1Records {
   private async row(key: string): Promise<Row | null> {
     return this.db.prepare('SELECT revision, value_json, last_operation FROM private_records WHERE owner_subject = ? AND media_key = ?')
       .bind(this.ownerSubject,key).first<Row>();
+  }
+  async list(after = ''): Promise<RemoteRecord[]> {
+    const page = await this.db.prepare('SELECT media_key, revision, value_json, last_operation FROM private_records WHERE owner_subject = ? AND media_key > ? ORDER BY media_key LIMIT 20')
+      .bind(this.ownerSubject,after).all<Row & {media_key:string}>();
+    return page.results.map(row => remote(row.media_key,row));
   }
   async read(key: string): Promise<RemoteRecord> { return remote(key,await this.row(key)); }
   async write(op: WriteOperation): Promise<WriteResult> {

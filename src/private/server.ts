@@ -1,0 +1,127 @@
+import { D1Records, type PrivateDatabase } from './d1';
+import { checkedValue, parseRemote, type WriteOperation } from './sync';
+
+export interface PrivateEnv {
+  PRIVATE_ENABLED?: string;
+  PRIVATE_ORIGIN?: string;
+  HF_CLIENT_ID?: string;
+  HF_CLIENT_SECRET?: string;
+  HF_OWNER_SUBJECT?: string;
+  DB?: PrivateDatabase;
+}
+type Config = {origin:string; clientId:string; secret:string; owner:string; db:PrivateDatabase};
+const sessionCookie = '__Host-taiyou-screen-session';
+const stateCookie = '__Host-taiyou-screen-oauth';
+const now = () => Math.floor(Date.now()/1000);
+const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+async function digest(s:string): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+}
+async function hash(s:string) {return Array.from(await digest(s),x=>x.toString(16).padStart(2,'0')).join('');}
+async function challenge(s:string) {return btoa(String.fromCharCode(...await digest(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+const tokenPattern = /^[a-f0-9]{64}$/;
+function cookie(req:Request,name:string):string {
+  return (req.headers.get('Cookie')??'').split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='))?.slice(name.length+1)??'';
+}
+function setCookie(name:string,value:string,age:number) {
+  return name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age;
+}
+function respond(body:unknown,status=200,extra?:HeadersInit):Response {
+  const h=new Headers(extra);
+  h.set('Content-Type','application/json; charset=utf-8');
+  h.set('Cache-Control','private, no-store');
+  h.set('Referrer-Policy','no-referrer');
+  h.set('X-Content-Type-Options','nosniff');
+  return new Response(JSON.stringify(body),{status,headers:h});
+}
+function redirect(location:string,cookies:string[]):Response {
+  const h=new Headers({Location:location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});
+  for(const c of cookies) h.append('Set-Cookie',c);
+  return new Response(null,{status:303,headers:h});
+}
+function config(env:PrivateEnv,url:URL):Config|null {
+  if(env.PRIVATE_ENABLED!=='true'||!env.DB||!env.HF_CLIENT_ID||!env.HF_CLIENT_SECRET||!env.HF_OWNER_SUBJECT||env.HF_OWNER_SUBJECT.length>200||env.PRIVATE_ORIGIN!==url.origin||url.protocol!=='https:') return null;
+  return {origin:url.origin,clientId:env.HF_CLIENT_ID,secret:env.HF_CLIENT_SECRET,owner:env.HF_OWNER_SUBJECT,db:env.DB};
+}
+async function session(req:Request,c:Config):Promise<boolean> {
+  const t=cookie(req,sessionCookie);
+  if(!tokenPattern.test(t)) return false;
+  const row=await c.db.prepare('SELECT owner_subject FROM private_sessions WHERE token_hash = ? AND expires > ?').bind(await hash(t),now()).first<{owner_subject:string}>();
+  return row?.owner_subject===c.owner;
+}
+async function login(c:Config):Promise<Response> {
+  const state=random(), verifier=random(), expires=now()+600;
+  await c.db.prepare('DELETE FROM oauth_attempts WHERE expires <= ? RETURNING state_hash').bind(now()).first();
+  await c.db.prepare('INSERT INTO oauth_attempts (state_hash,verifier,expires) VALUES (?,?,?) RETURNING state_hash').bind(await hash(state),verifier,expires).first();
+  const url=new URL('https://huggingface.co/oauth/authorize');
+  url.search=new URLSearchParams({client_id:c.clientId,redirect_uri:c.origin+'/api/private/callback',response_type:'code',scope:'openid profile',state,code_challenge:await challenge(verifier),code_challenge_method:'S256'}).toString();
+  return redirect(url.toString(),[setCookie(stateCookie,state,600)]);
+}
+async function callback(req:Request,url:URL,c:Config,request:typeof fetch):Promise<Response> {
+  const state=url.searchParams.get('state')??'', code=url.searchParams.get('code')??'';
+  if(!tokenPattern.test(state)||cookie(req,stateCookie)!==state||!code||code.length>4096) return respond({error:'Invalid login attempt'},400);
+  const row=await c.db.prepare('DELETE FROM oauth_attempts WHERE state_hash = ? AND expires > ? RETURNING verifier').bind(await hash(state),now()).first<{verifier:string}>();
+  if(!row) return respond({error:'Expired or consumed login attempt'},400);
+  const token=await request('https://huggingface.co/oauth/token',{method:'POST',redirect:'error',headers:{Authorization:'Basic '+btoa(c.clientId+':'+c.secret),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:c.origin+'/api/private/callback',code_verifier:row.verifier})});
+  if(!token.ok) return respond({error:'Sign-in failed'},401);
+  const data=await token.json() as {access_token?:unknown};
+  if(typeof data.access_token!=='string'||!data.access_token||data.access_token.length>8192) return respond({error:'Sign-in failed'},401);
+  const info=await request('https://huggingface.co/oauth/userinfo',{headers:{Authorization:'Bearer '+data.access_token},redirect:'error'});
+  if(!info.ok) return respond({error:'Sign-in failed'},401);
+  const user=await info.json() as {sub?:unknown};
+  if(user.sub!==c.owner) return respond({error:'Owner account required'},403);
+  const prior=cookie(req,sessionCookie);
+  if(tokenPattern.test(prior)) await c.db.prepare('DELETE FROM private_sessions WHERE token_hash = ? RETURNING token_hash').bind(await hash(prior)).first();
+  const t=random(), age=86400;
+  await c.db.prepare('DELETE FROM private_sessions WHERE expires <= ? RETURNING token_hash').bind(now()).first();
+  await c.db.prepare('INSERT INTO private_sessions (token_hash,owner_subject,expires) VALUES (?,?,?) RETURNING token_hash').bind(await hash(t),c.owner,now()+age).first();
+  return redirect('/private',[setCookie(sessionCookie,t,age),setCookie(stateCookie,'',0)]);
+}
+async function body(req:Request):Promise<unknown> {
+  if(!req.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) throw new Error('JSON required');
+  const reader=req.body?.getReader();
+  if(!reader) throw new Error('Body required');
+  let size=0; const decoder=new TextDecoder('utf-8',{fatal:true}); let result='';
+  try {
+    while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>550000)throw new Error('Body too large');result+=decoder.decode(value,{stream:true});}
+    result+=decoder.decode();
+    return JSON.parse(result);
+  } finally {await reader.cancel().catch(()=>{});reader.releaseLock();}
+}
+function operation(input:unknown):WriteOperation {
+  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).sort().join(',')!=='baseRevision,id,key,value') throw new Error('Invalid operation');
+  const o=input as WriteOperation;
+  if(typeof o.id!=='string'||!/^[a-zA-Z0-9-]{16,100}$/.test(o.id)||!Number.isSafeInteger(o.baseRevision)||o.baseRevision<0||o.baseRevision>=Number.MAX_SAFE_INTEGER) throw new Error('Invalid operation');
+  parseRemote({key:o.key,revision:0,value:null});
+  return {...o,value:checkedValue(o.key,o.value)};
+}
+export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch=fetch):Promise<Response> {
+  const url=new URL(req.url),c=config(env,url);
+  if(!c) return respond({error:'Private service is not configured'},503);
+  const path=url.pathname.replace(/\/$/,'');
+  try {
+    if(req.method==='GET'&&path==='/api/private/login') return await login(c);
+    if(req.method==='GET'&&path==='/api/private/callback') return await callback(req,url,c,request);
+    if(!await session(req,c)) return respond({error:'Sign-in required'},401);
+    if(req.method!=='GET'&&(req.method!=='POST'||req.headers.get('Origin')!==c.origin||req.headers.get('X-Taiyou-Request')!=='1')) return respond({error:'Forbidden request'},403);
+    if(req.method==='GET'&&path==='/api/private/session') return respond({owner:c.owner});
+    if(req.method==='POST'&&path==='/api/private/logout'){
+      await c.db.prepare('DELETE FROM private_sessions WHERE token_hash = ? RETURNING token_hash').bind(await hash(cookie(req,sessionCookie))).first();
+      return respond({ok:true},200,{'Set-Cookie':setCookie(sessionCookie,'',0)});
+    }
+    const repo=new D1Records(c.db,c.owner);
+    if(req.method==='GET'&&path==='/api/private/records'){
+      const after=url.searchParams.get('after')??'';
+      if(after){try{parseRemote({key:after,revision:0,value:null});}catch{return respond({error:'Invalid cursor'},400);}}
+      const records=await repo.list(after);
+      return respond({records,next:records.length===20?records[19]!.key:null});
+    }
+    if(req.method==='POST'&&path==='/api/private/records'){
+      let op:WriteOperation;
+      try{op=operation(await body(req));}catch{return respond({error:'Invalid record operation'},400);}
+      const result=await repo.write(op);
+      return respond(result,result.status==='conflict'?409:200);
+    }
+    return respond({error:'Not found'},404);
+  }catch{return respond({error:'Private service temporarily unavailable'},503);}
+}
