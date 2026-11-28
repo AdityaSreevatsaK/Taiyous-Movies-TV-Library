@@ -96,14 +96,15 @@ export default function PrivateApp(){
   async function loadFile(file:File){
     try{
       if(file.size>20_000_000)throw new Error('File exceeds limit');
-      const text=await file.text();
-      if(file.name.toLowerCase().endsWith('.csv'))setPreview(importCsv(text,records));
-      else{
-        const imported=importLibrary(text),existing=new Set(rows.map(r=>r.remote.key)),seen=new Set(records.map(r=>duplicateKey(r.entry)));
+      const name=file.name.toLowerCase();
+      if(name.endsWith('.xlsx')){const {xlsxToCsv}=await import('./xlsx');setPreview(importCsv(await xlsxToCsv(await file.arrayBuffer()),records));}
+      else if(name.endsWith('.csv'))setPreview(importCsv(await file.text(),records));
+      else if(name.endsWith('.json')){
+        const imported=importLibrary(await file.text()),existing=new Set(rows.map(r=>r.remote.key)),seen=new Set(records.map(r=>duplicateKey(r.entry)));
         const fresh:PersonalRecord[]=[],skipped:string[]=[];
         for(const record of imported){const key=duplicateKey(record.entry);if(existing.has(recordKey(record))||seen.has(key)){skipped.push(record.entry.title);continue;}seen.add(key);fresh.push(record);}
         setPreview({records:fresh,skipped});
-      }
+      }else throw new Error('Choose an XLSX, CSV or JSON file');
     }catch(error){setNotice(message(error));setPreview(null);}
   }
   async function applyImport(){
@@ -127,7 +128,7 @@ export default function PrivateApp(){
     <form className="private-panel private-toolbar" onSubmit={add}><label className="field">Title<input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label><label className="field">Kind<select value={kind} onChange={e=>setKind(e.target.value as 'movie'|'tv')}><option value="movie">Movie</option><option value="tv">TV series</option></select></label><label className="field">Year (optional)<input type="number" min={1870} max={2200} value={year} onChange={e=>setYear(e.target.value)}/></label><button className="primary" type="submit">Add title</button><button className="secondary" type="button" disabled={title.trim().length<2} onClick={()=>void discover()}>Find on TMDB</button></form>
     {metadataResults.length>0&&<section className="private-panel"><h3>Metadata matches</h3>{metadataResults.map(c=><div className="private-toolbar" key={c.kind+':'+c.id}><span>{c.title} {c.year??''}</span><button className="secondary" onClick={()=>void addCandidate(c)}>Add selected title</button></div>)}<button className="secondary" onClick={()=>setMetadataResults([])}>Close results</button></section>}
     <details className="private-panel"><summary>About and credits</summary><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p><a href="https://www.themoviedb.org" rel="noreferrer">The Movie Database</a>. Metadata search remains disabled until the provider terms and approved logo have been verified.</p></details>
-    <section className="private-panel"><h3>Import catalogue</h3><p>CSV columns: title, kind (movie/tv), optional year, rating, status, watch_date, notes. JSON backups merge new entries only. Export Excel as CSV for now.</p><label className="field">Choose CSV or JSON<input type="file" accept=".csv,.json" onChange={e=>{const file=e.target.files?.[0];if(file)void loadFile(file);e.target.value='';}}/></label>{preview&&<div><p>{preview.records.length} new titles; {preview.skipped.length} duplicate candidates skipped.</p><p>{preview.records.slice(0,10).map(r=>r.entry.title).join(', ')}</p><button className="primary" onClick={()=>void applyImport()}>Confirm import</button> <button className="secondary" onClick={()=>setPreview(null)}>Cancel</button></div>}</section>
+    <section className="private-panel"><h3>Import catalogue</h3><p>CSV columns: title, kind (movie/tv), optional year, rating, status, watch_date, notes. JSON backups merge new entries only. XLSX imports the first worksheet, with the same headers. Formula cells and legacy XLS files are not accepted.</p><label className="field">Choose Excel, CSV or JSON<input type="file" accept=".xlsx,.csv,.json" onChange={e=>{const file=e.target.files?.[0];if(file)void loadFile(file);e.target.value='';}}/></label>{preview&&<div><p>{preview.records.length} new titles; {preview.skipped.length} duplicate candidates skipped.</p><p>{preview.records.slice(0,10).map(r=>r.entry.title).join(', ')}</p><button className="primary" onClick={()=>void applyImport()}>Confirm import</button> <button className="secondary" onClick={()=>setPreview(null)}>Cancel</button></div>}</section>
     <div className="private-toolbar"><label className="field">Search<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="field">Filter<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All titles</option><option value="movie">Movies</option><option value="tv">TV series</option></select></label></div>
     {rows.filter(r=>r.conflict).map(row=><section className="private-panel" key={row.remote.key}><h3>Sync conflict: {row.draft?.entry.title??row.conflict?.value?.entry.title??row.remote.key}</h3><details><summary>Compare local and remote</summary><div className="private-versions"><pre>{JSON.stringify(row.draft,null,2)}</pre><pre>{JSON.stringify(row.conflict?.value,null,2)}</pre></div></details><div className="private-toolbar">{(['local','remote'] as const).map(choice=><button className="secondary" key={choice} onClick={()=>{if(window.confirm('Keep '+choice+' version? Export a backup first if needed.'))void db.resolve(row.remote.key,choice).then(()=>refresh(db)).catch(e=>setNotice(message(e)));}}>Keep {choice}</button>)}</div></section>)}
     {!visible.length?<p>No matching titles. Add a film or TV series to begin.</p>:<div className="private-grid">{visible.map(record=><RecordCard key={recordKey(record)} record={record} save={save}/>)}</div>}

@@ -5,3 +5,7 @@ Use a separate Cloudflare Pages staging project and disposable D1 database. The 
 Official documentation: https://huggingface.co/docs/hub/en/oauth and https://developers.cloudflare.com/pages/functions/bindings/.
 
 Before production: exercise wrong owner, expiry, replay, logout, CSRF, bounded imports, rate limiting at the edge, real D1 restore, offline unlock, and verify no private data or secrets on public preview. Do not enable production until separately authorised. Configuration is not applied by this PR.
+
+## Metadata and workbook import
+
+TMDB search is server-side and opt-in: configure TMDB_READ_TOKEN only after reviewing accepted terms, retention/offline storage permissions, attribution and official logo requirements. Keep TMDB_TERMS_APPROVED disabled until the approved logo is present and these checks pass. Current search stages title/year/synopsis and source ID only; no automatic artwork or episode enrichment. The library can be used with manual records independently of TMDB. XLSX imports a bounded first worksheet with the same headers as CSV. Formula cells, macro-enabled archives, legacy XLS, unsafe relationships, invalid ZIP integrity and oversize files are rejected. This deliberately limited reader is not a general spreadsheet engine.
