@@ -39,6 +39,7 @@ export default function PrivateApp(){
     running.current=true;setBusy(true);
     try {
       if(await getOwner()!==store.owner)throw new Error('Authenticated account does not match offline vault');
+      setOwner(store.owner);setAuth('Signed in');setOfflineAllowed(false);
       await pull(remote=>store.receive(remote));
       for(const row of await store.list())if(dirty(row)&&!row.conflict)await store.flush(row.remote.key,write);
       await pull(remote=>store.receive(remote));
@@ -109,7 +110,7 @@ export default function PrivateApp(){
   }
   async function applyImport(){
     if(!db||!preview)return;
-    try{for(const record of preview.records){if((await db.list()).some(row=>row.remote.key===recordKey(record)))continue;await db.save(recordKey(record),record,null);}setPreview(null);await refresh(db);setNotice('Import saved locally.');if(navigator.onLine)void sync(db);}
+    try{const existing=new Set((await db.list()).map(row=>row.remote.key));for(const record of preview.records){if(existing.has(recordKey(record)))continue;await db.save(recordKey(record),record,null);existing.add(recordKey(record));}setPreview(null);await refresh(db);setNotice('Import saved locally.');if(navigator.onLine)void sync(db);}
     catch(error){await refresh(db);setNotice('Import interrupted; already saved entries retained. '+message(error));}
   }
   async function signOut(){
@@ -117,7 +118,7 @@ export default function PrivateApp(){
     try{
       if(running.current){setNotice('Synchronisation is running; try sign-out after it finishes.');return;}
       if((await db.list()).some(dirty)){setNotice('Resolve and synchronise all pending changes before signing out. Export a backup if needed.');return;}
-      if(await getOwner()!==db.owner)throw new Error('Sign in with the vault owner to sign out');await logout();await db.clear();db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setAuth('Signed out');
+      if(await getOwner()!==db.owner)throw new Error('Sign in with the vault owner to sign out');await logout();await db.clear();db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setAuth('Signed out');setOfflineAllowed(false);setPreview(null);setMetadataResults([]);setTitle('');setQuery('');setYear('');setNotice('Signed out and local vault cleared');
     }catch(error){setNotice(message(error));}
   }
   const visible=records.filter(r=>(filter==='all'||r.entry.kind===filter)&&[r.entry.title,...r.entry.aliases].some(x=>x.toLowerCase().includes(query.toLowerCase())));

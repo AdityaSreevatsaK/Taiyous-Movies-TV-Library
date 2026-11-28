@@ -87,12 +87,15 @@ export class OfflineLibrary {
     }
     throw new Error('Concurrent local changes; reload and retry');
   }
-  async list():Promise<LocalRecord[]>{
-    const pairs=await new Promise<{key:string;value:Envelope}[]>((resolve,reject)=>{
+  private snapshot():Promise<{key:string;value:Envelope}[]>{
+    return new Promise((resolve,reject)=>{
       const tx=this.db.transaction('records','readonly'),req=tx.objectStore('records').openCursor(),rows:{key:string;value:Envelope}[]=[];
       req.onsuccess=()=>{const cursor=req.result;if(cursor){rows.push({key:String(cursor.key),value:cursor.value as Envelope});cursor.continue();}};
       tx.oncomplete=()=>resolve(rows);tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
     });
+  }
+  async list():Promise<LocalRecord[]>{
+    const pairs=await this.snapshot();
     return Promise.all(pairs.map(p=>unseal<LocalRecord>(this.key,p.key,p.value)));
   }
   save(key:string,value:PersonalRecord|null,expected:PersonalRecord|null){
@@ -107,11 +110,29 @@ export class OfflineLibrary {
     return this.update(key,r=>finishWrite(r,op.id,result));
   }
   close(){this.db.close();}
-  clear():Promise<void>{
-    return new Promise((resolve,reject)=>{
-      const tx=this.db.transaction(['meta','records'],'readwrite');
-      tx.objectStore('records').clear();tx.objectStore('meta').clear();
-      tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
+  async clear():Promise<void>{
+    const snapshot=await this.snapshot(),stamps=new Map(snapshot.map(p=>[p.key,p.value.stamp]));
+    const values=await Promise.all(snapshot.map(p=>unseal<LocalRecord>(this.key,p.key,p.value)));
+    if(values.some(r=>r.pending||r.conflict||!same(r.remote.value,r.draft)))throw new Error('Unsynchronised edits retained; cannot clear the vault');
+    await new Promise<void>((resolve,reject)=>{
+      const tx=this.db.transaction(['meta','records'],'readwrite'),meta=tx.objectStore('meta'),records=tx.objectStore('records');
+      let problem='Vault changed; local data retained';
+      const check=meta.get('vault');
+      check.onsuccess=()=>{
+        const value=check.result as Metadata|undefined;
+        if(!value||!new Uint8Array(value.salt).every((v,i)=>v===new Uint8Array(this.metadata.salt)[i])){tx.abort();return;}
+        const cursor=records.openCursor();let count=0;
+        cursor.onsuccess=()=>{
+          const row=cursor.result;
+          if(row){
+            if(stamps.get(String(row.key))!==(row.value as Envelope).stamp){tx.abort();return;}
+            count++;row.continue();return;
+          }
+          if(count!==stamps.size){tx.abort();return;}
+          records.clear();meta.clear();problem='';
+        };
+      };
+      tx.oncomplete=()=>resolve();tx.onabort=()=>reject(new Error(problem||'Vault clear aborted'));tx.onerror=()=>reject(tx.error);
     });
   }
 }
