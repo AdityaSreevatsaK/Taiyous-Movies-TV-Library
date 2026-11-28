@@ -35,3 +35,7 @@ CI additionally runs `npm audit --omit=dev --audit-level=high` on the lockfile a
 
 ## Cloudflare Pages static demo gate
 `npm run build` must create `dist/index.html` with root-relative `/assets/` JS/CSS and copy `public/_headers` into `dist/_headers`. GitHub Actions runs `node scripts/check-cloudflare-build.mjs` after build. The check is local/static evidence, not confirmation that Cloudflare deployed or is enforcing headers at the live edge; validate the actual response and UI after the owner creates the Pages project.
+
+## Private tracker foundation
+
+CI also executes a full npm audit including development dependencies. Private record and sync unit tests cover 1–10 ratings, unknown viewing dates, independent viewing history, backup round-trip, namespaced identity, in-flight edits, explicit conflicts and tombstones. A local Node 22 SQLite test executes the actual migration and CAS SQL; it is not live Cloudflare D1 acceptance. IndexedDB transaction/browser, offline cold launch, authenticated HTTP, provider and recovery tests remain release gates.
