@@ -91,9 +91,11 @@ export default function PrivateApp(){
   }
   async function addCandidate(candidate:MetadataCandidate){
     try{
-      const entry=candidateEntry(candidate,crypto.randomUUID());
+      let entry=candidateEntry(candidate,crypto.randomUUID());
       if(rows.some(r=>r.draft&&r.draft.entry.kind===entry.kind&&(r.draft.entry.sourceIds?.some(s=>s.provider==='tmdb'&&s.id===candidate.id)||duplicateKey(r.draft.entry)===duplicateKey(entry))))throw new Error('Possible duplicate; edit the existing title instead');
-      await save(newPersonalRecord(entry));setMetadataResults([]);setTitle('');setYear('');
+      let warning='';
+      try{entry=addDetails(entry,await metadataDetails(candidate.kind,candidate.id));}catch{warning='Title saved; additional metadata unavailable. Use Fill missing TMDB metadata to retry.';}
+      await save(newPersonalRecord(entry));setMetadataResults([]);setTitle('');setYear('');if(warning)setNotice(warning);
     }catch(error){setNotice(message(error));}
   }
   const records=rows.flatMap(row=>row.draft?[row.draft]:[]);

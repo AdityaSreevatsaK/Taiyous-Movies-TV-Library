@@ -58,7 +58,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: movies-tv-synthetic-previews
-          path: test-results/screenshots/
+          path: |
+            test-results/screenshots/
+            test-results-private/screenshots/
           if-no-files-found: error
       - name: Attach failure evidence
         if: failure()

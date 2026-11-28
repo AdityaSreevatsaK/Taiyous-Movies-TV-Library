@@ -43,3 +43,7 @@ CI also executes a full npm audit including development dependencies. Private re
 ## Private integration and offline browser suite
 
 After npm run build, run npx playwright test --config=playwright.private.config.ts against the production preview. Synthetic API mocks exercise vault unlock, service worker control, offline cold reload, wrong passphrase and locally persisted rating. The existing public demo browser suite remains separate. No provider keys or real user records in CI. These tests are staged, not verified until actually executed.
+
+## Cinematic catalogue and provider enrichment
+
+The private production-preview suite adds 320/375/390/768/1280px overflow checks and captures only synthetic private screenshots. Combined collection/rating filters, viewing statistics and collection edits are tested against an in-memory mock API with revision checks. Provider details and season tests use synthetic TMDB responses; no credentials or external calls. Actual provider terms, logo, artwork delivery and real D1/OAuth acceptance remain external gates.
