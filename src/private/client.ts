@@ -39,3 +39,12 @@ export async function metadata(kind:'movie'|'tv',query:string):Promise<import('.
   const {parseCandidate}=await import('./tmdb');
   return data.results.map(parseCandidate);
 }
+
+export async function metadataDetails(kind:'movie'|'tv',id:string){
+ const {parseDetails}=await import('./enrichment');
+ return parseDetails(await (await call('metadata/details?'+new URLSearchParams({kind,id}))).json());
+}
+export async function metadataSeason(id:string,season:number){
+ const {parseSeason}=await import('./enrichment');
+ return parseSeason(await (await call('metadata/season?'+new URLSearchParams({id,season:String(season)}))).json());
+}

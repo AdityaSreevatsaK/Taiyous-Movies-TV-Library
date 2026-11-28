@@ -1,5 +1,6 @@
 import { D1Records, type PrivateDatabase } from './d1';
 import {searchMetadata} from './tmdb';
+import {getDetails,getSeason,validPoster} from './enrichment';
 import { checkedValue, parseRemote, type WriteOperation } from './sync';
 
 export interface PrivateEnv {
@@ -117,6 +118,29 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
       const kind=url.searchParams.get('kind'),query=(url.searchParams.get('q')??'').trim();
       if((kind!=='movie'&&kind!=='tv')||query.length<2||query.length>150)return respond({error:'Invalid search'},400);
       return respond({results:await searchMetadata(kind,query,env.TMDB_READ_TOKEN,request)});
+    }
+    if(req.method==='GET'&&['/api/private/metadata/details','/api/private/metadata/season','/api/private/metadata/poster'].includes(path)){
+      if(env.TMDB_TERMS_APPROVED!=='true'||!env.TMDB_READ_TOKEN)return respond({error:'Metadata provider not configured'},503);
+      if(path.endsWith('/poster')){
+        const image=url.searchParams.get('path');
+        if(!validPoster(image))return respond({error:'Invalid poster path'},400);
+        const upstream=await request('https://image.tmdb.org/t/p/w342'+image,{redirect:'error',signal:AbortSignal.timeout(10000)});
+        const contentType=upstream.headers.get('Content-Type')??'';
+        if(!upstream.ok||!['image/jpeg','image/png','image/webp'].includes(contentType)||!upstream.body)return respond({error:'Poster unavailable'},404);
+        const reader=upstream.body.getReader();let size=0;const chunks:Uint8Array[]=[];
+        try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1_000_000)throw new Error('Poster too large');chunks.push(value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+        const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+        return new Response(bytes,{headers:{'Content-Type':contentType,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}});
+      }
+      const kind=url.searchParams.get('kind'),id=url.searchParams.get('id')??'';
+      if(!/^[1-9]\d{0,14}$/.test(id))return respond({error:'Invalid provider ID'},400);
+      if(path.endsWith('/details')){
+        if(kind!=='movie'&&kind!=='tv')return respond({error:'Invalid media kind'},400);
+        return respond(await getDetails(kind,id,env.TMDB_READ_TOKEN,request));
+      }
+      const season=url.searchParams.get('season')??'';
+      if(!/^\d{1,6}$/.test(season)||Number(season)>100000)return respond({error:'Invalid season number'},400);
+      return respond(await getSeason(id,Number(season),env.TMDB_READ_TOKEN,request));
     }
     const repo=new D1Records(c.db,c.owner);
     if(req.method==='GET'&&path==='/api/private/records'){
