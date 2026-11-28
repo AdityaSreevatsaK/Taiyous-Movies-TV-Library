@@ -1,0 +1,35 @@
+import type {VideoEntry} from '../domain/types';
+export interface MetadataCandidate {kind:'movie'|'tv';id:string;title:string;year?:number;synopsis?:string}
+export function parseCandidate(input:unknown):MetadataCandidate{
+  if(!input||typeof input!=='object')throw new Error('Invalid metadata candidate');
+  const v=input as MetadataCandidate;
+  if((v.kind!=='movie'&&v.kind!=='tv')||typeof v.id!=='string'||!/^\d{1,15}$/.test(v.id)||typeof v.title!=='string'||!v.title.trim()||v.title.length>200)throw new Error('Invalid metadata candidate');
+  if(v.year!==undefined&&(!Number.isInteger(v.year)||v.year<1870||v.year>2200))throw new Error('Invalid metadata year');
+  if(v.synopsis!==undefined&&(typeof v.synopsis!=='string'||!v.synopsis.trim()||v.synopsis.length>2000))throw new Error('Invalid metadata synopsis');
+  return {kind:v.kind,id:v.id,title:v.title.trim(),...(v.year!==undefined?{year:v.year}:{}),...(v.synopsis?{synopsis:v.synopsis.trim()}:{})};
+}
+export function candidateEntry(input:MetadataCandidate,id:string):VideoEntry{
+  const c=parseCandidate(input);
+  const base={id,title:c.title,aliases:[],genres:[],sourceIds:[{provider:'tmdb',id:c.id}],...(c.year?{releaseYear:c.year}:{}),...(c.synopsis?{synopsis:c.synopsis}:{})};
+  return c.kind==='movie'?{...base,kind:'movie'}:{...base,kind:'tv',seasons:[]};
+}
+export async function searchMetadata(kind:'movie'|'tv',query:string,token:string,request:typeof fetch=fetch):Promise<MetadataCandidate[]>{
+  const url=new URL('https://api.themoviedb.org/3/search/'+kind);
+  url.search=new URLSearchParams({query,include_adult:'false',language:'en-US',page:'1'}).toString();
+  const response=await request(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw new Error('Metadata service unavailable');
+  const data=await response.json() as {results?:unknown[]};
+  if(!Array.isArray(data.results))throw new Error('Invalid provider response');
+  const results:MetadataCandidate[]=[];
+  for(const input of data.results.slice(0,20)){
+    if(!input||typeof input!=='object')continue;
+    const v=input as Record<string,unknown>;
+    const title=v[kind==='movie'?'title':'name'],date=v[kind==='movie'?'release_date':'first_air_date'];
+    if(v.adult===true||!Number.isSafeInteger(v.id)||Number(v.id)<=0||typeof title!=='string'||!title.trim())continue;
+    const year=typeof date==='string'&&/^\d{4}-/.test(date)?Number(date.slice(0,4)):0;
+    const synopsis=typeof v.overview==='string'?v.overview.trim().slice(0,2000).trim():'';
+    try{results.push(parseCandidate({kind,id:String(v.id),title:title.trim().slice(0,200).trim(),...(year>=1870&&year<=2200?{year}:{}),...(synopsis?{synopsis}:{})}));}catch{continue;}
+    if(results.length===10)break;
+  }
+  return results;
+}

@@ -31,3 +31,11 @@ export async function write(op:WriteOperation):Promise<WriteResult>{
   return {status:data.status,remote:parseRemote(data.remote)};
 }
 export async function logout(){await call('logout',{method:'POST',headers});}
+
+export async function metadata(kind:'movie'|'tv',query:string):Promise<import('./tmdb').MetadataCandidate[]> {
+  const response=await call('metadata?'+new URLSearchParams({kind,q:query}));
+  const data=await response.json() as {results:unknown[]};
+  if(!Array.isArray(data.results)||data.results.length>10)throw new Error('Invalid metadata results');
+  const {parseCandidate}=await import('./tmdb');
+  return data.results.map(parseCandidate);
+}

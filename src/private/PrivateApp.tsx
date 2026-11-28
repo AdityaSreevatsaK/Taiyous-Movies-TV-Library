@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {OfflineLibrary} from './offline';
-import {getOwner,pull,write,logout,ApiError} from './client';
+import {getOwner,pull,write,logout,metadata,ApiError} from './client';
 import {changeProgress,exportLibrary,importLibrary,localViewingDate,newPersonalRecord,parsePersonalRecord,recordKey,recordViewing,type PersonalRecord} from './records';
+import {candidateEntry,type MetadataCandidate} from './tmdb';
 import {importCsv,duplicateKey} from './csv';
 import {same,type LocalRecord} from './sync';
 import {setEpisodeWatched,setMovieStatus,setTelevisionStatus} from '../domain/progress';
@@ -23,6 +24,7 @@ export default function PrivateApp(){
   const [db,setDb]=useState<OfflineLibrary|null>(null),[rows,setRows]=useState<LocalRecord[]>([]);
   const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[query,setQuery]=useState(''),[filter,setFilter]=useState('all');
   const [title,setTitle]=useState(''),[kind,setKind]=useState<'movie'|'tv'>('movie'),[year,setYear]=useState('');
+  const [metadataResults,setMetadataResults]=useState<MetadataCandidate[]>([]);
   const [preview,setPreview]=useState<{records:PersonalRecord[];skipped:string[]}|null>(null);
   const running=useRef(false);
   const storeRef=useRef<OfflineLibrary|null>(null);
@@ -79,6 +81,17 @@ export default function PrivateApp(){
       await save(newPersonalRecord(entry));setTitle('');setYear('');
     }catch(error){setNotice(message(error));}
   }
+  async function discover(){
+    setMetadataResults([]);
+    try{setMetadataResults(await metadata(kind,title.trim()));}catch(error){setNotice(message(error));}
+  }
+  async function addCandidate(candidate:MetadataCandidate){
+    try{
+      const entry=candidateEntry(candidate,crypto.randomUUID());
+      if(rows.some(r=>r.draft&&r.draft.entry.kind===entry.kind&&(r.draft.entry.sourceIds?.some(s=>s.provider==='tmdb'&&s.id===candidate.id)||duplicateKey(r.draft.entry)===duplicateKey(entry))))throw new Error('Possible duplicate; edit the existing title instead');
+      await save(newPersonalRecord(entry));setMetadataResults([]);setTitle('');setYear('');
+    }catch(error){setNotice(message(error));}
+  }
   const records=rows.flatMap(row=>row.draft?[row.draft]:[]);
   async function loadFile(file:File){
     try{
@@ -110,8 +123,10 @@ export default function PrivateApp(){
   return <div className="private-site"><header className="private-header"><div><small>TAIYOU'S</small><h2>Screen Library</h2></div><a href="/">Public demo</a></header><main className="private-main">
     {!db?<section className="private-panel"><h1>Every story.<br/><em>One private shelf.</em></h1><p>{auth}</p>{(owner||offlineAllowed)&&<><p>Use a strong separate passphrase to create or unlock this device's encrypted offline vault. The passphrase is not sent to the server. Forgotten passphrases cannot recover unsynchronised local edits. Keep a backup.</p><form onSubmit={e=>{e.preventDefault();void open();}}><label className="field">Offline vault passphrase<input type="password" autoComplete="current-password" minLength={12} maxLength={256} required value={passphrase} onChange={e=>setPassphrase(e.target.value)}/></label><button className="primary" disabled={opening} type="submit">{opening?'Unlocking…':'Open trusted-device library'}</button></form></>}{!owner&&<a className="primary" href="/api/private/login">Sign in with Hugging Face</a>}</section>:<>
     <p className="eyebrow">YOUR PERSONAL COLLECTION</p><h1>My library.</h1>
-    <div className="private-toolbar"><span>{records.length} titles · {rows.filter(dirty).length} pending · {rows.filter(r=>r.conflict).length} conflicts</span><button className="secondary" disabled={busy} onClick={()=>void sync(db)}>{busy?'Synchronising…':'Synchronise'}</button><button className="secondary" onClick={()=>{try{download(records);}catch(error){setNotice(message(error));}}}>Export backup</button><button className="secondary" disabled={busy} onClick={()=>{db.close();storeRef.current=null;setRows([]);setDb(null);setPreview(null);}}>Lock vault</button><button className="secondary" disabled={busy} onClick={()=>void signOut()}>Sign out</button></div>
-    <form className="private-panel private-toolbar" onSubmit={add}><label className="field">Title<input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label><label className="field">Kind<select value={kind} onChange={e=>setKind(e.target.value as 'movie'|'tv')}><option value="movie">Movie</option><option value="tv">TV series</option></select></label><label className="field">Year (optional)<input type="number" min={1870} max={2200} value={year} onChange={e=>setYear(e.target.value)}/></label><button className="primary" type="submit">Add title</button></form>
+    <div className="private-toolbar"><span>{records.length} titles · {rows.filter(dirty).length} pending · {rows.filter(r=>r.conflict).length} conflicts</span><button className="secondary" disabled={busy} onClick={()=>void sync(db)}>{busy?'Synchronising…':'Synchronise'}</button><button className="secondary" onClick={()=>{try{download(records);}catch(error){setNotice(message(error));}}}>Export backup</button><button className="secondary" disabled={busy} onClick={()=>{db.close();storeRef.current=null;setRows([]);setDb(null);setPreview(null);setMetadataResults([]);setTitle('');setQuery('');setYear('');setNotice('Vault locked');}}>Lock vault</button><button className="secondary" disabled={busy} onClick={()=>void signOut()}>Sign out</button></div>
+    <form className="private-panel private-toolbar" onSubmit={add}><label className="field">Title<input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label><label className="field">Kind<select value={kind} onChange={e=>setKind(e.target.value as 'movie'|'tv')}><option value="movie">Movie</option><option value="tv">TV series</option></select></label><label className="field">Year (optional)<input type="number" min={1870} max={2200} value={year} onChange={e=>setYear(e.target.value)}/></label><button className="primary" type="submit">Add title</button><button className="secondary" type="button" disabled={title.trim().length<2} onClick={()=>void discover()}>Find on TMDB</button></form>
+    {metadataResults.length>0&&<section className="private-panel"><h3>Metadata matches</h3>{metadataResults.map(c=><div className="private-toolbar" key={c.kind+':'+c.id}><span>{c.title} {c.year??''}</span><button className="secondary" onClick={()=>void addCandidate(c)}>Add selected title</button></div>)}<button className="secondary" onClick={()=>setMetadataResults([])}>Close results</button></section>}
+    <details className="private-panel"><summary>About and credits</summary><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p><a href="https://www.themoviedb.org" rel="noreferrer">The Movie Database</a>. Metadata search remains disabled until the provider terms and approved logo have been verified.</p></details>
     <section className="private-panel"><h3>Import catalogue</h3><p>CSV columns: title, kind (movie/tv), optional year, rating, status, watch_date, notes. JSON backups merge new entries only. Export Excel as CSV for now.</p><label className="field">Choose CSV or JSON<input type="file" accept=".csv,.json" onChange={e=>{const file=e.target.files?.[0];if(file)void loadFile(file);e.target.value='';}}/></label>{preview&&<div><p>{preview.records.length} new titles; {preview.skipped.length} duplicate candidates skipped.</p><p>{preview.records.slice(0,10).map(r=>r.entry.title).join(', ')}</p><button className="primary" onClick={()=>void applyImport()}>Confirm import</button> <button className="secondary" onClick={()=>setPreview(null)}>Cancel</button></div>}</section>
     <div className="private-toolbar"><label className="field">Search<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="field">Filter<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All titles</option><option value="movie">Movies</option><option value="tv">TV series</option></select></label></div>
     {rows.filter(r=>r.conflict).map(row=><section className="private-panel" key={row.remote.key}><h3>Sync conflict: {row.draft?.entry.title??row.conflict?.value?.entry.title??row.remote.key}</h3><details><summary>Compare local and remote</summary><div className="private-versions"><pre>{JSON.stringify(row.draft,null,2)}</pre><pre>{JSON.stringify(row.conflict?.value,null,2)}</pre></div></details><div className="private-toolbar">{(['local','remote'] as const).map(choice=><button className="secondary" key={choice} onClick={()=>{if(window.confirm('Keep '+choice+' version? Export a backup first if needed.'))void db.resolve(row.remote.key,choice).then(()=>refresh(db)).catch(e=>setNotice(message(e)));}}>Keep {choice}</button>)}</div></section>)}
@@ -122,8 +137,8 @@ export default function PrivateApp(){
 }
 function RecordCard({record:r,save}:{record:PersonalRecord;save:(record:PersonalRecord,expected:PersonalRecord)=>Promise<void>}){
   const [date,setDate]=useState(localViewingDate()),[season,setSeason]=useState(''),[episode,setEpisode]=useState(''),[seasonId,setSeasonId]=useState('');
-  const [notes,setNotes]=useState(r.annotations.notes),[title,setTitle]=useState(r.entry.title);
-  useEffect(()=>{setNotes(r.annotations.notes);setTitle(r.entry.title);},[r.annotations.notes,r.entry.title]);
+  const [notes,setNotes]=useState(r.annotations.notes),[title,setTitle]=useState(r.entry.title),[synopsis,setSynopsis]=useState(r.entry.synopsis??''),[year,setYear]=useState(r.entry.releaseYear?.toString()??'');
+  useEffect(()=>{setNotes(r.annotations.notes);setTitle(r.entry.title);setSynopsis(r.entry.synopsis??'');setYear(r.entry.releaseYear?.toString()??'');},[r.annotations.notes,r.entry.title,r.entry.synopsis,r.entry.releaseYear]);
   const update=(next:PersonalRecord)=>void save(next,r).catch(()=>{});
   const annotate=(value:Partial<PersonalRecord['annotations']>)=>update({...r,annotations:{...r.annotations,...value}});
   function status(value:string){
@@ -146,7 +161,7 @@ function RecordCard({record:r,save}:{record:PersonalRecord;save:(record:Personal
   return <article className="private-panel private-record"><p className="eyebrow">{r.entry.kind==='movie'?'FILM':'TELEVISION'} {r.entry.releaseYear??''}</p><h2>{r.entry.title}</h2>
     <div className="private-toolbar"><label className="field">Status<select value={r.progress.status} onChange={e=>status(e.target.value)}>{(r.entry.kind==='movie'?films:statuses).map(s=><option key={s}>{s}</option>)}</select></label><label className="field">Your rating<select value={r.annotations.rating??''} onChange={e=>annotate({rating:e.target.value?Number(e.target.value):null})}><option value="">Unrated</option>{Array.from({length:10},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label></div>
     <label><input type="checkbox" checked={r.annotations.favourite} onChange={e=>annotate({favourite:e.target.checked})}/> Favourite</label>
-    <details><summary>Metadata and notes</summary><label className="field">Title<input value={title} maxLength={200} onChange={e=>setTitle(e.target.value)}/></label><label className="field">Notes<textarea value={notes} maxLength={10000} onChange={e=>setNotes(e.target.value)}/></label><button className="secondary" onClick={()=>update({...r,entry:{...r.entry,title:title.trim()},annotations:{...r.annotations,notes}})}>Save details</button></details>
+    <details><summary>Metadata and notes</summary><label className="field">Title<input value={title} maxLength={200} onChange={e=>setTitle(e.target.value)}/></label><label className="field">Release year<input type="number" min={1870} max={2200} value={year} onChange={e=>setYear(e.target.value)}/></label><label className="field">Synopsis<textarea maxLength={2000} value={synopsis} onChange={e=>setSynopsis(e.target.value)}/></label><label className="field">Notes<textarea value={notes} maxLength={10000} onChange={e=>setNotes(e.target.value)}/></label><button className="secondary" onClick={()=>update({...r,entry:{...r.entry,title:title.trim(),releaseYear:year?Number(year):undefined,synopsis:synopsis.trim()||undefined},annotations:{...r.annotations,notes}})}>Save details</button></details>
     {r.entry.kind==='movie'&&<div className="private-toolbar"><label className="field">Viewing date (optional)<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><button className="secondary" onClick={()=>update(recordViewing(r,{id:crypto.randomUUID(),date:date||null}))}>Log viewing</button></div>}
     {r.entry.kind==='tv'&&r.progress.kind==='tv'&&<details><summary>Seasons and episodes</summary><div className="private-toolbar"><label className="field">New season<input value={season} maxLength={200} onChange={e=>setSeason(e.target.value)}/></label><button className="secondary" onClick={addSeason}>Add season</button></div>
     <div className="private-toolbar"><label className="field">Season<select value={seasonId} onChange={e=>setSeasonId(e.target.value)}><option value="">Select</option>{r.entry.seasons.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></label><label className="field">New episode<input value={episode} maxLength={200} onChange={e=>setEpisode(e.target.value)}/></label><button className="secondary" onClick={addEpisode}>Add episode</button></div>

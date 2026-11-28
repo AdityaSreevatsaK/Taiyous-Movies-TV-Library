@@ -1,4 +1,5 @@
 import { D1Records, type PrivateDatabase } from './d1';
+import {searchMetadata} from './tmdb';
 import { checkedValue, parseRemote, type WriteOperation } from './sync';
 
 export interface PrivateEnv {
@@ -8,6 +9,8 @@ export interface PrivateEnv {
   HF_CLIENT_SECRET?: string;
   HF_OWNER_SUBJECT?: string;
   DB?: PrivateDatabase;
+  TMDB_READ_TOKEN?: string;
+  TMDB_TERMS_APPROVED?: string;
 }
 type Config = {origin:string; clientId:string; secret:string; owner:string; db:PrivateDatabase};
 const sessionCookie = '__Host-taiyou-screen-session';
@@ -108,6 +111,12 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
     if(req.method==='POST'&&path==='/api/private/logout'){
       await c.db.prepare('DELETE FROM private_sessions WHERE token_hash = ? RETURNING token_hash').bind(await hash(cookie(req,sessionCookie))).first();
       return respond({ok:true},200,{'Set-Cookie':setCookie(sessionCookie,'',0)});
+    }
+    if(req.method==='GET'&&path==='/api/private/metadata'){
+      if(env.TMDB_TERMS_APPROVED!=='true'||!env.TMDB_READ_TOKEN)return respond({error:'Metadata provider not configured'},503);
+      const kind=url.searchParams.get('kind'),query=(url.searchParams.get('q')??'').trim();
+      if((kind!=='movie'&&kind!=='tv')||query.length<2||query.length>150)return respond({error:'Invalid search'},400);
+      return respond({results:await searchMetadata(kind,query,env.TMDB_READ_TOKEN,request)});
     }
     const repo=new D1Records(c.db,c.owner);
     if(req.method==='GET'&&path==='/api/private/records'){

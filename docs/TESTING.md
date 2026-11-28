@@ -39,3 +39,7 @@ CI additionally runs `npm audit --omit=dev --audit-level=high` on the lockfile a
 ## Private tracker foundation
 
 CI also executes a full npm audit including development dependencies. Private record and sync unit tests cover 1–10 ratings, unknown viewing dates, independent viewing history, backup round-trip, namespaced identity, in-flight edits, explicit conflicts and tombstones. A local Node 22 SQLite test executes the actual migration and CAS SQL; it is not live Cloudflare D1 acceptance. IndexedDB transaction/browser, offline cold launch, authenticated HTTP, provider and recovery tests remain release gates.
+
+## Private integration and offline browser suite
+
+After npm run build, run npx playwright test --config=playwright.private.config.ts against the production preview. Synthetic API mocks exercise vault unlock, service worker control, offline cold reload, wrong passphrase and locally persisted rating. The existing public demo browser suite remains separate. No provider keys or real user records in CI. These tests are staged, not verified until actually executed.
