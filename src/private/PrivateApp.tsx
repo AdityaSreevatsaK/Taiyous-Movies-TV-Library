@@ -19,6 +19,7 @@ function download(records:PersonalRecord[]){
 }
 export default function PrivateApp(){
   const [owner,setOwner]=useState<string|null>(null),[auth,setAuth]=useState('Checking private service…');
+  const [offlineAllowed,setOfflineAllowed]=useState(false),[passphrase,setPassphrase]=useState(''),[opening,setOpening]=useState(false);
   const [db,setDb]=useState<OfflineLibrary|null>(null),[rows,setRows]=useState<LocalRecord[]>([]);
   const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[query,setQuery]=useState(''),[filter,setFilter]=useState('all');
   const [title,setTitle]=useState(''),[kind,setKind]=useState<'movie'|'tv'>('movie'),[year,setYear]=useState('');
@@ -27,7 +28,7 @@ export default function PrivateApp(){
   const storeRef=useRef<OfflineLibrary|null>(null);
   useEffect(()=>{
     let active=true;
-    getOwner().then(value=>{if(active){setOwner(value);setAuth('Signed in');}}).catch(error=>{if(active)setAuth(error instanceof ApiError&&error.status===401?'Sign in to open your private library':message(error));});
+    getOwner().then(value=>{if(active){setOwner(value);setAuth('Signed in');}}).catch(error=>{if(active){setOfflineAllowed(!(error instanceof ApiError));setAuth(error instanceof ApiError&&error.status===401?'Sign in to open your private library':message(error));}});
     return()=>{active=false;storeRef.current?.close();storeRef.current=null;};
   },[]);
   const refresh=async (store:OfflineLibrary)=>setRows(await store.list());
@@ -35,11 +36,12 @@ export default function PrivateApp(){
     if(running.current)return;
     running.current=true;setBusy(true);
     try {
+      if(await getOwner()!==store.owner)throw new Error('Authenticated account does not match offline vault');
       await pull(remote=>store.receive(remote));
       for(const row of await store.list())if(dirty(row)&&!row.conflict)await store.flush(row.remote.key,write);
       await pull(remote=>store.receive(remote));
       setNotice('Synchronisation complete. Conflicts or newer edits, if any, remain pending.');
-    }catch(error){setNotice('Local edits retained. '+message(error));}
+    }catch(error){setNotice('Local edits retained. '+message(error));if(error instanceof ApiError&&error.status===401)setAuth('Session expired');}
     finally{try{await refresh(store);}catch(error){setNotice(message(error));}running.current=false;setBusy(false);}
   }
   useEffect(()=>{
@@ -50,14 +52,23 @@ export default function PrivateApp(){
     return()=>{window.removeEventListener('online',reconnect);window.clearInterval(interval);};
   },[db]);
   async function open(){
-    if(!owner)return;
-    try{const store=await OfflineLibrary.open(owner);storeRef.current=store;setDb(store);await refresh(store);void sync(store);}
-    catch(error){setNotice(message(error));}
+    if(!owner&&!offlineAllowed)return;
+    setOpening(true);
+    try{
+      const store=await OfflineLibrary.open(owner,passphrase);
+      storeRef.current=store;setDb(store);setPassphrase('');await refresh(store);
+      if(owner){
+        if('serviceWorker' in navigator){
+          void navigator.serviceWorker.register('/screen-offline.js',{scope:'/private'}).then(()=>setNotice('Offline shell registration requested. Keep this page online until installation finishes.')).catch(()=>setNotice('Vault opened, but offline shell registration failed. Offline reload is not ready.'));
+        }
+        void sync(store);
+      }
+    }catch(error){setNotice(message(error));}finally{setOpening(false);}
   }
-  async function save(record:PersonalRecord){
+  async function save(record:PersonalRecord,expected:PersonalRecord|null=null){
     if(!db)return;
-    try{const value=parsePersonalRecord(record);await db.save(recordKey(value),value);await refresh(db);setNotice('Saved on this device.');if(navigator.onLine)void sync(db);}
-    catch(error){setNotice(message(error));}
+    try{const value=parsePersonalRecord(record);await db.save(recordKey(value),value,expected);await refresh(db);setNotice('Saved on this device.');if(navigator.onLine)void sync(db);}
+    catch(error){await refresh(db).catch(()=>{});setNotice(message(error));throw error;}
   }
   async function add(e:React.FormEvent){
     e.preventDefault();
@@ -84,7 +95,7 @@ export default function PrivateApp(){
   }
   async function applyImport(){
     if(!db||!preview)return;
-    try{for(const record of preview.records){if((await db.list()).some(row=>row.remote.key===recordKey(record)))continue;await db.save(recordKey(record),record);}setPreview(null);await refresh(db);setNotice('Import saved locally.');if(navigator.onLine)void sync(db);}
+    try{for(const record of preview.records){if((await db.list()).some(row=>row.remote.key===recordKey(record)))continue;await db.save(recordKey(record),record,null);}setPreview(null);await refresh(db);setNotice('Import saved locally.');if(navigator.onLine)void sync(db);}
     catch(error){await refresh(db);setNotice('Import interrupted; already saved entries retained. '+message(error));}
   }
   async function signOut(){
@@ -92,28 +103,28 @@ export default function PrivateApp(){
     try{
       if(running.current){setNotice('Synchronisation is running; try sign-out after it finishes.');return;}
       if((await db.list()).some(dirty)){setNotice('Resolve and synchronise all pending changes before signing out. Export a backup if needed.');return;}
-      await logout();await db.clear();db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setAuth('Signed out');
+      if(await getOwner()!==db.owner)throw new Error('Sign in with the vault owner to sign out');await logout();await db.clear();db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setAuth('Signed out');
     }catch(error){setNotice(message(error));}
   }
   const visible=records.filter(r=>(filter==='all'||r.entry.kind===filter)&&[r.entry.title,...r.entry.aliases].some(x=>x.toLowerCase().includes(query.toLowerCase())));
   return <div className="private-site"><header className="private-header"><div><small>TAIYOU'S</small><h2>Screen Library</h2></div><a href="/">Public demo</a></header><main className="private-main">
-    {!db?<section className="private-panel"><h1>Every story.<br/><em>One private shelf.</em></h1><p>{auth}</p>{owner?<><p>Enable offline storage on this trusted device. Local records are not encrypted; anyone with access to this browser profile may be able to read them. Offline editing works while this session remains open.</p><button className="primary" onClick={()=>void open()}>Open trusted-device library</button></>:<a className="primary" href="/api/private/login">Sign in with Hugging Face</a>}</section>:<>
+    {!db?<section className="private-panel"><h1>Every story.<br/><em>One private shelf.</em></h1><p>{auth}</p>{(owner||offlineAllowed)&&<><p>Use a strong separate passphrase to create or unlock this device's encrypted offline vault. The passphrase is not sent to the server. Forgotten passphrases cannot recover unsynchronised local edits. Keep a backup.</p><form onSubmit={e=>{e.preventDefault();void open();}}><label className="field">Offline vault passphrase<input type="password" autoComplete="current-password" minLength={12} maxLength={256} required value={passphrase} onChange={e=>setPassphrase(e.target.value)}/></label><button className="primary" disabled={opening} type="submit">{opening?'Unlocking…':'Open trusted-device library'}</button></form></>}{!owner&&<a className="primary" href="/api/private/login">Sign in with Hugging Face</a>}</section>:<>
     <p className="eyebrow">YOUR PERSONAL COLLECTION</p><h1>My library.</h1>
-    <div className="private-toolbar"><span>{records.length} titles · {rows.filter(dirty).length} pending · {rows.filter(r=>r.conflict).length} conflicts</span><button className="secondary" disabled={busy} onClick={()=>void sync(db)}>{busy?'Synchronising…':'Synchronise'}</button><button className="secondary" onClick={()=>download(records)}>Export backup</button><button className="secondary" disabled={busy} onClick={()=>void signOut()}>Sign out</button></div>
+    <div className="private-toolbar"><span>{records.length} titles · {rows.filter(dirty).length} pending · {rows.filter(r=>r.conflict).length} conflicts</span><button className="secondary" disabled={busy} onClick={()=>void sync(db)}>{busy?'Synchronising…':'Synchronise'}</button><button className="secondary" onClick={()=>{try{download(records);}catch(error){setNotice(message(error));}}}>Export backup</button><button className="secondary" disabled={busy} onClick={()=>{db.close();storeRef.current=null;setRows([]);setDb(null);setPreview(null);}}>Lock vault</button><button className="secondary" disabled={busy} onClick={()=>void signOut()}>Sign out</button></div>
     <form className="private-panel private-toolbar" onSubmit={add}><label className="field">Title<input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label><label className="field">Kind<select value={kind} onChange={e=>setKind(e.target.value as 'movie'|'tv')}><option value="movie">Movie</option><option value="tv">TV series</option></select></label><label className="field">Year (optional)<input type="number" min={1870} max={2200} value={year} onChange={e=>setYear(e.target.value)}/></label><button className="primary" type="submit">Add title</button></form>
     <section className="private-panel"><h3>Import catalogue</h3><p>CSV columns: title, kind (movie/tv), optional year, rating, status, watch_date, notes. JSON backups merge new entries only. Export Excel as CSV for now.</p><label className="field">Choose CSV or JSON<input type="file" accept=".csv,.json" onChange={e=>{const file=e.target.files?.[0];if(file)void loadFile(file);e.target.value='';}}/></label>{preview&&<div><p>{preview.records.length} new titles; {preview.skipped.length} duplicate candidates skipped.</p><p>{preview.records.slice(0,10).map(r=>r.entry.title).join(', ')}</p><button className="primary" onClick={()=>void applyImport()}>Confirm import</button> <button className="secondary" onClick={()=>setPreview(null)}>Cancel</button></div>}</section>
     <div className="private-toolbar"><label className="field">Search<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="field">Filter<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All titles</option><option value="movie">Movies</option><option value="tv">TV series</option></select></label></div>
     {rows.filter(r=>r.conflict).map(row=><section className="private-panel" key={row.remote.key}><h3>Sync conflict: {row.draft?.entry.title??row.conflict?.value?.entry.title??row.remote.key}</h3><details><summary>Compare local and remote</summary><div className="private-versions"><pre>{JSON.stringify(row.draft,null,2)}</pre><pre>{JSON.stringify(row.conflict?.value,null,2)}</pre></div></details><div className="private-toolbar">{(['local','remote'] as const).map(choice=><button className="secondary" key={choice} onClick={()=>{if(window.confirm('Keep '+choice+' version? Export a backup first if needed.'))void db.resolve(row.remote.key,choice).then(()=>refresh(db)).catch(e=>setNotice(message(e)));}}>Keep {choice}</button>)}</div></section>)}
     {!visible.length?<p>No matching titles. Add a film or TV series to begin.</p>:<div className="private-grid">{visible.map(record=><RecordCard key={recordKey(record)} record={record} save={save}/>)}</div>}
     </>}
-    {notice&&<p role="status" className="private-notice">{notice}</p>}
+    {db&&auth==='Session expired'&&<a href="/api/private/login">Sign in again to synchronise (vault edits are retained)</a>}{notice&&<p role="status" className="private-notice">{notice}</p>}
     </main></div>;
 }
-function RecordCard({record:r,save}:{record:PersonalRecord;save:(record:PersonalRecord)=>Promise<void>}){
+function RecordCard({record:r,save}:{record:PersonalRecord;save:(record:PersonalRecord,expected:PersonalRecord)=>Promise<void>}){
   const [date,setDate]=useState(localViewingDate()),[season,setSeason]=useState(''),[episode,setEpisode]=useState(''),[seasonId,setSeasonId]=useState('');
   const [notes,setNotes]=useState(r.annotations.notes),[title,setTitle]=useState(r.entry.title);
   useEffect(()=>{setNotes(r.annotations.notes);setTitle(r.entry.title);},[r.annotations.notes,r.entry.title]);
-  const update=(next:PersonalRecord)=>void save(next);
+  const update=(next:PersonalRecord)=>void save(next,r).catch(()=>{});
   const annotate=(value:Partial<PersonalRecord['annotations']>)=>update({...r,annotations:{...r.annotations,...value}});
   function status(value:string){
     const now=new Date().toISOString();
