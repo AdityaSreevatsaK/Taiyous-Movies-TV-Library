@@ -22,7 +22,7 @@ export function parseCsv(text:string):string[][] {
   return rows;
 }
 export const duplicateKey=(entry:VideoEntry)=>[entry.kind,entry.title.normalize('NFKC').trim().toLowerCase(),entry.releaseYear??''].join('|');
-export function importCsv(text:string,existing:PersonalRecord[],id=()=>crypto.randomUUID(),now=new Date().toISOString()):{records:PersonalRecord[];skipped:string[]}{
+export function importCsv(text:string,existing:PersonalRecord[],id:()=>string=()=>crypto.randomUUID(),now=new Date().toISOString()):{records:PersonalRecord[];skipped:string[]}{
   const [header,...rows]=parseCsv(text);
   if(!header)throw new Error('Empty CSV');
   const columns=header.map(v=>v.trim().toLowerCase());
