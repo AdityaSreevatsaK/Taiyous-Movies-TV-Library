@@ -9,7 +9,7 @@ export interface PrivateEnv {
   HF_CLIENT_ID?: string;
   HF_CLIENT_SECRET?: string;
   HF_OWNER_SUBJECT?: string;
-  DB?: PrivateDatabase;
+  TV_DB?: PrivateDatabase;
   TMDB_READ_TOKEN?: string;
   TMDB_TERMS_APPROVED?: string;
 }
@@ -44,8 +44,8 @@ function redirect(location:string,cookies:string[]):Response {
   return new Response(null,{status:303,headers:h});
 }
 function config(env:PrivateEnv,url:URL):Config|null {
-  if(env.PRIVATE_ENABLED!=='true'||!env.DB||!env.HF_CLIENT_ID||!env.HF_CLIENT_SECRET||!env.HF_OWNER_SUBJECT||env.HF_OWNER_SUBJECT.length>200||env.PRIVATE_ORIGIN!==url.origin||url.protocol!=='https:') return null;
-  return {origin:url.origin,clientId:env.HF_CLIENT_ID,secret:env.HF_CLIENT_SECRET,owner:env.HF_OWNER_SUBJECT,db:env.DB};
+  if(env.PRIVATE_ENABLED!=='true'||!env.TV_DB||!env.HF_CLIENT_ID||!env.HF_CLIENT_SECRET||!env.HF_OWNER_SUBJECT||env.HF_OWNER_SUBJECT.length>200||env.PRIVATE_ORIGIN!==url.origin||url.protocol!=='https:') return null;
+  return {origin:url.origin,clientId:env.HF_CLIENT_ID,secret:env.HF_CLIENT_SECRET,owner:env.HF_OWNER_SUBJECT,db:env.TV_DB};
 }
 async function session(req:Request,c:Config):Promise<boolean> {
   const t=cookie(req,sessionCookie);

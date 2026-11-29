@@ -4,7 +4,7 @@ import type {PrivateDatabase} from './d1';
 const origin='https://private.example';
 const req=(path:string,init?:RequestInit)=>new Request(origin+path,init);
 const db={prepare:vi.fn(()=>{throw new Error('unexpected DB call');})} as unknown as PrivateDatabase;
-const config:PrivateEnv={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'test',HF_CLIENT_SECRET:'test-secret',HF_OWNER_SUBJECT:'owner-1',DB:db};
+const config:PrivateEnv={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'test',HF_CLIENT_SECRET:'test-secret',HF_OWNER_SUBJECT:'owner-1',TV_DB:db};
 describe('private HTTP boundary',()=>{
   it('fails closed when disabled or on a preview origin',async()=>{
     expect((await privateApi(req('/api/private/records'),{})).status).toBe(503);

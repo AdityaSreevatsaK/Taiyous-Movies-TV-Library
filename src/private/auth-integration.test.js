@@ -14,7 +14,7 @@ const getCookie=(response,name)=>response.headers.getSetCookie().find(s=>s.start
 describe('OAuth and private HTTP integration (mock provider, local SQLite)',()=>{
   it('consumes state once, isolates owner identity and revokes server session on logout',async()=>{
     const {sqlite,db}=database();
-    const env={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',DB:db};
+    const env={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db};
     const provider=vi.fn(async url=>String(url).endsWith('/token')?Response.json({access_token:'synthetic-token'}):Response.json({sub:'owner-123'}));
     try{
       const login=await privateApi(make('login'),env,provider);
@@ -41,7 +41,7 @@ describe('OAuth and private HTTP integration (mock provider, local SQLite)',()=>
   });
   it('rejects another provider subject and issues no app session',async()=>{
     const {sqlite,db}=database();
-    const env={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',DB:db};
+    const env={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db};
     const provider=vi.fn(async url=>String(url).endsWith('/token')?Response.json({access_token:'synthetic-token'}):Response.json({sub:'another-subject'}));
     try{
       const login=await privateApi(make('login'),env,provider);
