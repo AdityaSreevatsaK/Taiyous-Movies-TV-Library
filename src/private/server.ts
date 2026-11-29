@@ -44,7 +44,7 @@ function redirect(location:string,cookies:string[]):Response {
   return new Response(null,{status:303,headers:h});
 }
 function config(env:PrivateEnv,url:URL):Config|null {
-  if(env.PRIVATE_ENABLED!=='true'||!env.TV_DB||!env.HF_CLIENT_ID||!env.HF_CLIENT_SECRET||!env.HF_OWNER_SUBJECT||env.HF_OWNER_SUBJECT.length>200||env.PRIVATE_ORIGIN!==url.origin||url.protocol!=='https:') return null;
+  if(!env.TV_DB||!env.HF_CLIENT_ID||!env.HF_CLIENT_SECRET||!env.HF_OWNER_SUBJECT||env.HF_OWNER_SUBJECT.length>200||env.PRIVATE_ORIGIN!==url.origin||url.protocol!=='https:') return null;
   return {origin:url.origin,clientId:env.HF_CLIENT_ID,secret:env.HF_CLIENT_SECRET,owner:env.HF_OWNER_SUBJECT,db:env.TV_DB};
 }
 async function session(req:Request,c:Config):Promise<boolean> {
@@ -101,8 +101,22 @@ function operation(input:unknown):WriteOperation {
 }
 export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch=fetch):Promise<Response> {
   const url=new URL(req.url),c=config(env,url);
-  if(!c) return respond({error:'Private service is not configured'},503);
   const path=url.pathname.replace(/\/$/,'');
+  // Pre-activation probe is intentionally restricted to the exact configured origin,
+  // the explicitly disabled state and an operator-supplied same-origin request header.
+  // It checks schema shape only, never reads rows, writes data or contacts providers.
+  if(req.method==='GET'&&path==='/api/private/readiness'){
+    if(!c||env.PRIVATE_ENABLED!=='false'||req.headers.get('X-Taiyou-Request')!=='1')return respond({status:'unavailable'},503);
+    try{
+      for(const sql of [
+        'SELECT owner_subject, media_key, revision, value_json, last_operation FROM private_records LIMIT 0',
+        'SELECT state_hash, verifier, expires FROM oauth_attempts LIMIT 0',
+        'SELECT token_hash, owner_subject, expires FROM private_sessions LIMIT 0'
+      ])await c.db.prepare(sql).bind().all();
+      return respond({status:'ready'});
+    }catch{return respond({status:'unavailable'},503);}
+  }
+  if(!c||env.PRIVATE_ENABLED!=='true') return respond({error:'Private service is not configured'},503);
   try {
     if(req.method==='GET'&&path==='/api/private/login') return await login(c);
     if(req.method==='GET'&&path==='/api/private/callback') return await callback(req,url,c,request);

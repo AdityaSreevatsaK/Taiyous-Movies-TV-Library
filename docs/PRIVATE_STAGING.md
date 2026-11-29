@@ -22,3 +22,15 @@ TMDB search is server-side and opt-in: configure TMDB_READ_TOKEN only after revi
 Current limitation: GitHub repository access does not grant Cloudflare or Hugging Face account administration. No external resources have been created by this branch.
 
 Owner-reported intended production resources (29 November 2026): https://taiyous-movies-tv-library.pages.dev/ and D1 taiyous-tv-db, bound as TV_DB. The feature branch now expects this exact binding name. Do not activate private access on production or apply migrations to a production database until separately authorised. The existing site and binding were reported by the owner, not independently verified.
+
+## Disabled readiness verification
+
+With PRIVATE_ENABLED=false on the designated origin, open that origin in a browser and run the following in its developer console:
+
+```js
+fetch('/api/private/readiness', {headers:{'X-Taiyou-Request':'1'}, cache:'no-store'}).then(async r => ({http:r.status, body:await r.json()})).then(console.log)
+```
+
+Expected: HTTP 200 with {status:'ready'}. A 503 with {status:'unavailable'} means the exact HTTPS origin, required server settings or required D1 columns could not be verified. No account ID, secret, row contents, table error or provider response is returned. The probe operates only while explicitly disabled, checks the schema with LIMIT 0, never writes, and does not authenticate to HF or TMDB. It is not a security or OAuth acceptance test. Verify /api/private/session and /api/private/records still return 503 before activation. Use preview settings with isolated disposable data for staging, never bind preview to the production database. A successful Cloudflare deployment check alone does not verify Functions runtime configuration.
+
+Owner-reported: all seven settings supplied, including PRIVATE_ENABLED=false; the three application tables now exist in taiyous-tv-db (manual D1 console initialisation). Do not reapply the CREATE statements to that database. The manually applied SQL does not create Wrangler migration tracking entries. Preserve the existing schema and reconcile migration tracking separately before future migrations. No live authenticated acceptance or production activation has been performed.

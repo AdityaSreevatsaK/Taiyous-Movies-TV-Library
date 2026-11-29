@@ -90,6 +90,7 @@ export default function App() {
           <h1 id="hero-title">Every story.<br /><em>One beautiful shelf.</em></h1>
           <p className="intro">A calm home for films you love and series you follow. Keep an eye on each episode, including specials, without mixing it up with films.</p>
           <p className="demo-note">Preview mode. All seven titles are fictional and changes reset when you refresh. No account, provider or private catalogue is connected.</p>
+          <p><a className="secondary" href="/private">Open private library</a></p>
         </div>
         <div className="hero-stats" aria-label="Demo collection counts">
           <div><strong>{movies.length}</strong><span>Films on shelf</span></div>

@@ -53,3 +53,28 @@ describe('OAuth and private HTTP integration (mock provider, local SQLite)',()=>
     }finally{sqlite.close();}
   });
 });
+
+
+describe('disabled deployment readiness (SQLite)',()=>{
+  it('verifies table shape without reading catalogue values or contacting the provider',async()=>{
+    const {sqlite,db}=database();
+    const env={PRIVATE_ENABLED:'false',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db};
+    const provider=vi.fn();
+    const request=()=>make('readiness',{headers:{'X-Taiyou-Request':'1'}});
+    try{
+      const response=await privateApi(request(),env,provider);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({status:'ready'});
+      expect(response.headers.get('Cache-Control')).toContain('no-store');
+      expect((await privateApi(make('readiness'),env,provider)).status).toBe(503);
+      expect((await privateApi(make('records'),env,provider)).status).toBe(503);
+      expect((await privateApi(make('login'),env,provider)).status).toBe(503);
+      expect((await privateApi(request(),{...env,PRIVATE_ENABLED:'true'},provider)).status).toBe(503);
+      expect((await privateApi(request(),{...env,PRIVATE_ORIGIN:'https://other.example'},provider)).status).toBe(503);
+      expect((await privateApi(request(),{...env,HF_CLIENT_SECRET:undefined},provider)).status).toBe(503);
+      sqlite.exec('DROP TABLE private_sessions');
+      expect((await privateApi(request(),env,provider)).status).toBe(503);
+      expect(provider).not.toHaveBeenCalled();
+    }finally{sqlite.close();}
+  });
+});
