@@ -1,0 +1,9 @@
+# Offline device vault
+
+The owner chose full offline editing and synchronisation for the first private release. The staged implementation uses a separate device passphrase (minimum 12 characters), random salt, PBKDF2 SHA-256 (600,000 iterations), non-extractable AES-GCM key and fresh 96-bit IV per record write. Local catalogue content, drafts, conflicts, pending operations and owner subject are encrypted; only opaque record keys, salt and change stamps remain visible. The key is held in memory. This is not protection against malicious browser extensions, XSS or an already unlocked device. There is no passphrase recovery; sync and export before deleting browser data.
+
+Online owner verification is required to initialise the vault. If the network is unavailable, a previously enrolled vault may be unlocked with its passphrase. Before synchronising, the online session owner must match the encrypted vault owner. Lock closes the database and removes the displayed catalogue; sign-out requires no pending edits/conflicts before clearing it. Offline access cannot enforce real-time account revocation. The build generates an allowlisted, versioned static shell service worker scoped to /private. It never caches API, auth or user data. Offline cold-start requires successful service worker install during an earlier online visit. Old unencrypted prototype database names are intentionally not reused; no production data has been written by this project.
+
+Encrypted records use optimistic local CAS to reject stale concurrent edits. Remote revision conflicts retain both versions and need an explicit choice. Backup export is plaintext; store securely. Browser eviction and lost devices can still destroy unsynchronised changes.
+
+Release gates: actual Chromium offline cold reload, passphrase rejection, two-tab collision, interrupted write, service worker update, logout, real D1 restore and two-device acceptance. None are claimed passed until executed.

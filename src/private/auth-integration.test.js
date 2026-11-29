@@ -1,0 +1,80 @@
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {describe,it,expect,vi} from 'vitest';
+import {privateApi} from './server';
+function database(){
+  const sqlite=new DatabaseSync(':memory:');
+  for(const path of ['0001_private_records.sql','0002_private_auth.sql'])sqlite.exec(readFileSync(new URL('../../migrations/'+path,import.meta.url),'utf8'));
+  const db={prepare(sql){return {bind(...values){return {async first(){return sqlite.prepare(sql).get(...values)??null;},async all(){return {results:sqlite.prepare(sql).all(...values)};}};}};}};
+  return {sqlite,db};
+}
+const origin='https://private.example';
+const make=(path,init)=>new Request(origin+'/api/private/'+path,init);
+const getCookie=(response,name)=>response.headers.getSetCookie().find(s=>s.startsWith(name+'='))?.split(';')[0];
+describe('OAuth and private HTTP integration (mock provider, local SQLite)',()=>{
+  it('consumes state once, isolates owner identity and revokes server session on logout',async()=>{
+    const {sqlite,db}=database();
+    const env={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db};
+    const provider=vi.fn(async url=>String(url).endsWith('/token')?Response.json({access_token:'synthetic-token'}):Response.json({sub:'owner-123'}));
+    try{
+      const login=await privateApi(make('login'),env,provider);
+      expect(login.status).toBe(303);
+      const auth=new URL(login.headers.get('Location'));
+      const state=auth.searchParams.get('state');
+      expect(auth.searchParams.get('code_challenge_method')).toBe('S256');
+      const oauth=getCookie(login,'__Host-taiyou-screen-oauth');
+      expect(oauth).toBeTruthy();
+      const callback=()=>make('callback?code=synthetic-code&state='+state,{headers:{Cookie:oauth}});
+      const accepted=await privateApi(callback(),env,provider);
+      expect(accepted.status).toBe(303);
+      expect(provider).toHaveBeenCalledTimes(2);
+      expect((await privateApi(callback(),env,provider)).status).toBe(400);
+      expect(provider).toHaveBeenCalledTimes(2);
+      const session=getCookie(accepted,'__Host-taiyou-screen-session');
+      const headers={Cookie:session};
+      expect(await (await privateApi(make('session',{headers}),env)).json()).toEqual({owner:'owner-123'});
+      expect(await (await privateApi(make('records',{headers}),env)).json()).toEqual({records:[],next:null});
+      expect((await privateApi(make('logout',{method:'POST',headers:{...headers,Origin:'https://other.example','X-Taiyou-Request':'1'}}),env)).status).toBe(403);
+      expect((await privateApi(make('logout',{method:'POST',headers:{...headers,Origin:origin,'X-Taiyou-Request':'1'}}),env)).status).toBe(200);
+      expect((await privateApi(make('session',{headers}),env)).status).toBe(401);
+    }finally{sqlite.close();}
+  });
+  it('rejects another provider subject and issues no app session',async()=>{
+    const {sqlite,db}=database();
+    const env={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db};
+    const provider=vi.fn(async url=>String(url).endsWith('/token')?Response.json({access_token:'synthetic-token'}):Response.json({sub:'another-subject'}));
+    try{
+      const login=await privateApi(make('login'),env,provider);
+      const state=new URL(login.headers.get('Location')).searchParams.get('state');
+      const cookie=getCookie(login,'__Host-taiyou-screen-oauth');
+      const response=await privateApi(make('callback?code=synthetic-code&state='+state,{headers:{Cookie:cookie}}),env,provider);
+      expect(response.status).toBe(403);
+      expect(getCookie(response,'__Host-taiyou-screen-session')).toBeUndefined();
+    }finally{sqlite.close();}
+  });
+});
+
+
+describe('disabled deployment readiness (SQLite)',()=>{
+  it('verifies table shape without reading catalogue values or contacting the provider',async()=>{
+    const {sqlite,db}=database();
+    const env={PRIVATE_ENABLED:'false',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db};
+    const provider=vi.fn();
+    const request=()=>make('readiness',{headers:{'X-Taiyou-Request':'1'}});
+    try{
+      const response=await privateApi(request(),env,provider);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({status:'ready'});
+      expect(response.headers.get('Cache-Control')).toContain('no-store');
+      expect((await privateApi(make('readiness'),env,provider)).status).toBe(503);
+      expect((await privateApi(make('records'),env,provider)).status).toBe(503);
+      expect((await privateApi(make('login'),env,provider)).status).toBe(503);
+      expect((await privateApi(request(),{...env,PRIVATE_ENABLED:'true'},provider)).status).toBe(503);
+      expect((await privateApi(request(),{...env,PRIVATE_ORIGIN:'https://other.example'},provider)).status).toBe(503);
+      expect((await privateApi(request(),{...env,HF_CLIENT_SECRET:undefined},provider)).status).toBe(503);
+      sqlite.exec('DROP TABLE private_sessions');
+      expect((await privateApi(request(),env,provider)).status).toBe(503);
+      expect(provider).not.toHaveBeenCalled();
+    }finally{sqlite.close();}
+  });
+});

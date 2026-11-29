@@ -35,3 +35,19 @@ CI additionally runs `npm audit --omit=dev --audit-level=high` on the lockfile a
 
 ## Cloudflare Pages static demo gate
 `npm run build` must create `dist/index.html` with root-relative `/assets/` JS/CSS and copy `public/_headers` into `dist/_headers`. GitHub Actions runs `node scripts/check-cloudflare-build.mjs` after build. The check is local/static evidence, not confirmation that Cloudflare deployed or is enforcing headers at the live edge; validate the actual response and UI after the owner creates the Pages project.
+
+## Private tracker foundation
+
+CI also executes a full npm audit including development dependencies. Private record and sync unit tests cover 1–10 ratings, unknown viewing dates, independent viewing history, backup round-trip, namespaced identity, in-flight edits, explicit conflicts and tombstones. A local Node 22 SQLite test executes the actual migration and CAS SQL; it is not live Cloudflare D1 acceptance. IndexedDB transaction/browser, offline cold launch, authenticated HTTP, provider and recovery tests remain release gates.
+
+## Private integration and offline browser suite
+
+After npm run build, run npx playwright test --config=playwright.private.config.ts against the production preview. Synthetic API mocks exercise vault unlock, service worker control, offline cold reload, wrong passphrase and locally persisted rating. The existing public demo browser suite remains separate. No provider keys or real user records in CI. These tests are staged, not verified until actually executed.
+
+## Cinematic catalogue and provider enrichment
+
+The private production-preview suite adds 320/375/390/768/1280px overflow checks and captures only synthetic private screenshots. Combined collection/rating filters, viewing statistics and collection edits are tested against an in-memory mock API with revision checks. Provider details and season tests use synthetic TMDB responses; no credentials or external calls. Actual provider terms, logo, artwork delivery and real D1/OAuth acceptance remain external gates.
+
+## Recovery acceptance
+
+The private browser suite includes two independent browser contexts with a shared synthetic CAS backend, explicit resolution of offline conflicts, propagation to the other device, and a lost acknowledgement that must not increment revision twice. Sign-out must reject outstanding writes. SQLite recovery verifies owner scoping and preservation of deletion tombstones across a synthetic SQL snapshot; this does not certify Cloudflare D1 Time Travel or real cloud backups.

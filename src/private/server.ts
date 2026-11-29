@@ -1,0 +1,174 @@
+import { D1Records, type PrivateDatabase } from './d1';
+import {searchMetadata} from './tmdb';
+import {getDetails,getSeason,validPoster} from './enrichment';
+import { checkedValue, parseRemote, type WriteOperation } from './sync';
+
+export interface PrivateEnv {
+  PRIVATE_ENABLED?: string;
+  PRIVATE_ORIGIN?: string;
+  HF_CLIENT_ID?: string;
+  HF_CLIENT_SECRET?: string;
+  HF_OWNER_SUBJECT?: string;
+  TV_DB?: PrivateDatabase;
+  TMDB_READ_TOKEN?: string;
+  TMDB_TERMS_APPROVED?: string;
+}
+type Config = {origin:string; clientId:string; secret:string; owner:string; db:PrivateDatabase};
+const sessionCookie = '__Host-taiyou-screen-session';
+const stateCookie = '__Host-taiyou-screen-oauth';
+const now = () => Math.floor(Date.now()/1000);
+const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+async function digest(s:string): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+}
+async function hash(s:string) {return Array.from(await digest(s),x=>x.toString(16).padStart(2,'0')).join('');}
+async function challenge(s:string) {return btoa(String.fromCharCode(...await digest(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+const tokenPattern = /^[a-f0-9]{64}$/;
+function cookie(req:Request,name:string):string {
+  return (req.headers.get('Cookie')??'').split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='))?.slice(name.length+1)??'';
+}
+function setCookie(name:string,value:string,age:number) {
+  return name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age;
+}
+function respond(body:unknown,status=200,extra?:HeadersInit):Response {
+  const h=new Headers(extra);
+  h.set('Content-Type','application/json; charset=utf-8');
+  h.set('Cache-Control','private, no-store');
+  h.set('Referrer-Policy','no-referrer');
+  h.set('X-Content-Type-Options','nosniff');
+  return new Response(JSON.stringify(body),{status,headers:h});
+}
+function redirect(location:string,cookies:string[]):Response {
+  const h=new Headers({Location:location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});
+  for(const c of cookies) h.append('Set-Cookie',c);
+  return new Response(null,{status:303,headers:h});
+}
+function config(env:PrivateEnv,url:URL):Config|null {
+  if(!env.TV_DB||!env.HF_CLIENT_ID||!env.HF_CLIENT_SECRET||!env.HF_OWNER_SUBJECT||env.HF_OWNER_SUBJECT.length>200||env.PRIVATE_ORIGIN!==url.origin||url.protocol!=='https:') return null;
+  return {origin:url.origin,clientId:env.HF_CLIENT_ID,secret:env.HF_CLIENT_SECRET,owner:env.HF_OWNER_SUBJECT,db:env.TV_DB};
+}
+async function session(req:Request,c:Config):Promise<boolean> {
+  const t=cookie(req,sessionCookie);
+  if(!tokenPattern.test(t)) return false;
+  const row=await c.db.prepare('SELECT owner_subject FROM private_sessions WHERE token_hash = ? AND expires > ?').bind(await hash(t),now()).first<{owner_subject:string}>();
+  return row?.owner_subject===c.owner;
+}
+async function login(c:Config):Promise<Response> {
+  const state=random(), verifier=random(), expires=now()+600;
+  await c.db.prepare('DELETE FROM oauth_attempts WHERE expires <= ? RETURNING state_hash').bind(now()).first();
+  await c.db.prepare('INSERT INTO oauth_attempts (state_hash,verifier,expires) VALUES (?,?,?) RETURNING state_hash').bind(await hash(state),verifier,expires).first();
+  const url=new URL('https://huggingface.co/oauth/authorize');
+  url.search=new URLSearchParams({client_id:c.clientId,redirect_uri:c.origin+'/api/private/callback',response_type:'code',scope:'openid profile',state,code_challenge:await challenge(verifier),code_challenge_method:'S256'}).toString();
+  return redirect(url.toString(),[setCookie(stateCookie,state,600)]);
+}
+async function callback(req:Request,url:URL,c:Config,request:typeof fetch):Promise<Response> {
+  const state=url.searchParams.get('state')??'', code=url.searchParams.get('code')??'';
+  if(!tokenPattern.test(state)||cookie(req,stateCookie)!==state||!code||code.length>4096) return respond({error:'Invalid login attempt'},400);
+  const row=await c.db.prepare('DELETE FROM oauth_attempts WHERE state_hash = ? AND expires > ? RETURNING verifier').bind(await hash(state),now()).first<{verifier:string}>();
+  if(!row) return respond({error:'Expired or consumed login attempt'},400);
+  const token=await request('https://huggingface.co/oauth/token',{method:'POST',redirect:'error',headers:{Authorization:'Basic '+btoa(c.clientId+':'+c.secret),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',client_id:c.clientId,code,redirect_uri:c.origin+'/api/private/callback',code_verifier:row.verifier})});
+  if(!token.ok) return respond({error:'Sign-in failed'},401);
+  const data=await token.json() as {access_token?:unknown};
+  if(typeof data.access_token!=='string'||!data.access_token||data.access_token.length>8192) return respond({error:'Sign-in failed'},401);
+  const info=await request('https://huggingface.co/oauth/userinfo',{headers:{Authorization:'Bearer '+data.access_token},redirect:'error'});
+  if(!info.ok) return respond({error:'Sign-in failed'},401);
+  const user=await info.json() as {sub?:unknown};
+  if(user.sub!==c.owner) return respond({error:'Owner account required'},403);
+  const prior=cookie(req,sessionCookie);
+  if(tokenPattern.test(prior)) await c.db.prepare('DELETE FROM private_sessions WHERE token_hash = ? RETURNING token_hash').bind(await hash(prior)).first();
+  const t=random(), age=86400;
+  await c.db.prepare('DELETE FROM private_sessions WHERE expires <= ? RETURNING token_hash').bind(now()).first();
+  await c.db.prepare('INSERT INTO private_sessions (token_hash,owner_subject,expires) VALUES (?,?,?) RETURNING token_hash').bind(await hash(t),c.owner,now()+age).first();
+  return redirect('/private',[setCookie(sessionCookie,t,age),setCookie(stateCookie,'',0)]);
+}
+async function body(req:Request):Promise<unknown> {
+  if(!req.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) throw new Error('JSON required');
+  const reader=req.body?.getReader();
+  if(!reader) throw new Error('Body required');
+  let size=0; const decoder=new TextDecoder('utf-8',{fatal:true}); let result='';
+  try {
+    while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>550000)throw new Error('Body too large');result+=decoder.decode(value,{stream:true});}
+    result+=decoder.decode();
+    return JSON.parse(result);
+  } finally {await reader.cancel().catch(()=>{});reader.releaseLock();}
+}
+function operation(input:unknown):WriteOperation {
+  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).sort().join(',')!=='baseRevision,id,key,value') throw new Error('Invalid operation');
+  const o=input as WriteOperation;
+  if(typeof o.id!=='string'||!/^[a-zA-Z0-9-]{16,100}$/.test(o.id)||!Number.isSafeInteger(o.baseRevision)||o.baseRevision<0||o.baseRevision>=Number.MAX_SAFE_INTEGER) throw new Error('Invalid operation');
+  parseRemote({key:o.key,revision:0,value:null});
+  return {...o,value:checkedValue(o.key,o.value)};
+}
+export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch=fetch):Promise<Response> {
+  const url=new URL(req.url),c=config(env,url);
+  const path=url.pathname.replace(/\/$/,'');
+  // Pre-activation probe is intentionally restricted to the exact configured origin,
+  // the explicitly disabled state and an operator-supplied same-origin request header.
+  // It checks schema shape only, never reads rows, writes data or contacts providers.
+  if(req.method==='GET'&&path==='/api/private/readiness'){
+    if(!c||env.PRIVATE_ENABLED!=='false'||req.headers.get('X-Taiyou-Request')!=='1')return respond({status:'unavailable'},503);
+    try{
+      for(const sql of [
+        'SELECT owner_subject, media_key, revision, value_json, last_operation FROM private_records LIMIT 0',
+        'SELECT state_hash, verifier, expires FROM oauth_attempts LIMIT 0',
+        'SELECT token_hash, owner_subject, expires FROM private_sessions LIMIT 0'
+      ])await c.db.prepare(sql).bind().all();
+      return respond({status:'ready'});
+    }catch{return respond({status:'unavailable'},503);}
+  }
+  if(!c||env.PRIVATE_ENABLED!=='true') return respond({error:'Private service is not configured'},503);
+  try {
+    if(req.method==='GET'&&path==='/api/private/login') return await login(c);
+    if(req.method==='GET'&&path==='/api/private/callback') return await callback(req,url,c,request);
+    if(!await session(req,c)) return respond({error:'Sign-in required'},401);
+    if(req.method!=='GET'&&(req.method!=='POST'||req.headers.get('Origin')!==c.origin||req.headers.get('X-Taiyou-Request')!=='1')) return respond({error:'Forbidden request'},403);
+    if(req.method==='GET'&&path==='/api/private/session') return respond({owner:c.owner});
+    if(req.method==='POST'&&path==='/api/private/logout'){
+      await c.db.prepare('DELETE FROM private_sessions WHERE token_hash = ? RETURNING token_hash').bind(await hash(cookie(req,sessionCookie))).first();
+      return respond({ok:true},200,{'Set-Cookie':setCookie(sessionCookie,'',0)});
+    }
+    if(req.method==='GET'&&path==='/api/private/metadata'){
+      if(env.TMDB_TERMS_APPROVED!=='true'||!env.TMDB_READ_TOKEN)return respond({error:'Metadata provider not configured'},503);
+      const kind=url.searchParams.get('kind'),query=(url.searchParams.get('q')??'').trim();
+      if((kind!=='movie'&&kind!=='tv')||query.length<2||query.length>150)return respond({error:'Invalid search'},400);
+      return respond({results:await searchMetadata(kind,query,env.TMDB_READ_TOKEN,request)});
+    }
+    if(req.method==='GET'&&['/api/private/metadata/details','/api/private/metadata/season','/api/private/metadata/poster'].includes(path)){
+      if(env.TMDB_TERMS_APPROVED!=='true'||!env.TMDB_READ_TOKEN)return respond({error:'Metadata provider not configured'},503);
+      if(path.endsWith('/poster')){
+        const image=url.searchParams.get('path');
+        if(!validPoster(image))return respond({error:'Invalid poster path'},400);
+        const upstream=await request('https://image.tmdb.org/t/p/w342'+image,{redirect:'error',signal:AbortSignal.timeout(10000)});
+        const contentType=upstream.headers.get('Content-Type')??'';
+        if(!upstream.ok||!['image/jpeg','image/png','image/webp'].includes(contentType)||!upstream.body)return respond({error:'Poster unavailable'},404);
+        const reader=upstream.body.getReader();let size=0;const chunks:Uint8Array[]=[];
+        try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1_000_000)throw new Error('Poster too large');chunks.push(value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+        const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+        return new Response(bytes,{headers:{'Content-Type':contentType,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}});
+      }
+      const kind=url.searchParams.get('kind'),id=url.searchParams.get('id')??'';
+      if(!/^[1-9]\d{0,14}$/.test(id))return respond({error:'Invalid provider ID'},400);
+      if(path.endsWith('/details')){
+        if(kind!=='movie'&&kind!=='tv')return respond({error:'Invalid media kind'},400);
+        return respond(await getDetails(kind,id,env.TMDB_READ_TOKEN,request));
+      }
+      const season=url.searchParams.get('season')??'';
+      if(!/^\d{1,6}$/.test(season)||Number(season)>100000)return respond({error:'Invalid season number'},400);
+      return respond(await getSeason(id,Number(season),env.TMDB_READ_TOKEN,request));
+    }
+    const repo=new D1Records(c.db,c.owner);
+    if(req.method==='GET'&&path==='/api/private/records'){
+      const after=url.searchParams.get('after')??'';
+      if(after){try{parseRemote({key:after,revision:0,value:null});}catch{return respond({error:'Invalid cursor'},400);}}
+      const records=await repo.list(after);
+      return respond({records,next:records.length===20?records[19]!.key:null});
+    }
+    if(req.method==='POST'&&path==='/api/private/records'){
+      let op:WriteOperation;
+      try{op=operation(await body(req));}catch{return respond({error:'Invalid record operation'},400);}
+      const result=await repo.write(op);
+      return respond(result,result.status==='conflict'?409:200);
+    }
+    return respond({error:'Not found'},404);
+  }catch{return respond({error:'Private service temporarily unavailable'},503);}
+}

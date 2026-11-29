@@ -1,0 +1,50 @@
+import {parseRemote,type RemoteRecord,type WriteOperation,type WriteResult} from './sync';
+const path='/api/private/';
+export class ApiError extends Error { constructor(public status:number){super(status===401?'Sign in again to synchronise':status===503?'Private service unavailable':'Private request failed');} }
+async function call(route:string,init?:RequestInit):Promise<Response>{
+  const response=await fetch(path+route,{...init,credentials:'same-origin',cache:'no-store'});
+  if(!response.ok&&!(response.status===409&&route==='records'&&init?.method==='POST'))throw new ApiError(response.status);
+  return response;
+}
+export async function getOwner():Promise<string>{
+  const data=await (await call('session')).json() as {owner?:unknown};
+  if(typeof data.owner!=='string'||!data.owner||data.owner.length>200)throw new Error('Invalid session');
+  return data.owner;
+}
+export async function pull(receive:(record:RemoteRecord)=>Promise<unknown>):Promise<void>{
+  let cursor:string|null='';
+  let pages=0;
+  do{
+    const response=await call('records?after='+encodeURIComponent(cursor));
+    const data=await response.json() as {records:unknown[];next:string|null};
+    if(!Array.isArray(data.records)||data.records.length>20||(data.next!==null&&(typeof data.next!=='string'||data.next<=cursor)))throw new Error('Invalid record page');
+    for(const value of data.records)await receive(parseRemote(value));
+    cursor=data.next;
+    if(++pages>5000)throw new Error('Catalogue pagination limit exceeded');
+  }while(cursor!==null);
+}
+const headers={'Content-Type':'application/json','X-Taiyou-Request':'1'};
+export async function write(op:WriteOperation):Promise<WriteResult>{
+  const response=await call('records',{method:'POST',headers,body:JSON.stringify(op)});
+  const data=await response.json() as WriteResult;
+  if(data.status!==(response.status===409?'conflict':'applied'))throw new Error('Invalid sync response');
+  return {status:data.status,remote:parseRemote(data.remote)};
+}
+export async function logout(){await call('logout',{method:'POST',headers});}
+
+export async function metadata(kind:'movie'|'tv',query:string):Promise<import('./tmdb').MetadataCandidate[]> {
+  const response=await call('metadata?'+new URLSearchParams({kind,q:query}));
+  const data=await response.json() as {results:unknown[]};
+  if(!Array.isArray(data.results)||data.results.length>10)throw new Error('Invalid metadata results');
+  const {parseCandidate}=await import('./tmdb');
+  return data.results.map(parseCandidate);
+}
+
+export async function metadataDetails(kind:'movie'|'tv',id:string){
+ const {parseDetails}=await import('./enrichment');
+ return parseDetails(await (await call('metadata/details?'+new URLSearchParams({kind,id}))).json());
+}
+export async function metadataSeason(id:string,season:number){
+ const {parseSeason}=await import('./enrichment');
+ return parseSeason(await (await call('metadata/season?'+new URLSearchParams({id,season:String(season)}))).json());
+}

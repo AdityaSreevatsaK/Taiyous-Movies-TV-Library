@@ -1,0 +1,52 @@
+import {test,expect,type Page} from '@playwright/test';
+const now='2026-11-29T00:00:00.000Z';
+const movie={schemaVersion:2,entry:{id:'film-01',kind:'movie',title:'Fictional Lantern',aliases:['The Lantern'],genres:['Drama'],releaseYear:2024,runtimeMinutes:120},progress:{kind:'movie',mediaId:'film-01',status:'completed',watched:true,updatedAt:now},annotations:{rating:9,seasonRatings:[],notes:'',favourite:true,collections:['Weekend']},history:[{id:'event-01',date:'2026-11-28'}]};
+const tv={schemaVersion:2,entry:{id:'tv-01',kind:'tv',title:'Fictional Voyage',aliases:[],genres:['Science fiction'],releaseYear:2025,seasons:[{id:'season-01',title:'Season 1',episodes:[{id:'episode-01',title:'Pilot',sequence:1,runtimeMinutes:42}]}]},progress:{kind:'tv',mediaId:'tv-01',status:'watching',watchedEpisodeIds:['episode-01'],updatedAt:now},annotations:{rating:null,seasonRatings:[],notes:'',favourite:false},history:[{id:'event-02',date:'2026-11-29',episodeId:'episode-01'}]};
+async function openLibrary(page:Page){
+  const records=new Map<string,{key:string;revision:number;value:unknown}>([['movie:film-01',{key:'movie:film-01',revision:1,value:movie}],['tv:tv-01',{key:'tv:tv-01',revision:1,value:tv}]]);
+  await page.route('**/api/private/**',async route=>{
+    const req=route.request(),url=new URL(req.url());
+    if(url.pathname.endsWith('/session'))return route.fulfill({json:{owner:'synthetic-catalogue-owner'}});
+    if(url.pathname.endsWith('/records')&&req.method()==='GET')return route.fulfill({json:{records:[...records.values()],next:null}});
+    if(url.pathname.endsWith('/records')&&req.method()==='POST'){
+      const op=req.postDataJSON(),existing=records.get(op.key);
+      if((existing?.revision??0)!==op.baseRevision)return route.fulfill({status:409,json:{status:'conflict',remote:existing??{key:op.key,revision:0,value:null}}});
+      const remote={key:op.key,revision:op.baseRevision+1,value:op.value};records.set(op.key,remote);return route.fulfill({json:{status:'applied',remote}});
+    }
+    return route.fulfill({status:404});
+  });
+  await page.goto('/private');
+  await page.getByLabel('Offline vault passphrase').fill('synthetic-passphrase-123');
+  await page.getByRole('button',{name:'Open trusted-device library'}).click();
+  await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeEnabled();
+  return records;
+}
+for(const width of [320,375,390,768,1280]){
+  test('private catalogue fits '+width+'px',async({page})=>{
+    await page.setViewportSize({width,height:900});await openLibrary(page);
+    const layout=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,offenders:Array.from(document.querySelectorAll('main *')).filter(el=>{const rect=el.getBoundingClientRect();return rect.width>0&&rect.right>window.innerWidth+1&&getComputedStyle(el).position!=='absolute';}).slice(0,10).map(el=>({tag:el.tagName,cls:el.className,right:el.getBoundingClientRect().right}))}));
+    expect(layout.overflow,JSON.stringify(layout.offenders)).toBeLessThanOrEqual(1);
+    if(width===390||width===1280)await page.screenshot({path:'test-results-private/screenshots/private-'+width+'.png',fullPage:true,animations:'disabled'});
+  });
+}
+test('combined filters, statistics and collection editing survive synchronisation',async({page})=>{
+  const records=await openLibrary(page);
+  await expect(page.getByLabel('Viewing statistics')).toContainText('9.0 / 10');
+  await page.getByText('Viewing history and statistics',{exact:true}).click();
+  await expect(page.getByText('2026-11-29 · Fictional Voyage · Pilot')).toBeVisible();
+  await page.getByLabel('Collection',{exact:true}).selectOption('name:Weekend');
+  await page.getByLabel('Rating filter').selectOption('8');
+  await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toHaveCount(0);
+  await page.getByRole('button',{name:'Clear filters'}).click();
+  const article=page.getByRole('article').filter({has:page.getByRole('heading',{name:'Fictional Voyage'})});
+  await article.getByText('Collections',{exact:true}).click();
+  await article.getByLabel('Collection name').fill('Weekend');
+  await article.getByRole('button',{name:'Add to collection'}).click();
+  await expect(article.getByRole('button',{name:'Remove from Weekend'})).toBeVisible();
+  await expect.poll(()=> (records.get('tv:tv-01')?.value as typeof tv & {annotations:{collections?:string[]}}).annotations.collections).toEqual(['Weekend']);
+  await page.getByLabel('Collection',{exact:true}).selectOption('name:Weekend');
+  await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toBeVisible();
+});

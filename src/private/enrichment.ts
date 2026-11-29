@@ -1,0 +1,80 @@
+import type {VideoEntry,TelevisionSeason,ArtworkProvenance} from '../domain/types';
+import {parseCatalogueDocument} from '../domain/validation';
+
+const validId=(v:unknown):v is string=>typeof v==='string'&&/^[1-9]\d{0,14}$/.test(v);
+export const validPoster=(v:unknown):v is string=>typeof v==='string'&&/^\/[a-zA-Z0-9_-]{1,100}\.(jpg|jpeg|png|webp)$/.test(v);
+export interface SeasonCandidate {number:number;name:string;episodeCount:number}
+export interface Details {kind:'movie'|'tv';id:string;genres:string[];runtime?:number;poster?:string;seasons:SeasonCandidate[]}
+export interface EpisodeCandidate {id:string;name:string;sequence:number;runtime?:number}
+export interface SeasonDetails {number:number;name:string;episodes:EpisodeCandidate[]}
+const validRuntime=(v:unknown):v is number=>typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=1000;
+const validNumber=(v:unknown):v is number=>typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<=100000;
+const obj=(v:unknown):Record<string,unknown>=>{
+ if(!v||typeof v!=='object'||Array.isArray(v))throw new Error('Invalid provider response');
+ return v as Record<string,unknown>;
+};
+const title=(v:unknown,fallback:string)=>typeof v==='string'&&v.trim()?v.trim().slice(0,200).trim():fallback;
+const genres=(v:unknown):string[]=>Array.isArray(v)?[...new Set(v.filter((x):x is string=>typeof x==='string'&&!!x.trim()&&x.length<=120).map(x=>x.trim()))].slice(0,25):[];
+export function parseDetails(input:unknown):Details{
+ const v=obj(input);
+ if((v.kind!=='movie'&&v.kind!=='tv')||!validId(v.id)||!Array.isArray(v.seasons)||v.seasons.length>50||!Array.isArray(v.genres))throw new Error('Invalid metadata details');
+ const seasons=v.seasons.map(s=>{const x=obj(s);if(!validNumber(x.number)||!validNumber(x.episodeCount)||x.episodeCount>300)throw new Error('Invalid season details');return {number:x.number,name:title(x.name,'Season '+x.number),episodeCount:x.episodeCount};});
+ if(new Set(seasons.map(s=>s.number)).size!==seasons.length||(v.kind==='movie'&&seasons.length))throw new Error('Invalid season list');
+ return {kind:v.kind,id:v.id,genres:genres(v.genres),...(validRuntime(v.runtime)?{runtime:v.runtime}:{}),...(validPoster(v.poster)?{poster:v.poster}:{}),seasons};
+}
+export function parseSeason(input:unknown):SeasonDetails{
+ const v=obj(input);
+ if(!validNumber(v.number)||!Array.isArray(v.episodes)||v.episodes.length>300)throw new Error('Invalid episode list');
+ const episodes=v.episodes.map(e=>{const x=obj(e);if(!validId(x.id)||!validNumber(x.sequence))throw new Error('Invalid episode');return {id:x.id,name:title(x.name,'Episode '+x.sequence),sequence:x.sequence,...(validRuntime(x.runtime)?{runtime:x.runtime}:{})};});
+ if(new Set(episodes.map(e=>e.id)).size!==episodes.length)throw new Error('Duplicate provider episode');
+ return {number:v.number,name:title(v.name,'Season '+v.number),episodes};
+}
+async function requestJson(path:string,token:string,request:typeof fetch):Promise<Record<string,unknown>>{
+ const response=await request('https://api.themoviedb.org/3/'+path+'?language=en-US',{headers:{Authorization:'Bearer '+token,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
+ if(!response.ok)throw new Error('Metadata service unavailable');
+ return obj(await response.json());
+}
+export async function getDetails(kind:'movie'|'tv',id:string,token:string,request:typeof fetch=fetch):Promise<Details>{
+ if(!validId(id))throw new Error('Invalid provider ID');
+ const v=await requestJson(kind+'/'+id,token,request);
+ if(String(v.id)!==id||v.adult===true)throw new Error('Unexpected provider record');
+ const seasons=kind==='tv'&&Array.isArray(v.seasons)?v.seasons.map(s=>{const x=obj(s);return {number:x.season_number,name:x.name,episodeCount:x.episode_count};}):[];
+ return parseDetails({kind,id,genres:Array.isArray(v.genres)?v.genres.map(g=>obj(g).name):[],runtime:v.runtime,poster:v.poster_path,seasons});
+}
+export async function getSeason(id:string,number:number,token:string,request:typeof fetch=fetch):Promise<SeasonDetails>{
+ if(!validId(id)||!validNumber(number))throw new Error('Invalid provider season');
+ const v=await requestJson('tv/'+id+'/season/'+number,token,request);
+ if(v.season_number!==number||!Array.isArray(v.episodes))throw new Error('Unexpected provider season');
+ return parseSeason({number,name:v.name,episodes:v.episodes.map(e=>{const x=obj(e);if(x.season_number!==number)throw new Error('Unexpected episode season');return {id:String(x.id),name:x.name,sequence:x.episode_number,runtime:x.runtime};})});
+}
+const tmdbId=(entry:VideoEntry)=>entry.sourceIds?.find(s=>s.provider==='tmdb')?.id;
+const posterUrl=(path:string)=>'https://image.tmdb.org/t/p/w342'+path;
+export function addDetails(entry:VideoEntry,input:Details):VideoEntry{
+ const details=parseDetails(input);
+ if(details.kind!==entry.kind||details.id!==tmdbId(entry))throw new Error('Metadata identity mismatch');
+ const artwork:ArtworkProvenance[]|undefined=entry.artwork?.length?entry.artwork:details.poster?[{url:posterUrl(details.poster),provider:'tmdb',attribution:'TMDB'}]:undefined;
+ const base={...entry,genres:entry.genres.length?entry.genres:details.genres,...(artwork?{artwork}:{})};
+ const next=base.kind==='movie'?{...base,...(base.runtimeMinutes===undefined&&details.runtime!==undefined?{runtimeMinutes:details.runtime}:{})}:base;
+ return parseCatalogueDocument({schemaVersion:1,entries:[next]}).entries[0]!;
+}
+async function localId(entryId:string,label:string){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(entryId+'|'+label));
+ return 'local-'+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+}
+export async function addSeasonDetails(entry:VideoEntry,providerId:string,input:SeasonDetails):Promise<VideoEntry>{
+ if(entry.kind!=='tv'||tmdbId(entry)!==providerId||!validId(providerId))throw new Error('Metadata identity mismatch');
+ const incoming=parseSeason(input),id=await localId(entry.id,'tmdb-season:'+providerId+':'+incoming.number);
+ const existing=entry.seasons.find(s=>s.id===id);
+ // Refuse automatic merges when a manually created season could represent the same season.
+ if(!existing&&entry.seasons.some(s=>s.id!==id&&s.title.normalize('NFKC').toLowerCase()===incoming.name.normalize('NFKC').toLowerCase()))throw new Error('A manual season with this title already exists');
+ const episodes=await Promise.all(incoming.episodes.map(async ep=>({id:await localId(entry.id,'tmdb-episode:'+providerId+':'+ep.id),title:ep.name,sequence:ep.sequence,...(ep.runtime!==undefined?{runtimeMinutes:ep.runtime}:{})})));
+ if(existing&&episodes.some(ep=>!existing.episodes.some(e=>e.id===ep.id)&&existing.episodes.some(e=>e.sequence===ep.sequence)))throw new Error('Episode numbering conflicts with existing progress; no changes made');
+ const season:TelevisionSeason=existing?{...existing,episodes:[...existing.episodes,...episodes.filter(ep=>!existing.episodes.some(e=>e.id===ep.id))]}:{id,title:incoming.name,isSpecial:incoming.number===0,episodes};
+ const next={...entry,seasons:existing?entry.seasons.map(s=>s.id===id?season:s):[...entry.seasons,season]};
+ return parseCatalogueDocument({schemaVersion:1,entries:[next]}).entries[0]!;
+}
+export function posterPath(entry:VideoEntry):string|null{
+ const url=entry.artwork?.find(a=>a.provider==='tmdb'&&a.url.startsWith('https://image.tmdb.org/t/p/w342/'))?.url;
+ const path=url?.slice('https://image.tmdb.org/t/p/w342'.length);
+ return validPoster(path)?path:null;
+}
