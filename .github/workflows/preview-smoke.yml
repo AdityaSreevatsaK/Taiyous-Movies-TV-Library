@@ -1,0 +1,28 @@
+name: Disabled Cloudflare preview smoke
+
+on:
+  push:
+    branches:
+      - feature/private-tracker-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: disabled-preview-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    # This workflow never accepts credentials, production origins or private data.
+    if: github.ref == 'refs/heads/feature/private-tracker-foundation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify disabled public preview
+        run: node scripts/check-disabled-preview.mjs
