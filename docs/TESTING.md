@@ -47,3 +47,7 @@ After npm run build, run npx playwright test --config=playwright.private.config.
 ## Cinematic catalogue and provider enrichment
 
 The private production-preview suite adds 320/375/390/768/1280px overflow checks and captures only synthetic private screenshots. Combined collection/rating filters, viewing statistics and collection edits are tested against an in-memory mock API with revision checks. Provider details and season tests use synthetic TMDB responses; no credentials or external calls. Actual provider terms, logo, artwork delivery and real D1/OAuth acceptance remain external gates.
+
+## Recovery acceptance
+
+The private browser suite includes two independent browser contexts with a shared synthetic CAS backend, explicit resolution of offline conflicts, propagation to the other device, and a lost acknowledgement that must not increment revision twice. Sign-out must reject outstanding writes. SQLite recovery verifies owner scoping and preservation of deletion tombstones across a synthetic SQL snapshot; this does not certify Cloudflare D1 Time Travel or real cloud backups.

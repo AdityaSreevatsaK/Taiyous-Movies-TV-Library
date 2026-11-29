@@ -34,3 +34,24 @@ describe('D1 SQL contract (local SQLite)', () => {
     } finally {sqlite.close();}
   });
 });
+
+describe('synthetic database recovery',()=>{
+  it('restores a SQL snapshot including tombstones and owner isolation',async()=>{
+    const source=database(),target=database();
+    try{
+      const owner=new D1Records(source.db,'owner-a');
+      await owner.write(op);
+      await owner.write({...op,id:'operation-00000002',baseRevision:1,value:null});
+      await new D1Records(source.db,'owner-b').write(op);
+      const rows=source.sqlite.prepare('SELECT owner_subject,media_key,revision,value_json,last_operation FROM private_records ORDER BY owner_subject,media_key').all();
+      const insert=target.sqlite.prepare('INSERT INTO private_records(owner_subject,media_key,revision,value_json,last_operation) VALUES(?,?,?,?,?)');
+      target.sqlite.exec('BEGIN');
+      for(const row of rows)insert.run(row.owner_subject,row.media_key,row.revision,row.value_json,row.last_operation);
+      target.sqlite.exec('COMMIT');
+      const recovered=new D1Records(target.db,'owner-a');
+      expect(await recovered.read(key)).toEqual({key,revision:2,value:null});
+      expect((await recovered.write(op)).status).toBe('conflict');
+      expect((await new D1Records(target.db,'owner-b').read(key)).value).toEqual(record);
+    }finally{source.sqlite.close();target.sqlite.close();}
+  });
+});
