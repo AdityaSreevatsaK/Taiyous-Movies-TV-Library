@@ -26,7 +26,8 @@ async function openLibrary(page:Page){
 for(const width of [320,375,390,768,1280]){
   test('private catalogue fits '+width+'px',async({page})=>{
     await page.setViewportSize({width,height:900});await openLibrary(page);
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    const layout=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,offenders:Array.from(document.querySelectorAll('main *')).filter(el=>{const rect=el.getBoundingClientRect();return rect.width>0&&rect.right>window.innerWidth+1&&getComputedStyle(el).position!=='absolute';}).slice(0,10).map(el=>({tag:el.tagName,cls:el.className,right:el.getBoundingClientRect().right}))}));
+    expect(layout.overflow,JSON.stringify(layout.offenders)).toBeLessThanOrEqual(1);
     if(width===390||width===1280)await page.screenshot({path:'test-results-private/screenshots/private-'+width+'.png',fullPage:true,animations:'disabled'});
   });
 }
