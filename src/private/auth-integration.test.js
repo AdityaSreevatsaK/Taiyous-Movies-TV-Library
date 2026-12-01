@@ -101,3 +101,27 @@ describe('Cloudflare-compatible OAuth fetch redirects',()=>{
     }finally{sqlite.close();}
   });
 });
+
+
+describe('TMDB activation and search error boundary',()=>{
+  it('requires an authenticated owner, explicit terms approval and token; maps provider failure',async()=>{
+    const {sqlite,db}=database();
+    const env={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db};
+    const provider=vi.fn(async url=>String(url).endsWith('/token')?Response.json({access_token:'synthetic-token'}):Response.json({sub:'owner-123'}));
+    try{
+      const login=await privateApi(make('login'),env,provider);
+      const state=new URL(login.headers.get('Location')).searchParams.get('state');
+      const cookie=getCookie(login,'__Host-taiyou-screen-oauth');
+      const accepted=await privateApi(make('callback?code=synthetic-code&state='+state,{headers:{Cookie:cookie}}),env,provider);
+      const session=getCookie(accepted,'__Host-taiyou-screen-session');
+      const search=()=>make('metadata?kind=movie&q=Synthetic',{headers:{Cookie:session}});
+      const upstream=vi.fn(async()=>new Response('Do not expose this payload',{status:401}));
+      expect((await privateApi(make('metadata?kind=movie&q=Synthetic'),env,upstream)).status).toBe(401);
+      expect(await (await privateApi(search(),{...env,TMDB_READ_TOKEN:'fake'},upstream)).json()).toMatchObject({code:'TMDB_TERMS_REQUIRED'});
+      expect(await (await privateApi(search(),{...env,TMDB_TERMS_APPROVED:'true'},upstream)).json()).toMatchObject({code:'TMDB_TOKEN_MISSING'});
+      expect(upstream).not.toHaveBeenCalled();
+      const rejected=await privateApi(search(),{...env,TMDB_TERMS_APPROVED:'true',TMDB_READ_TOKEN:'fake'},upstream);
+      expect(rejected.status).toBe(502);expect(await rejected.json()).toEqual({error:'TMDB search unavailable',code:'TMDB_AUTH_FAILED'});
+    }finally{sqlite.close();}
+  });
+});

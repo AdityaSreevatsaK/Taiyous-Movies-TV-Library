@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {CloudLibrary} from './cloud';
 import {getOwner,pull,write,logout,metadata,metadataDetails,metadataSeason,ApiError} from './client';
 import {changeProgress,exportLibrary,importLibrary,localViewingDate,newPersonalRecord,parsePersonalRecord,recordKey,recordViewing,type PersonalRecord} from './records';
-import {addDetails,addSeasonDetails,posterPath,type Details} from './enrichment';
+import {addSeasonDetails,type Details} from './enrichment';
 import {candidateEntry,type MetadataCandidate} from './tmdb';
 import {importCsv,duplicateKey} from './csv';
 import {catalogueStats,selectRecords,collectionNames,genreNames,type SortOrder} from './catalogue';
@@ -28,7 +28,8 @@ export default function PrivateApp(){
   const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[query,setQuery]=useState(''),[filter,setFilter]=useState('all');
   const [statusFilter,setStatusFilter]=useState('all'),[collection,setCollection]=useState('all'),[genre,setGenre]=useState('all'),[ratingFilter,setRatingFilter]=useState('all'),[sort,setSort]=useState<SortOrder>('title'),[favourites,setFavourites]=useState(false),[page,setPage]=useState(1);
   const [title,setTitle]=useState(''),[kind,setKind]=useState<'movie'|'tv'>('movie'),[year,setYear]=useState('');
-  const [metadataResults,setMetadataResults]=useState<MetadataCandidate[]>([]);
+  const [metadataResults,setMetadataResults]=useState<MetadataCandidate[]>([]),[searching,setSearching]=useState(false),[metadataNotice,setMetadataNotice]=useState('');
+  const searchVersion=useRef(0);
   const [preview,setPreview]=useState<{records:PersonalRecord[];skipped:string[]}|null>(null);
   const running=useRef(false);
   const storeRef=useRef<CloudLibrary|null>(null);
@@ -106,20 +107,27 @@ export default function PrivateApp(){
       const base={id:crypto.randomUUID(),title:title.trim(),aliases:[],genres:[],...(year?{releaseYear:Number(year)}:{})};
       const entry:VideoEntry=kind==='movie'?{...base,kind}:{...base,kind,seasons:[]};
       if(rows.some(r=>r.draft&&duplicateKey(r.draft.entry)===duplicateKey(entry)))throw new Error('Possible duplicate title, kind and year');
-      await save(newPersonalRecord(entry));setTitle('');setYear('');
+      await save(newPersonalRecord(entry));clearMetadataSearch();setTitle('');setYear('');
     }catch(error){setNotice(message(error));}
   }
+  function clearMetadataSearch(){searchVersion.current++;setSearching(false);setMetadataResults([]);setMetadataNotice('');}
   async function discover(){
-    setMetadataResults([]);
-    try{setMetadataResults(await metadata(kind,title.trim()));}catch(error){setNotice(message(error));}
+    const q=title.trim();
+    if(q.length<2||q.length>150){setMetadataNotice('Enter a title of 2–150 characters.');return;}
+    const version=++searchVersion.current;
+    setSearching(true);setMetadataResults([]);setMetadataNotice('Searching TMDB…');
+    try{
+      const results=await metadata(kind,q);
+      if(version!==searchVersion.current)return;
+      setMetadataResults(results);setMetadataNotice(results.length?results.length+' match'+(results.length===1?'':'es')+' found. Select a title to add it.':'No matching '+(kind==='movie'?'movies':'TV series')+' found. Check the title or change the media type.');
+    }catch(error){if(version===searchVersion.current)setMetadataNotice(message(error));}
+    finally{if(version===searchVersion.current)setSearching(false);}
   }
   async function addCandidate(candidate:MetadataCandidate){
     try{
-      let entry=candidateEntry(candidate,crypto.randomUUID());
+      const entry=candidateEntry(candidate,crypto.randomUUID(),title,year?Number(year):undefined);
       if(rows.some(r=>r.draft&&r.draft.entry.kind===entry.kind&&(r.draft.entry.sourceIds?.some(s=>s.provider==='tmdb'&&s.id===candidate.id)||duplicateKey(r.draft.entry)===duplicateKey(entry))))throw new Error('Possible duplicate; edit the existing title instead');
-      let warning='';
-      try{entry=addDetails(entry,await metadataDetails(candidate.kind,candidate.id));}catch{warning='Title saved; additional metadata unavailable. Use Fill missing TMDB metadata to retry.';}
-      await save(newPersonalRecord(entry));setMetadataResults([]);setTitle('');setYear('');if(warning)setNotice(warning);
+      await save(newPersonalRecord(entry));clearMetadataSearch();setTitle('');setYear('');
     }catch(error){setNotice(message(error));}
   }
   const records=rows.flatMap(row=>row.draft?[row.draft]:[]);
@@ -147,7 +155,7 @@ export default function PrivateApp(){
     try{
       if(running.current){setNotice('Synchronisation is running; try sign-out after it finishes.');return;}
       if((await db.list()).some(dirty)){setNotice('Resolve and synchronise all pending changes before signing out. Export a backup if needed.');return;}
-      running.current=true;setBusy(true);try{await logout();}finally{running.current=false;setBusy(false);}db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setAuth('Signed out');setPreview(null);setMetadataResults([]);setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice('Signed out');
+      running.current=true;setBusy(true);try{await logout();}finally{running.current=false;setBusy(false);}db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setAuth('Signed out');setPreview(null);clearMetadataSearch();setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice('Signed out');
     }catch(error){setNotice(message(error));}
   }
   const visible=selectRecords(records,{query,kind:filter,status:statusFilter,collection,genre,rating:ratingFilter,favourites,sort});
@@ -165,9 +173,12 @@ export default function PrivateApp(){
     {rows.some(dirty)&&<p className="private-notice">Unsaved edits are held in this tab only. Synchronise or export a backup before closing or refreshing.</p>}
     {legacyAvailable&&<details className="private-panel"><summary>Recover previous offline vault (optional)</summary><p>Only needed if you have unsynchronised edits from the old version. Normal cloud access requires no passphrase.</p><form onSubmit={e=>{e.preventDefault();void recoverLegacy();}}><label className="field">Previous vault passphrase<input type="password" autoComplete="off" value={recoveryPhrase} onChange={e=>setRecoveryPhrase(e.target.value)} required minLength={12} maxLength={256}/></label><button className="secondary" disabled={recovering||!online||busy||auth!=='Signed in'} type="submit">Export old vault drafts</button></form></details>}
     <fieldset className="private-editing" disabled={!online||busy||auth!=='Signed in'}>
-    <form className="private-panel private-toolbar" onSubmit={add}><label className="field">Title<input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label><label className="field">Kind<select value={kind} onChange={e=>setKind(e.target.value as 'movie'|'tv')}><option value="movie">Movie</option><option value="tv">TV series</option></select></label><label className="field">Year (optional)<input type="number" min={1870} max={2200} value={year} onChange={e=>setYear(e.target.value)}/></label><button className="primary" type="submit">Add title</button><button className="secondary" type="button" disabled={title.trim().length<2} onClick={()=>void discover()}>Find on TMDB</button></form>
-    {metadataResults.length>0&&<section className="private-panel"><h3>Metadata matches</h3>{metadataResults.map(c=><div className="private-toolbar" key={c.kind+':'+c.id}><span>{c.title} {c.year??''}</span><button className="secondary" onClick={()=>void addCandidate(c)}>Add selected title</button></div>)}<button className="secondary" onClick={()=>setMetadataResults([])}>Close results</button></section>}
-    <details className="private-panel"><summary>About and credits</summary><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p><a href="https://www.themoviedb.org" rel="noreferrer">The Movie Database</a>. Metadata search remains disabled until the provider terms and approved logo have been verified.</p></details>
+    <section className="private-panel private-add"><h3>Add or find a title</h3><p>Enter the title you want to save and choose its type. Find on TMDB links a matching provider reference to your own title and optional year. Live descriptions and artwork are fetched on demand, not stored. Browse your shelf searches saved titles.</p>
+    <form className="private-toolbar" onSubmit={add}><label className="field">Title<input required maxLength={200} value={title} onChange={e=>{setTitle(e.target.value);clearMetadataSearch();}}/></label><label className="field">Kind<select aria-label="Kind" value={kind} onChange={e=>{setKind(e.target.value as 'movie'|'tv');clearMetadataSearch();}}><option value="movie">Movie</option><option value="tv">TV series</option></select></label><label className="field">Year (optional)<input type="number" min={1870} max={2200} value={year} onChange={e=>setYear(e.target.value)}/></label><button className="primary" type="submit">Add title</button><button className="secondary" type="button" disabled={searching||title.trim().length<2||title.trim().length>150} onClick={()=>void discover()}>{searching?'Searching…':'Find on TMDB'}</button></form>
+    {metadataNotice&&<p role="status" aria-live="polite" className="private-metadata-feedback">{metadataNotice}</p>}
+    </section>
+    {metadataResults.length>0&&<section className="private-panel"><h3>Metadata matches</h3>{metadataResults.map(c=><div className="private-toolbar" key={c.kind+':'+c.id}><span>{c.title} {c.year??''}</span><button className="secondary" onClick={()=>void addCandidate(c)}>Add selected title</button></div>)}<button className="secondary" onClick={clearMetadataSearch}>Close results</button></section>}
+    <section className="private-panel private-credits" aria-label="About and credits"><h3>About and credits</h3><a href="https://www.themoviedb.org" rel="noreferrer"><img className="tmdb-logo" src="/api/private/metadata/logo" alt="The Movie Database (TMDB)" width="80" height="58" loading="lazy"/></a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p><a href="https://www.themoviedb.org" rel="noreferrer">The Movie Database</a> supplies external catalogue metadata and artwork when enabled.</p></section>
     <section className="private-panel"><h3>Import catalogue</h3><p>CSV columns: title, kind (movie/tv), optional year, rating, status, watch_date, notes. JSON backups merge new entries only. XLSX imports the first worksheet, with the same headers. Formula cells and legacy XLS files are not accepted.</p><label className="field">Choose Excel, CSV or JSON<input type="file" accept=".xlsx,.csv,.json" onChange={e=>{const file=e.target.files?.[0];if(file)void loadFile(file);e.target.value='';}}/></label>{preview&&<div><p>{preview.records.length} new titles; {preview.skipped.length} duplicate candidates skipped.</p><p>{preview.records.slice(0,10).map(r=>r.entry.title).join(', ')}</p><button className="primary" onClick={()=>void applyImport()}>Confirm import</button> <button className="secondary" onClick={()=>setPreview(null)}>Cancel</button></div>}</section>
     <section className="private-shelf"><div className="private-shelf-heading"><div><p className="eyebrow">THE COLLECTION</p><h2>Browse your shelf</h2></div><span>{visible.length} matching titles</span></div>
     <div className="private-toolbar private-filters"><label className="field">Search<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="field">Filter<select aria-label="Filter" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All titles</option><option value="movie">Movies</option><option value="tv">TV series</option></select></label><label className="field">Watch status<select aria-label="Watch status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">Any status</option>{statuses.map(s=><option key={s}>{s}</option>)}</select></label><label className="field">Collection<select aria-label="Collection" value={collection} onChange={e=>setCollection(e.target.value)}><option value="all">All collections</option>{collections.map(c=><option value={'name:'+c} key={c}>{c}</option>)}</select></label><label className="field">Genre<select aria-label="Genre" value={genre} onChange={e=>setGenre(e.target.value)}><option value="all">All genres</option>{genres.map(g=><option value={'name:'+g} key={g}>{g}</option>)}</select></label><label className="field">Rating filter<select aria-label="Rating filter" value={ratingFilter} onChange={e=>setRatingFilter(e.target.value)}><option value="all">Any rating</option><option value="unrated">Unrated</option><option value="8">8–10</option><option value="5">5–10</option></select></label><label className="field">Sort by<select aria-label="Sort by" value={sort} onChange={e=>setSort(e.target.value as SortOrder)}><option value="title">Title A–Z</option><option value="rating">Highest rating</option><option value="year">Newest release</option><option value="recent">Recently viewed</option></select></label><label className="private-check"><input type="checkbox" checked={favourites} onChange={e=>setFavourites(e.target.checked)}/> Favourites only</label><button className="secondary" onClick={resetFilters}>Clear filters</button></div></section>
@@ -180,18 +191,21 @@ export default function PrivateApp(){
 function RecordCard({record:r,save,report}:{record:PersonalRecord;save:(record:PersonalRecord,expected:PersonalRecord)=>Promise<void>;report:(message:string)=>void}){
   const [date,setDate]=useState(localViewingDate()),[season,setSeason]=useState(''),[episode,setEpisode]=useState(''),[seasonId,setSeasonId]=useState('');
   const [details,setDetails]=useState<Details|null>(null),[enriching,setEnriching]=useState(false),[imageFailed,setImageFailed]=useState(false);
-  const providerId=r.entry.sourceIds?.find(s=>s.provider==='tmdb')?.id,poster=posterPath(r.entry);
+  const providerId=r.entry.sourceIds?.find(s=>s.provider==='tmdb')?.id,poster=details?.poster??null;
+  // Live display metadata is deliberately transient; never merge it into a personal record.
+  const [liveNotice,setLiveNotice]=useState('');
+  useEffect(()=>{setDetails(null);setLiveNotice('');},[providerId]);
   useEffect(()=>setImageFailed(false),[poster]);
   async function enrich(){
     if(!providerId||enriching)return;
     setEnriching(true);
-    try{const result=await metadataDetails(r.entry.kind,providerId);await save({...r,entry:addDetails(r.entry,result)},r);setDetails(result);report('Missing metadata filled; your existing details are retained.');}
-    catch(error){report(message(error));}finally{setEnriching(false);}
+    try{setLiveNotice('Loading live TMDB details…');const result=await metadataDetails(r.entry.kind,providerId);if(result.id!==providerId||result.kind!==r.entry.kind)throw new Error('Unexpected metadata identity');setDetails(result);setLiveNotice('Live TMDB details loaded. Not stored in your library.');}
+    catch(error){setDetails(null);setLiveNotice(message(error));}finally{setEnriching(false);}
   }
   async function importSeason(number:number){
     if(!providerId||enriching)return;
     setEnriching(true);
-    try{const result=await metadataSeason(providerId,number);await save({...r,entry:await addSeasonDetails(r.entry,providerId,result)},r);report('Season imported without replacing existing episode progress.');}
+    try{const result=await metadataSeason(providerId,number);await save({...r,entry:await addSeasonDetails(r.entry,providerId,result)},r);report('Season tracking slots added. Episode descriptions and runtimes are not stored.');}
     catch(error){report(message(error));}finally{setEnriching(false);}
   }
   const [collectionDraft,setCollectionDraft]=useState(''),[genresDraft,setGenresDraft]=useState(r.entry.genres.join(', '));
@@ -220,7 +234,7 @@ function RecordCard({record:r,save,report}:{record:PersonalRecord;save:(record:P
     <div className="private-toolbar"><label className="field">Status<select value={r.progress.status} onChange={e=>status(e.target.value)}>{(r.entry.kind==='movie'?films:statuses).map(s=><option key={s}>{s}</option>)}</select></label><label className="field">Your rating<select value={r.annotations.rating??''} onChange={e=>annotate({rating:e.target.value?Number(e.target.value):null})}><option value="">Unrated</option>{Array.from({length:10},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label></div>
     <label><input type="checkbox" checked={r.annotations.favourite} onChange={e=>annotate({favourite:e.target.checked})}/> Favourite</label>
     <details><summary>Collections</summary><div className="private-chips">{(r.annotations.collections??[]).map(c=><button className="secondary" key={c} onClick={()=>annotate({collections:(r.annotations.collections??[]).filter(x=>x!==c)})} aria-label={'Remove from '+c}>{c} ×</button>)}</div><label className="field">Collection name<input value={collectionDraft} maxLength={80} onChange={e=>setCollectionDraft(e.target.value)}/></label><button className="secondary" disabled={!collectionDraft.trim()||(r.annotations.collections??[]).length>=30||(r.annotations.collections??[]).some(c=>c.normalize('NFKC').toLowerCase()===collectionDraft.trim().normalize('NFKC').toLowerCase())} onClick={()=>{annotate({collections:[...(r.annotations.collections??[]),collectionDraft.trim()]});setCollectionDraft('');}}>Add to collection</button></details>
-    <details><summary>Metadata and notes</summary>{providerId&&<><button className="secondary" disabled={enriching} onClick={()=>void enrich()}>{enriching?'Fetching…':'Fill missing TMDB metadata'}</button>{details?.seasons.length? <div className="private-chips">{details.seasons.map(s=><button className="secondary" disabled={enriching} key={s.number} onClick={()=>void importSeason(s.number)}>Import {s.name} ({s.episodeCount})</button>)}</div>:null}</>}<label className="field">Title<input value={title} maxLength={200} onChange={e=>setTitle(e.target.value)}/></label><label className="field">Release year<input type="number" min={1870} max={2200} value={year} onChange={e=>setYear(e.target.value)}/></label><label className="field">Genres (comma separated)<input value={genresDraft} maxLength={1000} onChange={e=>setGenresDraft(e.target.value)}/></label><label className="field">Synopsis<textarea maxLength={2000} value={synopsis} onChange={e=>setSynopsis(e.target.value)}/></label><label className="field">Notes<textarea value={notes} maxLength={10000} onChange={e=>setNotes(e.target.value)}/></label><button className="secondary" onClick={()=>update({...r,entry:{...r.entry,title:title.trim(),genres:[...new Set(genresDraft.split(',').map(x=>x.trim()).filter(Boolean))],releaseYear:year?Number(year):undefined,synopsis:synopsis.trim()||undefined},annotations:{...r.annotations,notes}})}>Save details</button></details>
+    <details><summary>Metadata and notes</summary>{providerId&&<><button className="secondary" disabled={enriching} onClick={()=>void enrich()}>{enriching?'Fetching…':'Load live TMDB details'}</button>{liveNotice&&<p role="status">{liveNotice}</p>}{details&&<section className="private-panel"><h4>Live TMDB information</h4><p>{details.title} {details.year??''}</p>{details.genres.length>0&&<p>{details.genres.join(' · ')}</p>}{details.runtime&&<p>{details.runtime} minutes</p>}{details.synopsis&&<p>{details.synopsis}</p>}<button className="secondary" onClick={()=>{setDetails(null);setLiveNotice('');}}>Clear live details</button></section>}{details?.seasons.length? <div className="private-chips">{details.seasons.map(s=><button className="secondary" disabled={enriching} key={s.number} onClick={()=>void importSeason(s.number)}>Track {s.name} ({s.episodeCount})</button>)}</div>:null}</>}<label className="field">Title<input value={title} maxLength={200} onChange={e=>setTitle(e.target.value)}/></label><label className="field">Release year<input type="number" min={1870} max={2200} value={year} onChange={e=>setYear(e.target.value)}/></label><label className="field">Genres (comma separated)<input value={genresDraft} maxLength={1000} onChange={e=>setGenresDraft(e.target.value)}/></label><label className="field">Synopsis<textarea maxLength={2000} value={synopsis} onChange={e=>setSynopsis(e.target.value)}/></label><label className="field">Notes<textarea value={notes} maxLength={10000} onChange={e=>setNotes(e.target.value)}/></label><button className="secondary" onClick={()=>update({...r,entry:{...r.entry,title:title.trim(),genres:[...new Set(genresDraft.split(',').map(x=>x.trim()).filter(Boolean))],releaseYear:year?Number(year):undefined,synopsis:synopsis.trim()||undefined},annotations:{...r.annotations,notes}})}>Save details</button></details>
     {r.entry.kind==='movie'&&<div className="private-toolbar"><label className="field">Viewing date (optional)<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><button className="secondary" onClick={()=>update(recordViewing(r,{id:crypto.randomUUID(),date:date||null}))}>Log viewing</button></div>}
     {r.entry.kind==='tv'&&r.progress.kind==='tv'&&<details><summary>Seasons and episodes</summary><label className="field">Episode viewing date (optional)<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><div className="private-toolbar"><label className="field">New season<input value={season} maxLength={200} onChange={e=>setSeason(e.target.value)}/></label><button className="secondary" onClick={addSeason}>Add season</button></div>
     <div className="private-toolbar"><label className="field">Season<select value={seasonId} onChange={e=>setSeasonId(e.target.value)}><option value="">Select</option>{r.entry.seasons.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></label><label className="field">New episode<input value={episode} maxLength={200} onChange={e=>setEpisode(e.target.value)}/></label><button className="secondary" onClick={addEpisode}>Add episode</button></div>

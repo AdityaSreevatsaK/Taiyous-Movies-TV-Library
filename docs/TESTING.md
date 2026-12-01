@@ -56,3 +56,7 @@ OAuth outbound fetch regression: Workers-compatible manual redirect mode, reject
 
 ## Cloud-only release (2 December 2026)
 Supersedes the offline-vault acceptance suite: automatic authenticated open, cloud save/reload, no local persistent record storage, disable edits offline, logout/unauthenticated denial, two-device conflict resolution and lost acknowledgement retry in memory. Legacy vault recovery is export-only; no automatic deletion or migration. Existing responsive and import coverage remains.
+
+TMDB search regression: mock owner session, disabled configuration, empty results, selectable matches, media-type changes, and safe upstream error mapping. No live provider calls in CI.
+
+TMDB retention regression: selected search result saves owner label/year and reference only; provider description/year/genre/runtime/poster remain transient; reload discards live display fields. Season import keeps opaque IDs and generic numbering rather than provider episode names/runtime. No D1 schema migration.
