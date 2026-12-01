@@ -25,31 +25,26 @@ function backend(){
   };
   return {handler,get remote(){return remote;},get writes(){return writes;},loseNext(){loseResponse=true;}};
 }
-const password='synthetic-two-device-password';
 async function open(page:Page,handler:(route:Route)=>Promise<void>){
   await page.route('**/api/private/**',handler);await page.goto('/private');
-  await page.getByLabel('Offline vault passphrase').fill(password);
-  await page.getByRole('button',{name:'Open trusted-device library'}).click();
   await expect(page.getByRole('heading',{name:title})).toBeVisible();
   await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeEnabled();
 }
-test('two devices preserve conflicting offline edits and explicitly resolve them',async({browser})=>{
+test('two online devices preserve conflicting edits and explicitly resolve them',async({browser})=>{
   const a=await browser.newContext(),b=await browser.newContext(),server=backend();
   try{
     const pa=await a.newPage(),pb=await b.newPage();
     await open(pa,server.handler);await open(pb,server.handler);
-    await pb.unroute('**/api/private/**');await b.setOffline(true);
-    await pb.getByLabel('Your rating').selectOption('7');await expect(pb.getByText(/1 pending/)).toBeVisible();
     await pa.getByLabel('Your rating').selectOption('9');await expect.poll(()=>server.remote.value?.annotations.rating).toBe(9);
     await expect(pa.getByText(/0 pending/)).toBeVisible();
-    await pb.route('**/api/private/**',server.handler);await b.setOffline(false);
+    await pb.getByLabel('Your rating').selectOption('7');
     await expect(pb.getByRole('heading',{name:'Sync conflict: '+title})).toBeVisible();
     await expect(pb.getByLabel('Your rating')).toHaveValue('7');
     expect(server.remote.value?.annotations.rating).toBe(9);
     pb.once('dialog',d=>d.accept());
     await pb.getByRole('button',{name:'Keep local',exact:true}).click();
     await expect(pb.getByRole('heading',{name:'Sync conflict: '+title})).toHaveCount(0);
-    await pb.getByRole('button',{name:'Synchronise',exact:true}).click();
+    await expect(pb.getByRole('button',{name:'Synchronise',exact:true})).toBeEnabled();
     await expect.poll(()=>server.remote.value?.annotations.rating).toBe(7);
     await expect(pb.getByText(/0 pending/)).toBeVisible();
     await pa.getByRole('button',{name:'Synchronise',exact:true}).click();
@@ -61,7 +56,7 @@ test('lost write acknowledgement is retried with no duplicate server revision',a
   const server=backend();await open(page,server.handler);server.loseNext();
   await page.getByLabel('Your rating').selectOption('8');
   await expect.poll(()=>server.remote.value?.annotations.rating).toBe(8);
-  await expect(page.getByRole('status')).toContainText('Local edits retained');
+  await expect(page.getByRole('status')).toContainText('Unsaved edits retained in this tab only');
   await expect(page.getByText(/1 pending/)).toBeVisible();
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByRole('status')).toContainText('Resolve and synchronise');

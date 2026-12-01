@@ -53,3 +53,6 @@ The private production-preview suite adds 320/375/390/768/1280px overflow checks
 The private browser suite includes two independent browser contexts with a shared synthetic CAS backend, explicit resolution of offline conflicts, propagation to the other device, and a lost acknowledgement that must not increment revision twice. Sign-out must reject outstanding writes. SQLite recovery verifies owner scoping and preservation of deletion tombstones across a synthetic SQL snapshot; this does not certify Cloudflare D1 Time Travel or real cloud backups.
 
 OAuth outbound fetch regression: Workers-compatible manual redirect mode, reject unexpected provider redirects without following them or issuing a session. Live activation smoke verifies the initial OAuth redirect and state cookie without logging their contents or visiting the provider. Actual owner callback requires browser acceptance.
+
+## Cloud-only release (2 December 2026)
+Supersedes the offline-vault acceptance suite: automatic authenticated open, cloud save/reload, no local persistent record storage, disable edits offline, logout/unauthenticated denial, two-device conflict resolution and lost acknowledgement retry in memory. Legacy vault recovery is export-only; no automatic deletion or migration. Existing responsive and import coverage remains.

@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {OfflineLibrary} from './offline';
+import {CloudLibrary} from './cloud';
 import {getOwner,pull,write,logout,metadata,metadataDetails,metadataSeason,ApiError} from './client';
 import {changeProgress,exportLibrary,importLibrary,localViewingDate,newPersonalRecord,parsePersonalRecord,recordKey,recordViewing,type PersonalRecord} from './records';
 import {addDetails,addSeasonDetails,posterPath,type Details} from './enrichment';
@@ -21,59 +21,83 @@ function download(records:PersonalRecord[]){
   const a=document.createElement('a');a.href=url;a.download='taiyou-screen-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export default function PrivateApp(){
-  const [owner,setOwner]=useState<string|null>(null),[auth,setAuth]=useState('Checking private service…');
-  const [offlineAllowed,setOfflineAllowed]=useState(false),[passphrase,setPassphrase]=useState(''),[opening,setOpening]=useState(false);
-  const [db,setDb]=useState<OfflineLibrary|null>(null),[rows,setRows]=useState<LocalRecord[]>([]);
+  const [,setOwner]=useState<string|null>(null),[auth,setAuth]=useState('Checking private service…');
+  const [loading,setLoading]=useState(true),[online,setOnline]=useState(navigator.onLine);
+  const [legacyAvailable,setLegacyAvailable]=useState(false),[recoveryPhrase,setRecoveryPhrase]=useState(''),[recovering,setRecovering]=useState(false);
+  const [db,setDb]=useState<CloudLibrary|null>(null),[rows,setRows]=useState<LocalRecord[]>([]);
   const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[query,setQuery]=useState(''),[filter,setFilter]=useState('all');
   const [statusFilter,setStatusFilter]=useState('all'),[collection,setCollection]=useState('all'),[genre,setGenre]=useState('all'),[ratingFilter,setRatingFilter]=useState('all'),[sort,setSort]=useState<SortOrder>('title'),[favourites,setFavourites]=useState(false),[page,setPage]=useState(1);
   const [title,setTitle]=useState(''),[kind,setKind]=useState<'movie'|'tv'>('movie'),[year,setYear]=useState('');
   const [metadataResults,setMetadataResults]=useState<MetadataCandidate[]>([]);
   const [preview,setPreview]=useState<{records:PersonalRecord[];skipped:string[]}|null>(null);
   const running=useRef(false);
-  const storeRef=useRef<OfflineLibrary|null>(null);
+  const storeRef=useRef<CloudLibrary|null>(null);
   useEffect(()=>{
     let active=true;
-    getOwner().then(value=>{if(active){setOwner(value);setAuth('Signed in');}}).catch(error=>{if(active){setOfflineAllowed(!(error instanceof ApiError));setAuth(error instanceof ApiError&&error.status===401?'Sign in to open your private library':message(error));}});
+    // Retire only this application's old static service worker and shell caches.
+    void import('./retire-offline').then(m=>m.retireOfflineShell()).catch(()=>{});
+    if(typeof indexedDB!=='undefined'&&typeof indexedDB.databases==='function'){
+      void indexedDB.databases().then(dbs=>{if(active)setLegacyAvailable(dbs.some(d=>d.name==='taiyou-screen-encrypted-v1'));}).catch(()=>{if(active)setLegacyAvailable(true);});
+    }else if(typeof indexedDB!=='undefined')setLegacyAvailable(true);
+    async function initialise(){
+      try{
+        const value=await getOwner();
+        const store=new CloudLibrary(value);
+        await pull(remote=>store.receive(remote));
+        if(!active){store.close();return;}
+        storeRef.current=store;setRows(await store.list());setOwner(value);setAuth('Signed in');setDb(store);
+      }catch(error){if(active)setAuth(error instanceof ApiError&&error.status===401?'Sign in to open your private library':message(error));}
+      finally{if(active)setLoading(false);}
+    }
+    void initialise();
     return()=>{active=false;storeRef.current?.close();storeRef.current=null;};
   },[]);
-  const refresh=async (store:OfflineLibrary)=>setRows(await store.list());
-  async function sync(store:OfflineLibrary){
-    if(running.current)return;
+  const refresh=async (store:CloudLibrary)=>{const values=await store.list();if(storeRef.current===store)setRows(values);};
+  async function sync(store:CloudLibrary){
+    if(running.current||storeRef.current!==store)return;
     running.current=true;setBusy(true);
     try {
-      if(await getOwner()!==store.owner)throw new Error('Authenticated account does not match offline vault');
-      setOwner(store.owner);setAuth('Signed in');setOfflineAllowed(false);
+      if(await getOwner()!==store.owner)throw new Error('Authenticated account changed; sign in with the original owner');
+      setOwner(store.owner);setAuth('Signed in');
       await pull(remote=>store.receive(remote));
       for(const row of await store.list())if(dirty(row)&&!row.conflict)await store.flush(row.remote.key,write);
       await pull(remote=>store.receive(remote));
-      setNotice('Synchronisation complete. Conflicts or newer edits, if any, remain pending.');
-    }catch(error){setNotice('Local edits retained. '+message(error));if(error instanceof ApiError&&error.status===401)setAuth('Session expired');}
+      const remaining=(await store.list()).filter(dirty).length;
+      setNotice(remaining?'Changes still pending; review conflicts or synchronise again.':'Saved to cloud. Synchronisation complete.');
+    }catch(error){setNotice('Unsaved edits retained in this tab only. '+message(error));if(error instanceof ApiError&&error.status===401)setAuth('Session expired');}
     finally{try{await refresh(store);}catch(error){setNotice(message(error));}running.current=false;setBusy(false);}
   }
   useEffect(()=>{
-    if(!db)return;
-    const reconnect=()=>{void sync(db);};
-    window.addEventListener('online',reconnect);
-    const interval=window.setInterval(()=>{if(navigator.onLine)void sync(db);},30000);
-    return()=>{window.removeEventListener('online',reconnect);window.clearInterval(interval);};
-  },[db]);
-  async function open(){
-    if(!owner&&!offlineAllowed)return;
-    setOpening(true);
+    const reconnect=()=>{setOnline(true);if(storeRef.current)void sync(storeRef.current);};
+    const disconnect=()=>setOnline(false);
+    window.addEventListener('online',reconnect);window.addEventListener('offline',disconnect);
+    const interval=window.setInterval(()=>{if(navigator.onLine&&storeRef.current)void sync(storeRef.current);},30000);
+    return()=>{window.removeEventListener('online',reconnect);window.removeEventListener('offline',disconnect);window.clearInterval(interval);};
+  },[]);
+  useEffect(()=>{
+    if(!rows.some(dirty)&&!busy)return;
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};
+    window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);
+  },[rows,busy]);
+  async function recoverLegacy(){
+    if(!db||recovering)return;
+    setRecovering(true);
     try{
-      const store=await OfflineLibrary.open(owner,passphrase);
-      storeRef.current=store;setDb(store);setPassphrase('');await refresh(store);
-      if(owner){
-        if('serviceWorker' in navigator){
-          void navigator.serviceWorker.register('/screen-offline.js',{scope:'/private'}).then(()=>setNotice('Offline shell registration requested. Keep this page online until installation finishes.')).catch(()=>setNotice('Vault opened, but offline shell registration failed. Offline reload is not ready.'));
-        }
-        void sync(store);
-      }
-    }catch(error){setNotice(message(error));}finally{setOpening(false);}
+      const {OfflineLibrary}=await import('./offline');
+      // Null owner prevents initialising a new vault; check encrypted subject before export.
+      const legacy=await OfflineLibrary.open(null,recoveryPhrase);
+      try{
+        if(await getOwner()!==db.owner||legacy.owner!==db.owner)throw new Error('Vault belongs to another account');
+        const values=await legacy.list();
+        download(values.flatMap(row=>row.draft?[row.draft]:[]));
+        setRecoveryPhrase('');setNotice('Legacy drafts exported. Original vault retained. JSON import adds new titles only; review existing-title differences before editing them manually.');
+      }finally{legacy.close();}
+    }catch(error){setNotice(message(error));}finally{setRecovering(false);}
   }
   async function save(record:PersonalRecord,expected:PersonalRecord|null=null){
-    if(!db)return;
-    try{const value=parsePersonalRecord(record);await db.save(recordKey(value),value,expected);await refresh(db);setNotice('Saved on this device.');if(navigator.onLine)void sync(db);}
+    if(!db||!navigator.onLine||auth!=='Signed in')throw new Error('An active online session is required to edit');
+    if(running.current)throw new Error('Synchronisation is running; retry the edit when it finishes');
+    try{const value=parsePersonalRecord(record);await db.save(recordKey(value),value,expected);await refresh(db);setNotice('Saving to cloud…');await sync(db);}
     catch(error){await refresh(db).catch(()=>{});setNotice(message(error));throw error;}
   }
   async function add(e:React.FormEvent){
@@ -114,16 +138,16 @@ export default function PrivateApp(){
     }catch(error){setNotice(message(error));setPreview(null);}
   }
   async function applyImport(){
-    if(!db||!preview)return;
-    try{const existing=new Set((await db.list()).map(row=>row.remote.key));for(const record of preview.records){if(existing.has(recordKey(record)))continue;await db.save(recordKey(record),record,null);existing.add(recordKey(record));}setPreview(null);await refresh(db);setNotice('Import saved locally.');if(navigator.onLine)void sync(db);}
-    catch(error){await refresh(db);setNotice('Import interrupted; already saved entries retained. '+message(error));}
+    if(!db||!preview||!navigator.onLine||running.current||auth!=='Signed in')return;
+    try{const existing=new Set((await db.list()).map(row=>row.remote.key));for(const record of preview.records){if(existing.has(recordKey(record)))continue;await db.save(recordKey(record),record,null);existing.add(recordKey(record));}setPreview(null);await refresh(db);setNotice('Saving imported titles to cloud…');await sync(db);}
+    catch(error){await refresh(db);setNotice('Import interrupted; unsaved entries retained in this tab only. '+message(error));}
   }
   async function signOut(){
     if(!db)return;
     try{
       if(running.current){setNotice('Synchronisation is running; try sign-out after it finishes.');return;}
       if((await db.list()).some(dirty)){setNotice('Resolve and synchronise all pending changes before signing out. Export a backup if needed.');return;}
-      if(await getOwner()!==db.owner)throw new Error('Sign in with the vault owner to sign out');await logout();await db.clear();db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setAuth('Signed out');setOfflineAllowed(false);setPreview(null);setMetadataResults([]);setTitle('');setQuery('');setYear('');setNotice('Signed out and local vault cleared');
+      running.current=true;setBusy(true);try{await logout();}finally{running.current=false;setBusy(false);}db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setAuth('Signed out');setPreview(null);setMetadataResults([]);setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice('Signed out');
     }catch(error){setNotice(message(error));}
   }
   const visible=selectRecords(records,{query,kind:filter,status:statusFilter,collection,genre,rating:ratingFilter,favourites,sort});
@@ -132,21 +156,25 @@ export default function PrivateApp(){
   useEffect(()=>setPage(1),[query,filter,statusFilter,collection,genre,ratingFilter,favourites,sort]);
   function resetFilters(){setQuery('');setFilter('all');setStatusFilter('all');setCollection('all');setGenre('all');setRatingFilter('all');setFavourites(false);setSort('title');setPage(1);}
   return <div className="private-site"><header className="private-header"><div><small>TAIYOU'S</small><h2>Screen Library</h2></div><a href="/">Public demo</a></header><main className="private-main">
-    {!db?<section className="private-panel"><h1>Every story.<br/><em>One private shelf.</em></h1><p>{auth}</p>{(owner||offlineAllowed)&&<><p>Use a strong separate passphrase to create or unlock this device's encrypted offline vault. The passphrase is not sent to the server. Forgotten passphrases cannot recover unsynchronised local edits. Keep a backup.</p><form onSubmit={e=>{e.preventDefault();void open();}}><label className="field">Offline vault passphrase<input type="password" autoComplete="current-password" minLength={12} maxLength={256} required value={passphrase} onChange={e=>setPassphrase(e.target.value)}/></label><button className="primary" disabled={opening} type="submit">{opening?'Unlocking…':'Open trusted-device library'}</button></form></>}{!owner&&<a className="primary" href="/api/private/login">Sign in with Hugging Face</a>}</section>:<>
+    {!db?<section className="private-panel"><h1>Every story.<br/><em>One private shelf.</em></h1><p>{auth}</p>{!loading&&<><a className="primary" href="/api/private/login">Sign in with Hugging Face</a> <button className="secondary" onClick={()=>window.location.reload()}>Retry</button></>}</section>:<>
     <section className="private-hero"><div><p className="eyebrow">THE ART OF WATCHING</p><h1>My library.</h1><p>A personal archive of stories, favourites and every episode along the way.</p></div><div className="private-hero-mark" aria-hidden="true">✺</div></section>
     <section className="private-stats" aria-label="Viewing statistics">{[['Films completed',stats.moviesCompleted],['Series completed',stats.seriesCompleted],['Episodes watched',stats.episodesWatched],['Average rating',stats.averageRating===null?'Unrated':stats.averageRating.toFixed(1)+' / 10']].map(([label,value])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}</section>
     <details className="private-panel"><summary>Viewing history and statistics</summary><p>{stats.planned} on watchlist · {stats.favourites} favourites · {stats.loggedViews} logged viewing events · {stats.unknownDates} undated events.</p><p>Known watched runtime: {Math.floor(stats.knownMinutes/60)}h {stats.knownMinutes%60}m (current completed films and checked episodes with runtime metadata only).</p><h3>Recent viewings</h3>{stats.recent.length?<ol>{stats.recent.map(e=><li key={e.key}>{e.date} · {e.title}{e.episode?' · '+e.episode:''}</li>)}</ol>:<p>No dated viewing events yet.</p>}</details>
-    <div className="private-toolbar"><span>{records.length} titles · {rows.filter(dirty).length} pending · {rows.filter(r=>r.conflict).length} conflicts</span><button className="secondary" disabled={busy} onClick={()=>void sync(db)}>{busy?'Synchronising…':'Synchronise'}</button><button className="secondary" onClick={()=>{try{download(records);}catch(error){setNotice(message(error));}}}>Export backup</button><button className="secondary" disabled={busy} onClick={()=>{db.close();storeRef.current=null;setRows([]);setDb(null);setPreview(null);setMetadataResults([]);setTitle('');setQuery('');setYear('');setNotice('Vault locked');}}>Lock vault</button><button className="secondary" disabled={busy} onClick={()=>void signOut()}>Sign out</button></div>
+    <div className="private-toolbar"><span>{records.length} titles · {rows.filter(dirty).length} pending · {rows.filter(r=>r.conflict).length} conflicts</span><button className="secondary" disabled={busy||!online} onClick={()=>void sync(db)}>{busy?'Synchronising…':'Synchronise'}</button><button className="secondary" onClick={()=>{try{download(records);}catch(error){setNotice(message(error));}}}>Export backup</button><button className="secondary" disabled={busy||!online} onClick={()=>void signOut()}>Sign out</button></div>
+    {!online&&<p className="private-notice">Offline. Reconnect to make changes; this library does not store data on your device.</p>}
+    {rows.some(dirty)&&<p className="private-notice">Unsaved edits are held in this tab only. Synchronise or export a backup before closing or refreshing.</p>}
+    {legacyAvailable&&<details className="private-panel"><summary>Recover previous offline vault (optional)</summary><p>Only needed if you have unsynchronised edits from the old version. Normal cloud access requires no passphrase.</p><form onSubmit={e=>{e.preventDefault();void recoverLegacy();}}><label className="field">Previous vault passphrase<input type="password" autoComplete="off" value={recoveryPhrase} onChange={e=>setRecoveryPhrase(e.target.value)} required minLength={12} maxLength={256}/></label><button className="secondary" disabled={recovering||!online||busy||auth!=='Signed in'} type="submit">Export old vault drafts</button></form></details>}
+    <fieldset className="private-editing" disabled={!online||busy||auth!=='Signed in'}>
     <form className="private-panel private-toolbar" onSubmit={add}><label className="field">Title<input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label><label className="field">Kind<select value={kind} onChange={e=>setKind(e.target.value as 'movie'|'tv')}><option value="movie">Movie</option><option value="tv">TV series</option></select></label><label className="field">Year (optional)<input type="number" min={1870} max={2200} value={year} onChange={e=>setYear(e.target.value)}/></label><button className="primary" type="submit">Add title</button><button className="secondary" type="button" disabled={title.trim().length<2} onClick={()=>void discover()}>Find on TMDB</button></form>
     {metadataResults.length>0&&<section className="private-panel"><h3>Metadata matches</h3>{metadataResults.map(c=><div className="private-toolbar" key={c.kind+':'+c.id}><span>{c.title} {c.year??''}</span><button className="secondary" onClick={()=>void addCandidate(c)}>Add selected title</button></div>)}<button className="secondary" onClick={()=>setMetadataResults([])}>Close results</button></section>}
     <details className="private-panel"><summary>About and credits</summary><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p><a href="https://www.themoviedb.org" rel="noreferrer">The Movie Database</a>. Metadata search remains disabled until the provider terms and approved logo have been verified.</p></details>
     <section className="private-panel"><h3>Import catalogue</h3><p>CSV columns: title, kind (movie/tv), optional year, rating, status, watch_date, notes. JSON backups merge new entries only. XLSX imports the first worksheet, with the same headers. Formula cells and legacy XLS files are not accepted.</p><label className="field">Choose Excel, CSV or JSON<input type="file" accept=".xlsx,.csv,.json" onChange={e=>{const file=e.target.files?.[0];if(file)void loadFile(file);e.target.value='';}}/></label>{preview&&<div><p>{preview.records.length} new titles; {preview.skipped.length} duplicate candidates skipped.</p><p>{preview.records.slice(0,10).map(r=>r.entry.title).join(', ')}</p><button className="primary" onClick={()=>void applyImport()}>Confirm import</button> <button className="secondary" onClick={()=>setPreview(null)}>Cancel</button></div>}</section>
     <section className="private-shelf"><div className="private-shelf-heading"><div><p className="eyebrow">THE COLLECTION</p><h2>Browse your shelf</h2></div><span>{visible.length} matching titles</span></div>
     <div className="private-toolbar private-filters"><label className="field">Search<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="field">Filter<select aria-label="Filter" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All titles</option><option value="movie">Movies</option><option value="tv">TV series</option></select></label><label className="field">Watch status<select aria-label="Watch status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">Any status</option>{statuses.map(s=><option key={s}>{s}</option>)}</select></label><label className="field">Collection<select aria-label="Collection" value={collection} onChange={e=>setCollection(e.target.value)}><option value="all">All collections</option>{collections.map(c=><option value={'name:'+c} key={c}>{c}</option>)}</select></label><label className="field">Genre<select aria-label="Genre" value={genre} onChange={e=>setGenre(e.target.value)}><option value="all">All genres</option>{genres.map(g=><option value={'name:'+g} key={g}>{g}</option>)}</select></label><label className="field">Rating filter<select aria-label="Rating filter" value={ratingFilter} onChange={e=>setRatingFilter(e.target.value)}><option value="all">Any rating</option><option value="unrated">Unrated</option><option value="8">8–10</option><option value="5">5–10</option></select></label><label className="field">Sort by<select aria-label="Sort by" value={sort} onChange={e=>setSort(e.target.value as SortOrder)}><option value="title">Title A–Z</option><option value="rating">Highest rating</option><option value="year">Newest release</option><option value="recent">Recently viewed</option></select></label><label className="private-check"><input type="checkbox" checked={favourites} onChange={e=>setFavourites(e.target.checked)}/> Favourites only</label><button className="secondary" onClick={resetFilters}>Clear filters</button></div></section>
-    {rows.filter(r=>r.conflict).map(row=><section className="private-panel" key={row.remote.key}><h3>Sync conflict: {row.draft?.entry.title??row.conflict?.value?.entry.title??row.remote.key}</h3><details><summary>Compare local and remote</summary><div className="private-versions"><pre>{JSON.stringify(row.draft,null,2)}</pre><pre>{JSON.stringify(row.conflict?.value,null,2)}</pre></div></details><div className="private-toolbar">{(['local','remote'] as const).map(choice=><button className="secondary" key={choice} onClick={()=>{if(window.confirm('Keep '+choice+' version? Export a backup first if needed.'))void db.resolve(row.remote.key,choice).then(()=>refresh(db)).catch(e=>setNotice(message(e)));}}>Keep {choice}</button>)}</div></section>)}
+    {rows.filter(r=>r.conflict).map(row=><section className="private-panel" key={row.remote.key}><h3>Sync conflict: {row.draft?.entry.title??row.conflict?.value?.entry.title??row.remote.key}</h3><details><summary>Compare local and remote</summary><div className="private-versions"><pre>{JSON.stringify(row.draft,null,2)}</pre><pre>{JSON.stringify(row.conflict?.value,null,2)}</pre></div></details><div className="private-toolbar">{(['local','remote'] as const).map(choice=><button className="secondary" key={choice} onClick={()=>{if(window.confirm('Keep '+choice+' version? Export a backup first if needed.'))void db.resolve(row.remote.key,choice).then(()=>refresh(db)).then(()=>sync(db)).catch(e=>setNotice(message(e)));}}>Keep {choice}</button>)}</div></section>)}
     {!visible.length?<p>No matching titles. Add a film or TV series to begin.</p>:<div className="private-grid">{visible.slice((currentPage-1)*24,currentPage*24).map(record=><RecordCard key={recordKey(record)} record={record} save={save} report={setNotice}/>)}</div>}{pageCount>1&&<nav aria-label="Catalogue pages" className="private-toolbar"><button className="secondary" disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>Previous</button><span>Page {currentPage} of {pageCount}</span><button className="secondary" disabled={currentPage===pageCount} onClick={()=>setPage(currentPage+1)}>Next</button></nav>}
-    </>}
-    {db&&auth==='Session expired'&&<a href="/api/private/login">Sign in again to synchronise (vault edits are retained)</a>}{notice&&<p role="status" className="private-notice">{notice}</p>}
+    </fieldset></>}
+    {db&&auth==='Session expired'&&<p>Session expired. Export any pending edits before <a href="/api/private/login">signing in again</a>.</p>}{notice&&<p role="status" className="private-notice">{notice}</p>}
     </main></div>;
 }
 function RecordCard({record:r,save,report}:{record:PersonalRecord;save:(record:PersonalRecord,expected:PersonalRecord)=>Promise<void>;report:(message:string)=>void}){

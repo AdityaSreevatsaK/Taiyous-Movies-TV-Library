@@ -42,3 +42,6 @@ The owner explicitly approved initial deployment and synthetic-only acceptance t
 ## OAuth callback compatibility hotfix
 
 Cloudflare Workers outbound requests use manual redirect handling rather than redirect:error, including token exchange, userinfo and TMDB. Non-success responses remain rejected; secrets are never forwarded to a redirected origin. The private API returns a bounded failure stage for unexpected errors, without details or provider payloads. Production activation smoke verifies login initiation and creates only an expiring OAuth attempt, not a session or personal record. Actual owner callback remains a manual acceptance gate.
+
+## Superseding cloud-only decision (2 December 2026)
+Owner approved removing routine offline editing and passphrase. D1 remains sole durable record store; independent HF OAuth unchanged. Verify authenticated opening without passphrase, cloud persistence, device conflicts, logout and offline edit denial. Existing encrypted vault is kept for optional export, not used for routine access. No D1 migration or configuration change required.
