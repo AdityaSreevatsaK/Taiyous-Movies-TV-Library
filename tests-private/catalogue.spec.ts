@@ -16,8 +16,6 @@ async function openLibrary(page:Page){
     return route.fulfill({status:404});
   });
   await page.goto('/private');
-  await page.getByLabel('Offline vault passphrase').fill('synthetic-passphrase-123');
-  await page.getByRole('button',{name:'Open trusted-device library'}).click();
   await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeEnabled();
