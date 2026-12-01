@@ -51,3 +51,5 @@ The private production-preview suite adds 320/375/390/768/1280px overflow checks
 ## Recovery acceptance
 
 The private browser suite includes two independent browser contexts with a shared synthetic CAS backend, explicit resolution of offline conflicts, propagation to the other device, and a lost acknowledgement that must not increment revision twice. Sign-out must reject outstanding writes. SQLite recovery verifies owner scoping and preservation of deletion tombstones across a synthetic SQL snapshot; this does not certify Cloudflare D1 Time Travel or real cloud backups.
+
+OAuth outbound fetch regression: Workers-compatible manual redirect mode, reject unexpected provider redirects without following them or issuing a session. Live activation smoke verifies the initial OAuth redirect and state cookie without logging their contents or visiting the provider. Actual owner callback requires browser acceptance.

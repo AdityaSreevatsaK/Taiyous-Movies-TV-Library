@@ -66,11 +66,11 @@ async function callback(req:Request,url:URL,c:Config,request:typeof fetch):Promi
   if(!tokenPattern.test(state)||cookie(req,stateCookie)!==state||!code||code.length>4096) return respond({error:'Invalid login attempt'},400);
   const row=await c.db.prepare('DELETE FROM oauth_attempts WHERE state_hash = ? AND expires > ? RETURNING verifier').bind(await hash(state),now()).first<{verifier:string}>();
   if(!row) return respond({error:'Expired or consumed login attempt'},400);
-  const token=await request('https://huggingface.co/oauth/token',{method:'POST',redirect:'error',headers:{Authorization:'Basic '+btoa(c.clientId+':'+c.secret),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',client_id:c.clientId,code,redirect_uri:c.origin+'/api/private/callback',code_verifier:row.verifier})});
+  const token=await request('https://huggingface.co/oauth/token',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(15000),headers:{Authorization:'Basic '+btoa(c.clientId+':'+c.secret),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',client_id:c.clientId,code,redirect_uri:c.origin+'/api/private/callback',code_verifier:row.verifier})});
   if(!token.ok) return respond({error:'Sign-in failed'},401);
   const data=await token.json() as {access_token?:unknown};
   if(typeof data.access_token!=='string'||!data.access_token||data.access_token.length>8192) return respond({error:'Sign-in failed'},401);
-  const info=await request('https://huggingface.co/oauth/userinfo',{headers:{Authorization:'Bearer '+data.access_token},redirect:'error'});
+  const info=await request('https://huggingface.co/oauth/userinfo',{headers:{Authorization:'Bearer '+data.access_token},redirect:'manual',signal:AbortSignal.timeout(15000)});
   if(!info.ok) return respond({error:'Sign-in failed'},401);
   const user=await info.json() as {sub?:unknown};
   if(user.sub!==c.owner) return respond({error:'Owner account required'},403);
@@ -138,7 +138,7 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
       if(path.endsWith('/poster')){
         const image=url.searchParams.get('path');
         if(!validPoster(image))return respond({error:'Invalid poster path'},400);
-        const upstream=await request('https://image.tmdb.org/t/p/w342'+image,{redirect:'error',signal:AbortSignal.timeout(10000)});
+        const upstream=await request('https://image.tmdb.org/t/p/w342'+image,{redirect:'manual',signal:AbortSignal.timeout(10000)});
         const contentType=upstream.headers.get('Content-Type')??'';
         if(!upstream.ok||!['image/jpeg','image/png','image/webp'].includes(contentType)||!upstream.body)return respond({error:'Poster unavailable'},404);
         const reader=upstream.body.getReader();let size=0;const chunks:Uint8Array[]=[];
@@ -170,5 +170,9 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
       return respond(result,result.status==='conflict'?409:200);
     }
     return respond({error:'Not found'},404);
-  }catch{return respond({error:'Private service temporarily unavailable'},503);}
+  }catch{
+    // Stable stage only; never log provider payloads, tokens, cookies or URLs.
+    const stage=path==='/api/private/login'?'login-start':path==='/api/private/callback'?'login-callback':'private-request';
+    return respond({error:'Private service temporarily unavailable',stage},503);
+  }
 }

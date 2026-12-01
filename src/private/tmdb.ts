@@ -16,7 +16,7 @@ export function candidateEntry(input:MetadataCandidate,id:string):VideoEntry{
 export async function searchMetadata(kind:'movie'|'tv',query:string,token:string,request:typeof fetch=fetch):Promise<MetadataCandidate[]>{
   const url=new URL('https://api.themoviedb.org/3/search/'+kind);
   url.search=new URLSearchParams({query,include_adult:'false',language:'en-US',page:'1'}).toString();
-  const response=await request(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
+  const response=await request(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw new Error('Metadata service unavailable');
   const data=await response.json() as {results?:unknown[]};
   if(!Array.isArray(data.results))throw new Error('Invalid provider response');

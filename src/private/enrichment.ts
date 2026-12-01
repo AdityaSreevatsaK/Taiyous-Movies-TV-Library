@@ -30,7 +30,7 @@ export function parseSeason(input:unknown):SeasonDetails{
  return {number:v.number,name:title(v.name,'Season '+v.number),episodes};
 }
 async function requestJson(path:string,token:string,request:typeof fetch):Promise<Record<string,unknown>>{
- const response=await request('https://api.themoviedb.org/3/'+path+'?language=en-US',{headers:{Authorization:'Bearer '+token,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});
+ const response=await request('https://api.themoviedb.org/3/'+path+'?language=en-US',{headers:{Authorization:'Bearer '+token,Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000)});
  if(!response.ok)throw new Error('Metadata service unavailable');
  return obj(await response.json());
 }

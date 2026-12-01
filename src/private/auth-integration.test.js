@@ -78,3 +78,26 @@ describe('disabled deployment readiness (SQLite)',()=>{
     }finally{sqlite.close();}
   });
 });
+
+
+describe('Cloudflare-compatible OAuth fetch redirects',()=>{
+  it.each(['token','userinfo'])('rejects redirects at %s without following or issuing a session',async(stage)=>{
+    const {sqlite,db}=database();
+    const env={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db};
+    const provider=vi.fn(async(url,init)=>{
+      expect(init.redirect).toBe('manual');
+      expect(init.signal).toBeDefined();
+      if(String(url).endsWith('/'+stage))return new Response(null,{status:302,headers:{Location:'https://unexpected.example/'}});
+      return Response.json({access_token:'synthetic-token'});
+    });
+    try{
+      const login=await privateApi(make('login'),env,provider);
+      const state=new URL(login.headers.get('Location')).searchParams.get('state');
+      const cookie=getCookie(login,'__Host-taiyou-screen-oauth');
+      const response=await privateApi(make('callback?code=synthetic-code&state='+state,{headers:{Cookie:cookie}}),env,provider);
+      expect(response.status).toBe(401);
+      expect(provider).toHaveBeenCalledTimes(stage==='token'?1:2);
+      expect(getCookie(response,'__Host-taiyou-screen-session')).toBeUndefined();
+    }finally{sqlite.close();}
+  });
+});
