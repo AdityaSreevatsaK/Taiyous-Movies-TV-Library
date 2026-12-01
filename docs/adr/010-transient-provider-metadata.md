@@ -1,0 +1,3 @@
+# ADR-010: Transient TMDB metadata
+
+Owner approved 2 December 2026. Provider descriptions, artwork paths, genres, runtime, release dates and descriptive episode details are fetched on demand, never persisted in newly linked personal records. Selected provider reference, owner-entered identifying title/year and generic season/episode tracking slots preserve personal history. No persistent cache to expire; in-memory views are cleared on reload/clear. No schema migration. Existing personal entries are not destructively rewritten; review legacy TMDB-linked records separately. Provider approval and live attribution verification remain required.

@@ -8,9 +8,10 @@ export function parseCandidate(input:unknown):MetadataCandidate{
   if(v.synopsis!==undefined&&(typeof v.synopsis!=='string'||!v.synopsis.trim()||v.synopsis.length>2000))throw new Error('Invalid metadata synopsis');
   return {kind:v.kind,id:v.id,title:v.title.trim(),...(v.year!==undefined?{year:v.year}:{}),...(v.synopsis?{synopsis:v.synopsis.trim()}:{})};
 }
-export function candidateEntry(input:MetadataCandidate,id:string):VideoEntry{
+// Store only the selected provider reference and owner-entered identifying label/year.
+export function candidateEntry(input:MetadataCandidate,id:string,ownerTitle:string,ownerYear?:number):VideoEntry{
   const c=parseCandidate(input);
-  const base={id,title:c.title,aliases:[],genres:[],sourceIds:[{provider:'tmdb',id:c.id}],...(c.year?{releaseYear:c.year}:{}),...(c.synopsis?{synopsis:c.synopsis}:{})};
+  const base={id,title:ownerTitle.trim(),aliases:[],genres:[],sourceIds:[{provider:'tmdb',id:c.id}],...(ownerYear!==undefined?{releaseYear:ownerYear}:{})};
   return c.kind==='movie'?{...base,kind:'movie'}:{...base,kind:'tv',seasons:[]};
 }
 export class MetadataProviderError extends Error {
