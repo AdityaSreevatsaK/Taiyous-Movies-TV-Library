@@ -1,5 +1,5 @@
 import { D1Records, type PrivateDatabase } from './d1';
-import {searchMetadata} from './tmdb';
+import {searchMetadata,MetadataProviderError} from './tmdb';
 import {getDetails,getSeason,validPoster} from './enrichment';
 import { checkedValue, parseRemote, type WriteOperation } from './sync';
 
@@ -127,14 +127,28 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
       await c.db.prepare('DELETE FROM private_sessions WHERE token_hash = ? RETURNING token_hash').bind(await hash(cookie(req,sessionCookie))).first();
       return respond({ok:true},200,{'Set-Cookie':setCookie(sessionCookie,'',0)});
     }
+    // Fixed official brand asset, no user-controlled URLs, provider credentials or search text.
+    if(req.method==='GET'&&path==='/api/private/metadata/logo'){
+      try{
+        const upstream=await request('https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg',{redirect:'manual',signal:AbortSignal.timeout(10000)});
+        if(!upstream.ok||!upstream.headers.get('content-type')?.toLowerCase().startsWith('image/svg+xml')||!upstream.body){await upstream.body?.cancel();return respond({error:'Logo unavailable'},502);}
+        const reader=upstream.body.getReader();let size=0;const chunks:Uint8Array[]=[];
+        try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>65536)throw new Error('Logo too large');chunks.push(value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+        const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+        return new Response(bytes,{headers:{'Content-Type':'image/svg+xml','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"sandbox; default-src 'none'; style-src 'unsafe-inline'","Referrer-Policy":"no-referrer"}});
+      }catch{return respond({error:'Logo unavailable'},502);}
+    }
     if(req.method==='GET'&&path==='/api/private/metadata'){
-      if(env.TMDB_TERMS_APPROVED!=='true'||!env.TMDB_READ_TOKEN)return respond({error:'Metadata provider not configured'},503);
+      if(env.TMDB_TERMS_APPROVED!=='true')return respond({error:'Metadata provider not configured',code:'TMDB_TERMS_REQUIRED'},503);
+      if(!env.TMDB_READ_TOKEN?.trim())return respond({error:'Metadata provider not configured',code:'TMDB_TOKEN_MISSING'},503);
       const kind=url.searchParams.get('kind'),query=(url.searchParams.get('q')??'').trim();
       if((kind!=='movie'&&kind!=='tv')||query.length<2||query.length>150)return respond({error:'Invalid search'},400);
-      return respond({results:await searchMetadata(kind,query,env.TMDB_READ_TOKEN,request)});
+      try{return respond({results:await searchMetadata(kind,query,env.TMDB_READ_TOKEN.trim(),request)});}
+      catch(error){return respond({error:'TMDB search unavailable',code:error instanceof MetadataProviderError?error.code:'TMDB_UNAVAILABLE'},502);}
     }
     if(req.method==='GET'&&['/api/private/metadata/details','/api/private/metadata/season','/api/private/metadata/poster'].includes(path)){
-      if(env.TMDB_TERMS_APPROVED!=='true'||!env.TMDB_READ_TOKEN)return respond({error:'Metadata provider not configured'},503);
+      if(env.TMDB_TERMS_APPROVED!=='true')return respond({error:'Metadata provider not configured',code:'TMDB_TERMS_REQUIRED'},503);
+      if(!env.TMDB_READ_TOKEN?.trim())return respond({error:'Metadata provider not configured',code:'TMDB_TOKEN_MISSING'},503);
       if(path.endsWith('/poster')){
         const image=url.searchParams.get('path');
         if(!validPoster(image))return respond({error:'Invalid poster path'},400);

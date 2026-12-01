@@ -45,3 +45,7 @@ Cloudflare Workers outbound requests use manual redirect handling rather than re
 
 ## Superseding cloud-only decision (2 December 2026)
 Owner approved removing routine offline editing and passphrase. D1 remains sole durable record store; independent HF OAuth unchanged. Verify authenticated opening without passphrase, cloud persistence, device conflicts, logout and offline edit denial. Existing encrypted vault is kept for optional export, not used for routine access. No D1 migration or configuration change required.
+
+## TMDB activation and search troubleshooting
+
+The UI displays loading, no-match and safe configuration/upstream errors directly beside Find on TMDB. The approved logo is requested from a fixed official TMDB asset URL through the authenticated same-origin endpoint; the image is bounded, has no provider credentials or search data, and is served under a sandbox CSP. The original FAQ requires the logo and exact notice: https://developer.themoviedb.org/docs/faq . Review the registered API terms, especially retained metadata, before setting TMDB_TERMS_APPROVED=true in Production (plain text variable), retain TMDB_READ_TOKEN as a secret with the raw read access token, and redeploy. If TMDB rejects the token, the UI distinguishes that from a missing flag or no results. Actual logo retrieval and authenticated provider search require live acceptance. Do not expose token or provider payloads in logs.

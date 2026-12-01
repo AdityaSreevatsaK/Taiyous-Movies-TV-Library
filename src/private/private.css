@@ -18,3 +18,5 @@
 @media(max-width:720px){.private-grid{grid-template-columns:minmax(0,1fr)}.private-toolbar .field{flex-basis:130px}.private-cover{min-width:0;max-width:100%}.private-header>div{min-width:0}}
 
 .private-editing{border:0;padding:0;margin:0;min-width:0;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+
+.private-metadata-feedback{padding:12px;border-left:2px solid var(--gold,#e8c994);overflow-wrap:anywhere;margin:0}.private-credits .tmdb-logo{object-fit:contain;width:80px;height:auto;max-width:100%;display:block}.private-add>.private-toolbar{margin:0}

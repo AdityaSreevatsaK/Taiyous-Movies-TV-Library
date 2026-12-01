@@ -1,9 +1,23 @@
 import {parseRemote,type RemoteRecord,type WriteOperation,type WriteResult} from './sync';
 const path='/api/private/';
-export class ApiError extends Error { constructor(public status:number){super(status===401?'Sign in again to synchronise':status===503?'Private service unavailable':'Private request failed');} }
+export class ApiError extends Error { constructor(public status:number,detail?:string){super(detail??(status===401?'Sign in again to synchronise':status===503?'Private service unavailable':'Private request failed'));} }
 async function call(route:string,init?:RequestInit):Promise<Response>{
   const response=await fetch(path+route,{...init,credentials:'same-origin',cache:'no-store'});
-  if(!response.ok&&!(response.status===409&&route==='records'&&init?.method==='POST'))throw new ApiError(response.status);
+  if(!response.ok&&!(response.status===409&&route==='records'&&init?.method==='POST')){
+    let detail:string|undefined;
+    if(route.startsWith('metadata')){
+      const data=await response.json().catch(()=>null) as {code?:unknown}|null;
+      const messages:Record<string,string>={
+        TMDB_TERMS_REQUIRED:'TMDB is not enabled. Review the provider terms, then set TMDB_TERMS_APPROVED=true in Cloudflare Production and redeploy.',
+        TMDB_TOKEN_MISSING:'TMDB_READ_TOKEN is missing. Add the API Read Access Token as a Production secret and redeploy.',
+        TMDB_AUTH_FAILED:'TMDB rejected the API Read Access Token. Check the Production secret; do not include the Bearer prefix.',
+        TMDB_RATE_LIMITED:'TMDB rate limit reached. Try again shortly.',
+        TMDB_UNAVAILABLE:'TMDB search is temporarily unavailable. Try again.'
+      };
+      if(typeof data?.code==='string'&&Object.hasOwn(messages,data.code))detail=messages[data.code];
+    }
+    throw new ApiError(response.status,detail);
+  }
   return response;
 }
 export async function getOwner():Promise<string>{

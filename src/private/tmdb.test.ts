@@ -9,3 +9,11 @@ describe('metadata search',()=>{
    expect(String(request.mock.calls[0]?.[0])).toContain('https://api.themoviedb.org/3/search/movie?');
  });
 });
+
+
+describe('TMDB upstream failures',()=>{
+  it.each([[401,'TMDB_AUTH_FAILED'],[403,'TMDB_AUTH_FAILED'],[429,'TMDB_RATE_LIMITED'],[503,'TMDB_UNAVAILABLE']])('maps HTTP %i to a safe error code',async(status,code)=>{
+    const request=vi.fn<typeof fetch>().mockResolvedValue(new Response('Do not return provider payload',{status:Number(status)}));
+    await expect(searchMetadata('movie','Synthetic','fake-token',request)).rejects.toMatchObject({code});
+  });
+});

@@ -13,11 +13,14 @@ export function candidateEntry(input:MetadataCandidate,id:string):VideoEntry{
   const base={id,title:c.title,aliases:[],genres:[],sourceIds:[{provider:'tmdb',id:c.id}],...(c.year?{releaseYear:c.year}:{}),...(c.synopsis?{synopsis:c.synopsis}:{})};
   return c.kind==='movie'?{...base,kind:'movie'}:{...base,kind:'tv',seasons:[]};
 }
+export class MetadataProviderError extends Error {
+  constructor(readonly code:'TMDB_AUTH_FAILED'|'TMDB_RATE_LIMITED'|'TMDB_UNAVAILABLE'){super(code);}
+}
 export async function searchMetadata(kind:'movie'|'tv',query:string,token:string,request:typeof fetch=fetch):Promise<MetadataCandidate[]>{
   const url=new URL('https://api.themoviedb.org/3/search/'+kind);
   url.search=new URLSearchParams({query,include_adult:'false',language:'en-US',page:'1'}).toString();
   const response=await request(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw new Error('Metadata service unavailable');
+  if(!response.ok){await response.body?.cancel();throw new MetadataProviderError(response.status===401||response.status===403?'TMDB_AUTH_FAILED':response.status===429?'TMDB_RATE_LIMITED':'TMDB_UNAVAILABLE');}
   const data=await response.json() as {results?:unknown[]};
   if(!Array.isArray(data.results))throw new Error('Invalid provider response');
   const results:MetadataCandidate[]=[];
