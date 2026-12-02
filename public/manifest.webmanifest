@@ -1,7 +1,7 @@
 {
   "name": "Taiyou's Movies & TV Library",
   "short_name": "Taiyou Screen",
-  "start_url": "/private",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#111214",

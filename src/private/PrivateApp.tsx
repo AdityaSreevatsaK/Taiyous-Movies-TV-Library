@@ -12,6 +12,9 @@ import type {MovieStatus,TelevisionStatus,VideoEntry} from '../domain/types';
 import '../styles.css';
 import './private.css';
 import {Artwork} from './Artwork';
+import {LibraryHeader,type ConnectionState} from './LibraryHeader';
+import {applyTheme,readTheme,saveTheme,type Theme} from './themes';
+import './themes.css';
 
 type View='library'|'overview'|'movies'|'tv'|'watchlist'|'history'|'collections'|'stats'|'settings'|'add';
 const navigation: {id:View;label:string}[]=[{id:'overview',label:'Overview'},{id:'library',label:'My Library'},{id:'movies',label:'Movies'},{id:'tv',label:'TV Series'},{id:'watchlist',label:'Watchlist'},{id:'history',label:'Viewing History'},{id:'collections',label:'Collections'},{id:'stats',label:'Statistics'},{id:'settings',label:'Settings'}];
@@ -29,6 +32,9 @@ function download(records:PersonalRecord[]){
 export default function PrivateApp(){
   const [,setOwner]=useState<string|null>(null),[auth,setAuth]=useState('Checking private service…');
   const [loading,setLoading]=useState(true),[online,setOnline]=useState(navigator.onLine);
+  const [theme,setTheme]=useState<Theme>(readTheme),[cloudError,setCloudError]=useState(false),[authMissing,setAuthMissing]=useState(false);
+  useEffect(()=>applyTheme(theme),[theme]);
+  function changeTheme(next:Theme){setTheme(next);saveTheme(next);}
   const [legacyAvailable,setLegacyAvailable]=useState(false),[recoveryPhrase,setRecoveryPhrase]=useState(''),[recovering,setRecovering]=useState(false);
   const [db,setDb]=useState<CloudLibrary|null>(null),[rows,setRows]=useState<LocalRecord[]>([]);
   const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[query,setQuery]=useState(''),[filter,setFilter]=useState('all');
@@ -56,8 +62,8 @@ export default function PrivateApp(){
         const store=new CloudLibrary(value);
         await pull(remote=>store.receive(remote));
         if(!active){store.close();return;}
-        storeRef.current=store;setRows(await store.list());setOwner(value);setAuth('Signed in');setDb(store);
-      }catch(error){if(active)setAuth(error instanceof ApiError&&error.status===401?'Sign in to open your private library':message(error));}
+        storeRef.current=store;setRows(await store.list());setOwner(value);setAuth('Signed in');setAuthMissing(false);setCloudError(false);setDb(store);
+      }catch(error){if(active){const missing=error instanceof ApiError&&error.status===401;setAuthMissing(missing);setCloudError(!missing);setAuth(missing?'Sign in to open your private library':message(error));}}
       finally{if(active)setLoading(false);}
     }
     void initialise();
@@ -69,13 +75,13 @@ export default function PrivateApp(){
     running.current=true;setBusy(true);
     try {
       if(await getOwner()!==store.owner)throw new Error('Authenticated account changed; sign in with the original owner');
-      setOwner(store.owner);setAuth('Signed in');
+      setOwner(store.owner);setAuth('Signed in');setAuthMissing(false);
       await pull(remote=>store.receive(remote));
       for(const row of await store.list())if(dirty(row)&&!row.conflict)await store.flush(row.remote.key,write);
       await pull(remote=>store.receive(remote));
-      const remaining=(await store.list()).filter(dirty).length;
+      const remaining=(await store.list()).filter(dirty).length;setCloudError(false);
       setNotice(remaining?'Changes still pending; review conflicts or synchronise again.':'Saved to cloud. Synchronisation complete.');
-    }catch(error){setNotice('Unsaved edits retained in this tab only. '+message(error));if(error instanceof ApiError&&error.status===401)setAuth('Session expired');}
+    }catch(error){setCloudError(true);setNotice('Unsaved edits retained in this tab only. '+message(error));if(error instanceof ApiError&&error.status===401)setAuth('Session expired');}
     finally{try{await refresh(store);}catch(error){setNotice(message(error));}running.current=false;setBusy(false);}
   }
   useEffect(()=>{
@@ -173,7 +179,7 @@ export default function PrivateApp(){
     try{
       if(running.current){setNotice('Synchronisation is running; try sign-out after it finishes.');return;}
       if((await db.list()).some(dirty)){setNotice('Resolve and synchronise all pending changes before signing out. Export a backup if needed.');return;}
-      running.current=true;setBusy(true);try{await logout();}finally{running.current=false;setBusy(false);}db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setAuth('Signed out');navigate('library');setPreview(null);clearMetadataSearch();setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice('Signed out');
+      running.current=true;setBusy(true);try{await logout();}finally{running.current=false;setBusy(false);}db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setAuth('Signed out');setAuthMissing(true);setCloudError(false);navigate('library');setPreview(null);clearMetadataSearch();setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice('Signed out');
     }catch(error){setNotice(message(error));}
   }
   const visible=selectRecords(records,{query,kind:view==='movies'?'movie':view==='tv'?'tv':filter,status:view==='watchlist'?'planned':statusFilter,collection,genre,rating:ratingFilter,favourites,sort});
@@ -187,11 +193,15 @@ export default function PrivateApp(){
   const historyEvents=view==='history'?records.flatMap(r=>r.history.map(h=>({key:recordKey(r)+':'+h.id,title:r.entry.title,date:h.date,episode:r.entry.kind==='tv'?r.entry.seasons.flatMap(s=>s.episodes).find(e=>e.id===h.episodeId)?.title:undefined}))).sort((a,b)=>(b.date??'').localeCompare(a.date??'')||a.key.localeCompare(b.key)):[];
   const historyPages=Math.max(1,Math.ceil(historyEvents.length/30)),historyCurrent=Math.min(historyPage,historyPages);
   const pageTitle=view==='library'?'My library.':view==='add'?'Add a title':navigation.find(item=>item.id===view)?.label??'My library.';
-  return <div className="private-site"><header className="private-header"><div className="screen-brand"><img src="/branding/sun-dark.webp" alt="" width="44" height="44" draggable={false}/><div><small>TAIYOU'S</small><h2>Movies &amp; TV Library</h2></div></div><a href="/">Public demo</a></header><main className="private-main">
-    {!db?<section className="private-panel"><h1>Every story.<br/><em>One private shelf.</em></h1><p>{auth}</p>{!loading&&<><a className="primary" href="/api/private/login">Sign in with Hugging Face</a> <button className="secondary" onClick={()=>window.location.reload()}>Retry</button></>}</section>:<>
-    <nav className="private-navigation" aria-label="Library sections">{navigation.map(item=><button type="button" key={item.id} aria-current={view===item.id&&!selected?'page':undefined} onClick={()=>navigate(item.id)}>{item.label}</button>)}</nav>
+  const pendingCount=rows.filter(dirty).length,conflictCount=rows.filter(r=>r.conflict).length;
+  const connection:ConnectionState=!online?'offline':loading?'checking':auth==='Session expired'?'expired':busy?'syncing':cloudError?'error':!db?'signed-out':conflictCount?'conflict':pendingCount?'pending':'connected';
+  const connectionDetail=connection==='connected'?'Your private library is connected. Records synchronise across your devices.':connection==='offline'?'No network connection. Editing requires an online session.':connection==='error'?(notice||auth):connection==='expired'?'Your session expired. Export pending edits before signing in again.':connection==='conflict'?'Both versions are preserved. Review the conflict in your library.':connection==='pending'?'Unsaved edits are held in this tab. Synchronise before closing.':connection==='syncing'||connection==='checking'?'Checking the private cloud service.':authMissing?'Sign in to access your personal library.':auth;
+  return <div className="private-site"><LibraryHeader theme={theme} onTheme={changeTheme} state={connection} details={connectionDetail} hasLibrary={!!db} canSync={!!db&&online&&!busy} onSync={()=>{if(db)void sync(db);}} onHome={()=>navigate('library')} onSettings={()=>navigate('settings')}/>
+    {db&&<nav className="private-navigation" aria-label="Library sections">{navigation.map(item=><button type="button" key={item.id} aria-current={view===item.id&&!selected?'page':undefined} onClick={()=>navigate(item.id)}>{item.label}</button>)}</nav>}
+    <main className="private-main">
+    {!db?<section className="private-panel sign-in-panel"><p className="eyebrow">YOUR PERSONAL SCREEN COLLECTION</p><h1>Every story.<br/><em>One private shelf.</em></h1><p>{auth}</p>{!loading&&<><a className="primary" href="/api/private/login">Sign in with Hugging Face</a> <button className="secondary" onClick={()=>window.location.reload()}>Retry</button></>}</section>:<>
     <section className="library-heading"><div><p className="eyebrow">YOUR PERSONAL SCREEN COLLECTION</p><h1>{pageTitle}</h1></div><button className="primary" disabled={!online||auth!=='Signed in'} onClick={()=>navigate('add')}>+ Add titles</button></section>
-    <div className="private-toolbar cloud-toolbar"><span>{records.length} titles · {rows.filter(dirty).length} pending · {rows.filter(r=>r.conflict).length} conflicts</span><button className="secondary" disabled={busy||!online} onClick={()=>void sync(db)}>{busy?'Synchronising…':'Synchronise'}</button></div>
+    <div className="private-toolbar cloud-toolbar"><span>{records.length} titles · {pendingCount} pending · {conflictCount} conflicts</span></div>
     {notice&&<p role="status" className="private-notice">{notice}</p>}
     {(view==='overview'||view==='stats')&&!selected&&<>    <section className="private-stats" aria-label="Viewing statistics">{[['Films completed',stats.moviesCompleted],['Series completed',stats.seriesCompleted],['Episodes watched',stats.episodesWatched],['Average rating',stats.averageRating===null?'Unrated':stats.averageRating.toFixed(1)+' / 10']].map(([label,value])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}</section>
     {view==='stats'&&<details className="private-panel" open><summary>Viewing history and statistics</summary><p>{stats.planned} on watchlist · {stats.favourites} favourites · {stats.loggedViews} logged viewing events · {stats.unknownDates} undated events.</p><p>Known watched runtime: {Math.floor(stats.knownMinutes/60)}h {stats.knownMinutes%60}m (current completed films and checked episodes with runtime metadata only).</p><h3>Recent viewings</h3>{stats.recent.length?<ol>{stats.recent.map(e=><li key={e.key}>{e.date} · {e.title}{e.episode?' · '+e.episode:''}</li>)}</ol>:<p>No dated viewing events yet.</p>}</details>}

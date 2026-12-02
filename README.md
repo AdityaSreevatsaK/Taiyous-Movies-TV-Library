@@ -1,8 +1,8 @@
 # Taiyou's Movies & TV Library
 
-A responsive **films and television tracker** with a shared catalogue UI and two **distinct** personal progress models. The demo currently contains **seven fictional works**. All watchlist edits are intentionally **memory-only** and reset on refresh.
+A responsive **films and television tracker** with a shared catalogue UI and two **distinct** personal progress models. The production library is private and cloud-backed. The seven fictional works remain only in a local development test fixture.
 
-> **Current implementation:** `/` is the synthetic demonstration. `/private` is the owner-authenticated, cloud-only personal tracker, with independent Hugging Face OAuth, Cloudflare D1, revision-guarded synchronisation and transient TMDB metadata. It is not a streaming service. See [private catalogue](docs/PRIVATE_CATALOGUE.md) and [ADR-009](docs/adr/009-cloud-only-library.md), [ADR-010](docs/adr/010-transient-provider-metadata.md).
+> **Current implementation:** `/` and the backward-compatible `/private` path both open the owner-authenticated, cloud-only personal tracker, with independent Hugging Face OAuth, Cloudflare D1, revision-guarded synchronisation and transient TMDB metadata. It is not a streaming service. See [private catalogue](docs/PRIVATE_CATALOGUE.md) and [ADR-009](docs/adr/009-cloud-only-library.md), [ADR-010](docs/adr/010-transient-provider-metadata.md).
 
 ## Features
 - Film cards and TV series cards, separate progress and stable local IDs.
@@ -58,10 +58,10 @@ Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [the domain con
 
 Open a feature PR against `master`; do not merge without successful executed checks and review. Private storage, authentication, metadata provider licence, offline support and any deployment require an approved design and security review. No protected-video scraping, DRM bypass, downloaded film/episode assets or unlicensed embedded players.
 
-## Run or preview the demo
+## Run locally or open the private library
 
-- **Local:** run `npm ci && npm run dev` and open the URL printed by Vite, usually `http://127.0.0.1:5173`.
-- **Cloudflare Pages demo:** [https://taiyous-movies-tv-library.pages.dev/](https://taiyous-movies-tv-library.pages.dev/) after the Git-integrated project has been created and its deployment succeeds. Settings: React (Vite), `master`, `npm run build`, `dist`, repository root, `NODE_VERSION=22`. See [deployment and rollback guide](docs/DEMO_PREVIEW.md). The site is **public and synthetic**, not a private catalogue, video player or production data service. Connected pushes to `master` automatically deploy.
+- **Local:** run `npm ci && npm run dev` and open the URL printed by Vite, usually `http://127.0.0.1:5173`. The fictional development fixture is available only at `/__demo` in the Vite dev server.
+- **Cloudflare Pages demo:** [https://taiyous-movies-tv-library.pages.dev/](https://taiyous-movies-tv-library.pages.dev/) after the Git-integrated project has been created and its deployment succeeds. Settings: React (Vite), `master`, `npm run build`, `dist`, repository root, `NODE_VERSION=22`. See [deployment and rollback guide](docs/DEMO_PREVIEW.md). The root serves the authenticated personal catalogue. Unauthenticated visitors see the sign-in screen; no public catalogue or video player is shipped. Connected pushes to `master` automatically deploy.
 
 ## Synthetic browser previews
 The browser CI job captures **390px mobile** and **1280px desktop** screenshots of the fictional demo, uploading them as a GitHub Actions artefact on successful runs. These are non-production screenshots without personal media or data. Look at the latest successful PR workflow artefacts to review the visual layout.
