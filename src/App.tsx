@@ -78,7 +78,7 @@ export default function App() {
     <a className="skip-link" href="#catalogue">Skip to catalogue</a>
     <header className="topbar">
       <div className="brand" aria-label="Taiyou's Movies and TV Library">
-        <span className="brand-mark" aria-hidden="true">✺</span>
+        <img className="brand-mark" src="/branding/sun-dark.webp" alt="" width="40" height="40" draggable={false}/>
         <div><strong>TAIYOU'S</strong><span>SCREEN LIBRARY</span></div>
       </div>
       <span className="demo-indicator"><span className="indicator-dot" /> Fictional demo · Not saved</span>

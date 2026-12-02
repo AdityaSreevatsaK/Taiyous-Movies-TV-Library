@@ -1,12 +1,13 @@
 import type {VideoEntry} from '../domain/types';
-export interface MetadataCandidate {kind:'movie'|'tv';id:string;title:string;year?:number;synopsis?:string}
+import {validPoster} from './enrichment';
+export interface MetadataCandidate {kind:'movie'|'tv';id:string;title:string;year?:number;synopsis?:string;poster?:string}
 export function parseCandidate(input:unknown):MetadataCandidate{
   if(!input||typeof input!=='object')throw new Error('Invalid metadata candidate');
   const v=input as MetadataCandidate;
-  if((v.kind!=='movie'&&v.kind!=='tv')||typeof v.id!=='string'||!/^\d{1,15}$/.test(v.id)||typeof v.title!=='string'||!v.title.trim()||v.title.length>200)throw new Error('Invalid metadata candidate');
+  if((v.kind!=='movie'&&v.kind!=='tv')||typeof v.id!=='string'||!/^[1-9]\d{0,14}$/.test(v.id)||typeof v.title!=='string'||!v.title.trim()||v.title.length>200)throw new Error('Invalid metadata candidate');
   if(v.year!==undefined&&(!Number.isInteger(v.year)||v.year<1870||v.year>2200))throw new Error('Invalid metadata year');
   if(v.synopsis!==undefined&&(typeof v.synopsis!=='string'||!v.synopsis.trim()||v.synopsis.length>2000))throw new Error('Invalid metadata synopsis');
-  return {kind:v.kind,id:v.id,title:v.title.trim(),...(v.year!==undefined?{year:v.year}:{}),...(v.synopsis?{synopsis:v.synopsis.trim()}:{})};
+  return {kind:v.kind,id:v.id,title:v.title.trim(),...(v.year!==undefined?{year:v.year}:{}),...(v.synopsis?{synopsis:v.synopsis.trim()}:{}),...(validPoster(v.poster)?{poster:v.poster}:{})};
 }
 // Store only the selected provider reference and owner-entered identifying label/year.
 export function candidateEntry(input:MetadataCandidate,id:string,ownerTitle:string,ownerYear?:number):VideoEntry{
@@ -32,7 +33,7 @@ export async function searchMetadata(kind:'movie'|'tv',query:string,token:string
     if(v.adult===true||!Number.isSafeInteger(v.id)||Number(v.id)<=0||typeof title!=='string'||!title.trim())continue;
     const year=typeof date==='string'&&/^\d{4}-/.test(date)?Number(date.slice(0,4)):0;
     const synopsis=typeof v.overview==='string'?v.overview.trim().slice(0,2000).trim():'';
-    try{results.push(parseCandidate({kind,id:String(v.id),title:title.trim().slice(0,200).trim(),...(year>=1870&&year<=2200?{year}:{}),...(synopsis?{synopsis}:{})}));}catch{continue;}
+    try{results.push(parseCandidate({kind,id:String(v.id),title:title.trim().slice(0,200).trim(),...(year>=1870&&year<=2200?{year}:{}),...(synopsis?{synopsis}:{}),...(validPoster(v.poster_path)?{poster:v.poster_path}:{})}));}catch{continue;}
     if(results.length===10)break;
   }
   return results;

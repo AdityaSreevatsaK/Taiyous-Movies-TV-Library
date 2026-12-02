@@ -1,0 +1,23 @@
+{
+  "name": "Taiyou's Movies & TV Library",
+  "short_name": "Taiyou Screen",
+  "start_url": "/private",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111214",
+  "theme_color": "#111214",
+  "icons": [
+    {
+      "src": "/branding/taiyou-app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/branding/taiyou-app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

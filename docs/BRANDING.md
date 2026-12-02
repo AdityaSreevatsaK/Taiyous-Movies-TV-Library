@@ -1,0 +1,12 @@
+# Taiyou branding provenance
+
+The originally referenced ZIP was not available to this session. The existing Novel and Manga repositories carry identical, owner-approved logo bytes, documented in the Novel Library's [approved Sun branding section](https://github.com/AdityaSreevatsaK/Taiyous-Personal-Library/blob/master/docs/LOCAL_USAGE_ANALYTICS_AND_BRANDING.md#approved-sun-branding-14-november-2026). The dark theme uses the existing gold Sun exactly as supplied to those applications.
+
+| Asset copied without alteration | Git blob SHA |
+| --- | --- |
+| `public/branding/sun-dark.webp` | `565156eb5da784cdf1c4117a5d300b05dae71d35` |
+| `public/branding/favicon-dark.png` | `14fc5a68572ae8039a5700ab2e0a791253213879` |
+| `public/branding/taiyou-app-192.png` | `1f69292d4415e5f4177e3e07354deae85b0119d3` |
+| `public/branding/taiyou-app-512.png` | `5bfca1636c32851e7b0728b8670c4050fbc0a98f` |
+
+The source is the Novel Library's `public/branding/`; the Manga Library tree has the same blob IDs. No edits to either sibling repository. The favicon, header and application icons reference the exact dark variant. The manifest supplies icon metadata only, without introducing an offline service worker or local catalogue. The previous Hub-specific logo alternative is not used.

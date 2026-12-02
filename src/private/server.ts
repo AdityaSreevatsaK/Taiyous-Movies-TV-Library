@@ -130,7 +130,7 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
     // Fixed official brand asset, no user-controlled URLs, provider credentials or search text.
     if(req.method==='GET'&&path==='/api/private/metadata/logo'){
       try{
-        const upstream=await request('https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg',{redirect:'manual',signal:AbortSignal.timeout(10000)});
+        const upstream=await request('https://www.themoviedb.org/assets/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg',{redirect:'manual',signal:AbortSignal.timeout(10000)});
         if(!upstream.ok||!upstream.headers.get('content-type')?.toLowerCase().startsWith('image/svg+xml')||!upstream.body){await upstream.body?.cancel();return respond({error:'Logo unavailable'},502);}
         const reader=upstream.body.getReader();let size=0;const chunks:Uint8Array[]=[];
         try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>65536)throw new Error('Logo too large');chunks.push(value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}

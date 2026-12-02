@@ -15,3 +15,6 @@ assert.match(headers, /X-Content-Type-Options:\s*nosniff/,
 assert.match(headers, /Content-Security-Policy:/,
   'Cloudflare Pages must publish a CSP for this static demo');
 console.log('Cloudflare Pages /dist assets and baseline security headers validated.');
+
+for (const asset of ['sun-dark.webp','favicon-dark.png','taiyou-app-192.png','taiyou-app-512.png']) assert((await readFile('dist/branding/'+asset)).length>100,'Missing approved brand asset: '+asset);
+const manifest=JSON.parse(await readFile('dist/manifest.webmanifest','utf8'));assert.equal(manifest.start_url,'/private');assert.equal(manifest.icons.length,2);
