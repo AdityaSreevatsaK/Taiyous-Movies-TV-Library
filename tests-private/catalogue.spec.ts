@@ -35,8 +35,8 @@ test('combined filters, statistics and collection editing survive synchronisatio
   await expect(page.getByLabel('Viewing statistics')).toContainText('9.0 / 10');
   await expect(page.getByText('2026-11-29 · Fictional Voyage · Pilot')).toBeVisible();
   await page.getByRole('button',{name:'My Library',exact:true}).click();
-  await page.getByLabel('Collection',{exact:true}).selectOption('name:Weekend');
   await page.getByRole('button',{name:'More filters'}).click();
+  await page.getByLabel('Collection',{exact:true}).selectOption('name:Weekend');
   await page.getByLabel('Rating filter').selectOption('8');
   await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toHaveCount(0);

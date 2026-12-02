@@ -34,6 +34,7 @@ test('authenticated library opens without a passphrase and saves to cloud only',
   await page.getByRole('button',{name:'Back to library'}).click();
   await context.setOffline(false);
   await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeEnabled();
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Synthetic cloud film'})).toHaveCount(0);
   await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();
