@@ -14,8 +14,9 @@ export function selectRecords(records:PersonalRecord[],f:Filters){
     &&(!f.favourites||r.annotations.favourite)
     &&(f.rating==='all'||(f.rating==='unrated'?r.annotations.rating===null:r.annotations.rating!==null&&r.annotations.rating>=Number(f.rating)))
     &&[r.entry.title,...r.entry.aliases,...r.entry.genres,...(r.annotations.collections??[])].some(v=>normal(v).includes(q)));
+  const recentDates=f.sort==='recent'?new Map(result.map(r=>[r,latest(r)])):null;
   return result.sort((a,b)=>{
-    const order=f.sort==='rating'?(b.annotations.rating??0)-(a.annotations.rating??0):f.sort==='year'?(b.entry.releaseYear??0)-(a.entry.releaseYear??0):f.sort==='recent'?latest(b).localeCompare(latest(a)):0;
+    const order=f.sort==='rating'?(b.annotations.rating??0)-(a.annotations.rating??0):f.sort==='year'?(b.entry.releaseYear??0)-(a.entry.releaseYear??0):recentDates?(recentDates.get(b)??'').localeCompare(recentDates.get(a)??''):0;
     return order||a.entry.title.localeCompare(b.entry.title)||a.entry.id.localeCompare(b.entry.id);
   });
 }

@@ -69,3 +69,17 @@ test('import confirmation refreshes cloud and skips newly added duplicate titles
  await expect(page.getByRole('heading',{name:'New film',exact:true})).toHaveCount(1);
  expect(records.size).toBe(3);
 });
+
+test('season shortcut marks remaining episodes without changing history or series completion',async({page})=>{
+ const records=await openLibrary(page);
+ const expanded={...tv,entry:{...tv.entry,seasons:[{...tv.entry.seasons[0],episodes:[...tv.entry.seasons[0].episodes,{id:'episode-02',title:'Second episode',sequence:2},{id:'episode-03',title:'Third episode',sequence:3}]}]}};
+ records.set('tv:tv-01',{key:'tv:tv-01',revision:2,value:expanded});
+ await page.getByRole('button',{name:'Synchronise',exact:true}).click();await expect(page.getByText(/0 pending/)).toBeVisible();
+ await page.getByRole('button',{name:'Open Fictional Voyage'}).click();
+ await page.getByRole('button',{name:'Mark next episode watched: Second episode'}).click();
+ await expect.poll(()=>(records.get('tv:tv-01')!.value as typeof tv).progress.watchedEpisodeIds).toEqual(['episode-01','episode-02']);
+ await page.getByRole('button',{name:'Mark remaining episodes watched'}).click();
+ await expect.poll(()=>(records.get('tv:tv-01')!.value as typeof tv).progress.watchedEpisodeIds).toEqual(['episode-01','episode-02','episode-03']);
+ expect((records.get('tv:tv-01')!.value as typeof tv).history).toEqual(tv.history);expect((records.get('tv:tv-01')!.value as typeof tv).progress.status).toBe('watching');
+ await expect(page.getByLabel('Listed episode progress')).toHaveAttribute('value','3');
+});
