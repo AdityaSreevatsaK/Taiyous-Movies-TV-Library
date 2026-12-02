@@ -1,8 +1,8 @@
 # Taiyou's Movies & TV Library
 
-A responsive **films and television tracking prototype** with a shared catalogue UI and two **distinct** personal progress models. The demo currently contains **seven fictional works**. All watchlist edits are intentionally **memory-only** and reset on refresh.
+A responsive **films and television tracker** with a shared catalogue UI and two **distinct** personal progress models. The demo currently contains **seven fictional works**. All watchlist edits are intentionally **memory-only** and reset on refresh.
 
-> **No private production service, real personal catalogue, sign-in, metadata provider, persisted viewing history, authorised video player, sync or offline cache exists.** The optional Cloudflare Pages website is a **public synthetic demonstration only**. This is not a streaming service.
+> **Current implementation:** `/` is the synthetic demonstration. `/private` is the owner-authenticated, cloud-only personal tracker, with independent Hugging Face OAuth, Cloudflare D1, revision-guarded synchronisation and transient TMDB metadata. It is not a streaming service. See [private catalogue](docs/PRIVATE_CATALOGUE.md) and [ADR-009](docs/adr/009-cloud-only-library.md), [ADR-010](docs/adr/010-transient-provider-metadata.md).
 
 ## Features
 - Film cards and TV series cards, separate progress and stable local IDs.

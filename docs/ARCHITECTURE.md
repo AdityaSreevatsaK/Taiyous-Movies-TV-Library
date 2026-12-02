@@ -1,5 +1,9 @@
 # Architecture and Ownership Boundaries
 
+## Current private tracker (2 December 2026)
+
+The dated PR #2 demo architecture below is historical. Production has an independent Hugging Face OAuth session, same-origin Cloudflare Pages Functions, D1 `TV_DB` with revision-guarded personal records and cloud-only editing. See ADR-008/009/010. Private navigation, poster-first catalogue and dedicated record editing are presentation changes, with no schema or data migration. Search and viewport-adjacent poster requests hold provider information only in memory and use authenticated, bounded same-origin routes. No provider artwork is committed or persistently cached. Explicit TMDB linking preserves the existing local identity and personal fields. The public demo remains separate.
+
 ## System context
 ```text
 Personal Hub (apps/hub, in Shared Core)

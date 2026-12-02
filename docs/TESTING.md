@@ -60,3 +60,8 @@ Supersedes the offline-vault acceptance suite: automatic authenticated open, clo
 TMDB search regression: mock owner session, disabled configuration, empty results, selectable matches, media-type changes, and safe upstream error mapping. No live provider calls in CI.
 
 TMDB retention regression: selected search result saves owner label/year and reference only; provider description/year/genre/runtime/poster remain transient; reload discards live display fields. Season import keeps opaque IDs and generic numbering rather than provider episode names/runtime. No D1 schema migration.
+
+
+## Private cinematic catalogue gates
+
+Synthetic Playwright coverage must verify responsive 320/375/390/768/1280px layouts, bounded card widths even for tiny libraries, navigation, keyboard focus on return from title details, separated import controls, existing search/record/sync/recovery flows, and no persistent provider artwork. Review synthetic screenshots at 390px and 1280px before merging. Authenticated production checks must verify actual TMDB poster/logo loading and existing records; no real personal data in CI screenshots.

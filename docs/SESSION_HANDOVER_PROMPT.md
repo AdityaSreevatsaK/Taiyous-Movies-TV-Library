@@ -30,3 +30,8 @@ Implement on a short-lived branch, add unit/browser tests and authoritative docs
 If you identify genuine reusable contracts/UI, report **export name, consuming apps, API shape, compatibility/tests and measured benefit** to the Shared Core owner. Do not copy or silently modify other repos.
 
 Deliver a complete, evidence-backed baseline and prioritised next development milestones. Continue implementation within approved scope rather than stopping after a superficial plan.
+
+
+## Current private tracker handover (2 December 2026)
+
+The prototype-era instructions above are historical. Read ADR-008, ADR-009, ADR-010 and the current `src/private` implementation. Production uses cloud-only D1, independent HF OAuth and transient TMDB metadata. Preserve stable identities and user records; no schema changes for the redesign. See `docs/PRIVATE_CATALOGUE.md` for current design, branch validation and remaining branding/real-service gates. Do not treat a CI pass as authenticated production verification.

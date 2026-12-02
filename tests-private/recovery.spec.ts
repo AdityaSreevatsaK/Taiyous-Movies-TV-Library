@@ -28,6 +28,7 @@ function backend(){
 async function open(page:Page,handler:(route:Route)=>Promise<void>){
   await page.route('**/api/private/**',handler);await page.goto('/private');
   await expect(page.getByRole('heading',{name:title})).toBeVisible();
+  await page.getByRole('button',{name:'Open '+title}).click();
   await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeEnabled();
 }
 test('two online devices preserve conflicting edits and explicitly resolve them',async({browser})=>{

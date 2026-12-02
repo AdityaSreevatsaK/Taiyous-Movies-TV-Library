@@ -17,6 +17,7 @@ test('authenticated library opens without a passphrase and saves to cloud only',
   await page.goto('/private');
   await expect(page.getByRole('heading',{name:'My library.'})).toBeVisible();
   await expect(page.getByLabel('Offline vault passphrase',{exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Add titles'}).click();
   await page.getByLabel('Title',{exact:true}).fill('Synthetic cloud film');
   await page.getByRole('button',{name:'Add title',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Synthetic cloud film'})).toBeVisible();
@@ -27,7 +28,7 @@ test('authenticated library opens without a passphrase and saves to cloud only',
   await expect.poll(()=>page.evaluate(async()=>({databases:(await indexedDB.databases()).length,local:localStorage.length,session:sessionStorage.length,workers:(await navigator.serviceWorker.getRegistrations()).length}))).toEqual({databases:0,local:0,session:0,workers:0});
   await context.setOffline(true);
   await expect(page.getByText('Offline. Reconnect',{exact:false})).toBeVisible();
-  await expect(page.getByLabel('Your rating')).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Open Synthetic cloud film'})).toBeDisabled();
   await context.setOffline(false);
   await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeEnabled();
   await page.getByRole('button',{name:'Sign out',exact:true}).click();

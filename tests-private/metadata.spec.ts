@@ -19,6 +19,7 @@ test('TMDB search shows activation errors, empty results and selectable matches 
   });
   await page.goto('/private');
   await expect(page.getByRole('heading',{name:'My library.'})).toBeVisible();
+  await page.getByRole('button',{name:'Add titles'}).click();
   await page.getByLabel('Title',{exact:true}).fill('Synthetic');
   await page.getByRole('button',{name:'Find on TMDB'}).click();
   await expect(page.getByRole('status')).toContainText('TMDB_TERMS_APPROVED=true');
@@ -37,6 +38,7 @@ test('TMDB search shows activation errors, empty results and selectable matches 
   expect(records[0].value.entry).toMatchObject({title:'Synthetic',genres:[],sourceIds:[{provider:'tmdb',id:'42'}]});
   expect(records[0].value.entry).not.toHaveProperty('synopsis');
   expect(records[0].value.entry).not.toHaveProperty('releaseYear');
+  await page.getByRole('button',{name:'Open Synthetic',exact:true}).click();
   await page.getByText('Metadata and notes',{exact:true}).click();
   await page.getByRole('button',{name:'Load live TMDB details'}).click();
   await expect(page.getByText('Provider description',{exact:true})).toBeVisible();
