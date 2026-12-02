@@ -1,5 +1,6 @@
 import React, {Suspense,lazy} from 'react';
 import {createRoot} from 'react-dom/client';
+import './styles.css';
 import {applyTheme,readTheme} from './private/themes';
 const PrivateApp=lazy(()=>import('./private/PrivateApp'));
 const Demo=import.meta.env.DEV?lazy(()=>import('./App')):null;
