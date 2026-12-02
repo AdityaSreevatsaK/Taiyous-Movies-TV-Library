@@ -110,3 +110,5 @@ h2{font-size:clamp(28px,3.2vw,41px);margin:0;letter-spacing:-.035em;font-weight:
 
 /* Narrow phones: allow the brand and honest demo indicator to wrap instead of overflowing. */
 @media(max-width:390px){.topbar{gap:8px;flex-wrap:wrap}.demo-indicator{white-space:normal}}
+
+.brand img.brand-mark{width:40px;height:40px;object-fit:contain;flex:none}

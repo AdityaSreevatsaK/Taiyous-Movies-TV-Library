@@ -65,3 +65,5 @@ TMDB retention regression: selected search result saves owner label/year and ref
 ## Private cinematic catalogue gates
 
 Synthetic Playwright coverage must verify responsive 320/375/390/768/1280px layouts, bounded card widths even for tiny libraries, navigation, keyboard focus on return from title details, separated import controls, existing search/record/sync/recovery flows, and no persistent provider artwork. Review synthetic screenshots at 390px and 1280px before merging. Authenticated production checks must verify actual TMDB poster/logo loading and existing records; no real personal data in CI screenshots.
+
+Additional regressions cover four-request artwork scheduling and queued cancellation, search and automatic grid artwork, link-in-place personal field preservation, two-column narrow layout, brand file build validation, and read-only access during a disconnected session.
