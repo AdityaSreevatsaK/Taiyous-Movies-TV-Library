@@ -74,7 +74,7 @@ export default function PrivateApp(){
     if(running.current||storeRef.current!==store)return;
     running.current=true;setBusy(true);
     try {
-      if(await getOwner()!==store.owner)throw new Error('Authenticated account changed; sign in with the original owner');
+      if(await getOwner()!==store.owner){setAuth('Session expired');throw new Error('Authenticated account changed; sign in with the original owner');}
       setOwner(store.owner);setAuth('Signed in');setAuthMissing(false);
       await pull(remote=>store.receive(remote));
       for(const row of await store.list())if(dirty(row)&&!row.conflict)await store.flush(row.remote.key,write);
@@ -196,9 +196,9 @@ export default function PrivateApp(){
   const pendingCount=rows.filter(dirty).length,conflictCount=rows.filter(r=>r.conflict).length;
   const connection:ConnectionState=!online?'offline':loading?'checking':auth==='Session expired'?'expired':busy?'syncing':cloudError?'error':!db?'signed-out':conflictCount?'conflict':pendingCount?'pending':'connected';
   const connectionDetail=connection==='connected'?'Your private library is connected. Records synchronise across your devices.':connection==='offline'?'No network connection. Editing requires an online session.':connection==='error'?(notice||auth):connection==='expired'?'Your session expired. Export pending edits before signing in again.':connection==='conflict'?'Both versions are preserved. Review the conflict in your library.':connection==='pending'?'Unsaved edits are held in this tab. Synchronise before closing.':connection==='syncing'||connection==='checking'?'Checking the private cloud service.':authMissing?'Sign in to access your personal library.':auth;
-  return <div className="private-site"><LibraryHeader theme={theme} onTheme={changeTheme} state={connection} details={connectionDetail} hasLibrary={!!db} canSync={!!db&&online&&!busy} onSync={()=>{if(db)void sync(db);}} onHome={()=>navigate('library')} onSettings={()=>navigate('settings')}/>
+  return <div className="private-site"><a className="private-skip-link" href="#private-content">Skip to library</a><LibraryHeader theme={theme} onTheme={changeTheme} state={connection} details={connectionDetail} hasLibrary={!!db} canSync={!!db&&online&&!busy} onSync={()=>{if(db)void sync(db);}} onHome={()=>navigate('library')} onSettings={()=>navigate('settings')}/>
     {db&&<nav className="private-navigation" aria-label="Library sections">{navigation.map(item=><button type="button" key={item.id} aria-current={view===item.id&&!selected?'page':undefined} onClick={()=>navigate(item.id)}>{item.label}</button>)}</nav>}
-    <main className="private-main">
+    <main className="private-main" id="private-content" tabIndex={-1}>
     {!db?<section className="private-panel sign-in-panel"><p className="eyebrow">YOUR PERSONAL SCREEN COLLECTION</p><h1>Every story.<br/><em>One private shelf.</em></h1><p>{auth}</p>{!loading&&<><a className="primary" href="/api/private/login">Sign in with Hugging Face</a> <button className="secondary" onClick={()=>window.location.reload()}>Retry</button></>}</section>:<>
     <section className="library-heading"><div><p className="eyebrow">YOUR PERSONAL SCREEN COLLECTION</p><h1>{pageTitle}</h1></div><button className="primary" disabled={!online||auth!=='Signed in'} onClick={()=>navigate('add')}>+ Add titles</button></section>
     <div className="private-toolbar cloud-toolbar"><span>{records.length} titles · {pendingCount} pending · {conflictCount} conflicts</span></div>

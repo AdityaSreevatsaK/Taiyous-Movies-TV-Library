@@ -2,7 +2,9 @@ import {parseRemote,type RemoteRecord,type WriteOperation,type WriteResult} from
 const path='/api/private/';
 export class ApiError extends Error { constructor(public status:number,detail?:string){super(detail??(status===401?'Sign in again to synchronise':status===503?'Private service unavailable':'Private request failed'));} }
 async function call(route:string,init?:RequestInit):Promise<Response>{
-  const response=await fetch(path+route,{...init,credentials:'same-origin',cache:'no-store'});
+  const timeout=AbortSignal.timeout(25000);
+  const signal=init?.signal?AbortSignal.any([init.signal,timeout]):timeout;
+  const response=await fetch(path+route,{...init,signal,credentials:'same-origin',cache:'no-store'});
   if(!response.ok&&!(response.status===409&&route==='records'&&init?.method==='POST')){
     let detail:string|undefined;
     if(route.startsWith('metadata')){

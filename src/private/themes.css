@@ -55,3 +55,7 @@ html[data-screen-theme="sage"]{--screen-bg:#dce7d7;--screen-surface:#f0f5eb;--sc
 
 /* On small phones the connection and appearance controls share one row. */
 @media(max-width:440px){.private-site .unified-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.header-identity{display:contents}.private-site .screen-brand{grid-column:1/-1;justify-self:start}.cloud-connect{grid-column:1;grid-row:2;justify-self:start}.header-theme{grid-column:2;grid-row:2;justify-self:end}.cloud-popover{top:110px}}
+
+.private-skip-link{position:absolute;z-index:100;top:8px;left:12px;padding:10px 16px;border-radius:6px;background:var(--screen-surface);border:2px solid var(--screen-accent);transform:translateY(-200%)}.private-skip-link:focus{transform:none}.private-main:focus{outline:none}
+.private-site .cloud-refresh,.private-site .connection-badge{min-height:40px}.private-site .cloud-refresh{min-width:40px}
+@media(max-width:360px){.private-site .unified-header{grid-template-columns:minmax(0,1fr) auto}.private-site .connection-badge{white-space:normal;text-align:left}.private-site .cloud-refresh{min-width:36px}.header-theme{padding-inline:5px}.header-theme .theme-dot{display:none}}
