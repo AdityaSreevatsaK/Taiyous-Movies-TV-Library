@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 for (const width of [320, 375, 390, 768, 1280]) {
   test(`no horizontal overflow at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 });
-    await page.goto('/');
+    await page.goto('/__demo');
     await expect(page.getByRole('heading', { name: /Every story/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'The catalogue' })).toBeVisible();
     const overflow = await page.evaluate(() =>
@@ -16,7 +16,7 @@ for (const width of [320, 375, 390, 768, 1280]) {
 }
 
 test('film progress never affects series with the same title, and resets on refresh', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/__demo');
   await page.getByRole('button', { name: 'Films', exact: true }).click();
   await page.getByRole('button', { name: 'View details for The Glass Garden (film)' }).click();
   await page.getByRole('button', { name: 'Mark film watched' }).click();
@@ -38,7 +38,7 @@ test('film progress never affects series with the same title, and resets on refr
 });
 
 test('search, genre and status filtering work and empty states have a reset', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/__demo');
   await page.getByRole('searchbox', { name: 'Search titles & aliases' }).fill('Cartographers');
   await expect(page.getByRole('button', { name: 'View details for The Mapmakers (TV series)' })).toBeVisible();
   await expect(page.getByText('1 title', { exact: true })).toBeVisible();
@@ -60,7 +60,8 @@ test('keyboard skip navigation and labels, no outbound requests', async ({ page 
   page.on('request', req => {
     if (!req.url().startsWith('http://127.0.0.1:5173/')) outbound.push(req.url());
   });
-  await page.goto('/');
+  await page.goto('/__demo');
+  await expect(page.getByRole('heading', { name: 'The catalogue' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to catalogue' })).toBeFocused();
   await page.keyboard.press('Enter');

@@ -1,7 +1,11 @@
 import React, {Suspense,lazy} from 'react';
-import { createRoot } from 'react-dom/client';
-import App from './App';
+import {createRoot} from 'react-dom/client';
+import './styles.css';
+import {applyTheme,readTheme} from './private/themes';
 const PrivateApp=lazy(()=>import('./private/PrivateApp'));
+const Demo=import.meta.env.DEV?lazy(()=>import('./App')):null;
 const root=document.getElementById('root');
 if(!root)throw new Error('Application root missing');
-createRoot(root).render(<React.StrictMode>{window.location.pathname.replace(/\/$/,'')==='/private'?<Suspense fallback={<p>Loading private library…</p>}><PrivateApp/></Suspense>:<App/>}</React.StrictMode>);
+const showDemo=Demo&&window.location.pathname==='/__demo';
+if(!showDemo)applyTheme(readTheme());
+createRoot(root).render(<React.StrictMode><Suspense fallback={<p>Loading library…</p>}>{showDemo&&Demo?<Demo/>:<PrivateApp/>}</Suspense></React.StrictMode>);

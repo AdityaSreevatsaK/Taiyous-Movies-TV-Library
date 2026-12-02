@@ -16,5 +16,9 @@ assert.match(headers, /Content-Security-Policy:/,
   'Cloudflare Pages must publish a CSP for this static demo');
 console.log('Cloudflare Pages /dist assets and baseline security headers validated.');
 
-for (const asset of ['sun-dark.webp','favicon-dark.png','taiyou-app-192.png','taiyou-app-512.png']) assert((await readFile('dist/branding/'+asset)).length>100,'Missing approved brand asset: '+asset);
-const manifest=JSON.parse(await readFile('dist/manifest.webmanifest','utf8'));assert.equal(manifest.start_url,'/private');assert.equal(manifest.icons.length,2);
+for (const asset of ['sun-dark.webp','sun-light.webp','favicon-dark.png','favicon-light.png','taiyou-app-192.png','taiyou-app-512.png']) assert((await readFile('dist/branding/'+asset)).length>100,'Missing approved brand asset: '+asset);
+const manifest=JSON.parse(await readFile('dist/manifest.webmanifest','utf8'));assert.equal(manifest.start_url,'/');assert.equal(manifest.icons.length,2);
+
+// The historic fictional catalogue must not enter the production bundle.
+const {readdir}=await import('node:fs/promises');
+for (const name of await readdir('dist/assets')) if(name.endsWith('.js')) assert.doesNotMatch(await readFile('dist/assets/'+name,'utf8'),/The Glass Garden/,'Development fixture leaked into production');

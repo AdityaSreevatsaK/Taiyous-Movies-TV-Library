@@ -47,3 +47,7 @@ The owner authorised creation of a standalone **public Cloudflare Pages syntheti
 
 ## Architecture review checklist
 Does each API preserve the identity/progress semantics? Can the app run if the hub is down? Does it expose private data in client bundles or public files? Are cross-origin auth assumptions explicit? Are destructive changes reversible? Are tests and rollback specified? If any answer is unclear, write an ADR before code.
+
+## Single production application
+
+The historical public demo is now a Vite-development-only fixture. Production root and legacy `/private` render the same protected tracker. OAuth callback and private API routes are unchanged. Appearance preferences are a device-local palette ID, independent of the authoritative D1 records and Hugging Face owner session. No runtime dependency on sibling libraries.

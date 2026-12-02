@@ -67,3 +67,7 @@ TMDB retention regression: selected search result saves owner label/year and ref
 Synthetic Playwright coverage must verify responsive 320/375/390/768/1280px layouts, bounded card widths even for tiny libraries, navigation, keyboard focus on return from title details, separated import controls, existing search/record/sync/recovery flows, and no persistent provider artwork. Review synthetic screenshots at 390px and 1280px before merging. Authenticated production checks must verify actual TMDB poster/logo loading and existing records; no real personal data in CI screenshots.
 
 Additional regressions cover four-request artwork scheduling and queued cancellation, search and automatic grid artwork, link-in-place personal field preservation, two-column narrow layout, brand file build validation, and read-only access during a disconnected session.
+
+## Unified entry and theme acceptance
+
+Test the production build at `/` and `/private`, with anonymous session denial and authenticated synthetic records. The local fictional fixture remains at `/__demo` solely for development regression tests. Check each of the four palettes, reload persistence, theme-aware branding, no horizontal overflow and cloud status transitions. Theme selection is the only new localStorage write and contains only a palette ID. Cloud records and provider data remain memory-only client-side.
