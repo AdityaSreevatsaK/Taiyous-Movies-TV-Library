@@ -8,34 +8,6 @@ export const THEMES=[
     "light": false
   },
   {
-    "id": "sepia",
-    "name": "Sepia",
-    "bg": "#f1e9db",
-    "accent": "#6b6381",
-    "light": true
-  },
-  {
-    "id": "light",
-    "name": "Paper",
-    "bg": "#f6f8fc",
-    "accent": "#4a6c9b",
-    "light": true
-  },
-  {
-    "id": "midnight",
-    "name": "Midnight",
-    "bg": "#0c1527",
-    "accent": "#b5c9eb",
-    "light": false
-  },
-  {
-    "id": "ocean",
-    "name": "Ocean",
-    "bg": "#e9f2fa",
-    "accent": "#376e9c",
-    "light": true
-  },
-  {
     "id": "plum",
     "name": "Plum",
     "bg": "#211b2a",
@@ -43,17 +15,17 @@ export const THEMES=[
     "light": false
   },
   {
-    "id": "night",
-    "name": "Night",
-    "bg": "#000000",
-    "accent": "#bbbbbb",
-    "light": false
-  },
-  {
     "id": "sage",
     "name": "Sage",
     "bg": "#dce7d7",
     "accent": "#42724e",
+    "light": true
+  },
+  {
+    "id": "sepia",
+    "name": "Sepia",
+    "bg": "#f1e9db",
+    "accent": "#6b6381",
     "light": true
   }
 ] as const;

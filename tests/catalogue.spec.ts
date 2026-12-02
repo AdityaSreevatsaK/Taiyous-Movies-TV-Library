@@ -61,6 +61,7 @@ test('keyboard skip navigation and labels, no outbound requests', async ({ page 
     if (!req.url().startsWith('http://127.0.0.1:5173/')) outbound.push(req.url());
   });
   await page.goto('/__demo');
+  await expect(page.getByRole('heading', { name: 'The catalogue' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to catalogue' })).toBeFocused();
   await page.keyboard.press('Enter');

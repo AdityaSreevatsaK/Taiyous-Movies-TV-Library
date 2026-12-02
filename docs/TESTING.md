@@ -70,4 +70,4 @@ Additional regressions cover four-request artwork scheduling and queued cancella
 
 ## Unified entry and theme acceptance
 
-Test the production build at `/` and `/private`, with anonymous session denial and authenticated synthetic records. The local fictional fixture remains at `/__demo` solely for development regression tests. Check each palette, reload persistence, theme-aware branding, real black Night background, no horizontal overflow and cloud status transitions. Theme selection is the only new localStorage write and contains only a palette ID. Cloud records and provider data remain memory-only client-side.
+Test the production build at `/` and `/private`, with anonymous session denial and authenticated synthetic records. The local fictional fixture remains at `/__demo` solely for development regression tests. Check each of the four palettes, reload persistence, theme-aware branding, no horizontal overflow and cloud status transitions. Theme selection is the only new localStorage write and contains only a palette ID. Cloud records and provider data remain memory-only client-side.
