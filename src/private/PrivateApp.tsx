@@ -5,6 +5,7 @@ import {changeProgress,exportLibrary,importLibrary,localViewingDate,newPersonalR
 import {addSeasonDetails,type Details} from './enrichment';
 import {candidateEntry,type MetadataCandidate} from './tmdb';
 import {importCsv,duplicateKey} from './csv';
+import {planImport} from './import-merge';
 import {catalogueStats,selectRecords,collectionNames,genreNames,type SortOrder} from './catalogue';
 import {same,type LocalRecord} from './sync';
 import {setEpisodeWatched,setMovieStatus,setTelevisionStatus} from '../domain/progress';
@@ -162,17 +163,27 @@ export default function PrivateApp(){
       if(name.endsWith('.xlsx')){const {xlsxToCsv}=await import('./xlsx');setPreview(importCsv(await xlsxToCsv(await file.arrayBuffer()),records));}
       else if(name.endsWith('.csv'))setPreview(importCsv(await file.text(),records));
       else if(name.endsWith('.json')){
-        const imported=importLibrary(await file.text()),existing=new Set(rows.map(r=>r.remote.key)),seen=new Set(records.map(r=>duplicateKey(r.entry)));
-        const fresh:PersonalRecord[]=[],skipped:string[]=[];
-        for(const record of imported){const key=duplicateKey(record.entry);if(existing.has(recordKey(record))||seen.has(key)){skipped.push(record.entry.title);continue;}seen.add(key);fresh.push(record);}
-        setPreview({records:fresh,skipped});
+        setPreview(planImport(importLibrary(await file.text()),rows));
       }else throw new Error('Choose an XLSX, CSV or JSON file');
     }catch(error){setNotice(message(error));setPreview(null);}
   }
   async function applyImport(){
     if(!db||!preview||!navigator.onLine||running.current||auth!=='Signed in')return;
-    try{const existing=new Set((await db.list()).map(row=>row.remote.key));for(const record of preview.records){if(existing.has(recordKey(record)))continue;await db.save(recordKey(record),record,null);existing.add(recordKey(record));}setPreview(null);await refresh(db);setNotice('Saving imported titles to cloud…');await sync(db);navigate('library');}
-    catch(error){await refresh(db);setNotice('Import interrupted; unsaved entries retained in this tab only. '+message(error));}
+    running.current=true;setBusy(true);
+    let staged=false,skipped=0;
+    try{
+      if(await getOwner()!==db.owner){setAuth('Session expired');throw new Error('Authenticated account changed');}
+      await pull(remote=>db.receive(remote));
+      const plan=planImport(preview.records,await db.list());skipped=plan.skipped.length;
+      for(const record of plan.records)await db.save(recordKey(record),record,null);
+      staged=plan.records.length>0;setPreview(null);await refresh(db);
+    }catch(error){
+      if(error instanceof ApiError&&error.status===401)setAuth('Session expired');
+      setCloudError(true);await refresh(db).catch(()=>{});setNotice('Import interrupted; unsaved entries retained in this tab only. '+message(error));return;
+    }finally{running.current=false;setBusy(false);}
+    if(staged){setNotice('Saving imported titles to cloud…');await sync(db);}
+    if(skipped)setNotice(previous=>(staged?previous+' ':'')+skipped+' duplicate candidate(s) skipped after refreshing the cloud library.');
+    navigate('library');
   }
   async function signOut(){
     if(!db)return;

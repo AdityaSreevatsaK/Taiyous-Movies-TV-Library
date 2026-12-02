@@ -125,3 +125,20 @@ describe('TMDB activation and search error boundary',()=>{
     }finally{sqlite.close();}
   });
 });
+
+describe('login initiation browser boundary',()=>{
+  it('blocks cross-site and subresource login attempts before writing OAuth state',async()=>{
+    const {sqlite,db}=database();
+    const env={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db};
+    const provider=vi.fn();
+    try{
+      for(const headers of [{'Sec-Fetch-Site':'cross-site','Sec-Fetch-Mode':'navigate'},{'Sec-Fetch-Site':'same-site','Sec-Fetch-Mode':'navigate'},{'Sec-Fetch-Site':'same-origin','Sec-Fetch-Mode':'no-cors'}]){
+        const result=await privateApi(make('login',{headers}),env,provider);
+        expect(result.status).toBe(403);expect(result.headers.get('Cache-Control')).toContain('no-store');expect(result.headers.getSetCookie()).toEqual([]);
+      }
+      expect(sqlite.prepare('SELECT COUNT(*) AS count FROM oauth_attempts').get().count).toBe(0);
+      const accepted=await privateApi(make('login',{headers:{'Sec-Fetch-Site':'same-origin','Sec-Fetch-Mode':'navigate'}}),env,provider);
+      expect(accepted.status).toBe(303);expect(provider).not.toHaveBeenCalled();
+    }finally{sqlite.close();}
+  });
+});

@@ -56,3 +56,16 @@ test('combined filters, statistics and collection editing survive synchronisatio
 test('catalogue navigation separates editing and administration',async({page})=>{await page.setViewportSize({width:1280,height:900});await openLibrary(page);const cards=page.locator('.poster-tile');expect(await cards.count()).toBe(2);expect((await cards.first().boundingBox())!.width).toBeLessThan(230);await expect(page.getByLabel('Choose Excel, CSV or JSON')).toHaveCount(0);await page.getByRole('button',{name:'Movies',exact:true}).click();await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toHaveCount(0);await page.getByRole('button',{name:'TV Series',exact:true}).click();await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toHaveCount(0);await page.getByRole('button',{name:'Open Fictional Voyage'}).click();await expect(page.getByLabel('Your rating')).toBeVisible();await page.getByRole('button',{name:'Back to library'}).click();await expect(page.getByRole('button',{name:'Open Fictional Voyage'})).toBeFocused();await page.getByRole('button',{name:'Settings',exact:true}).click();await expect(page.getByLabel('Choose Excel, CSV or JSON')).toBeVisible();});
 
 test('approved brand and two-column mobile layout are visible',async({page})=>{await page.setViewportSize({width:390,height:900});await openLibrary(page);const mark=page.locator('.screen-brand img');await expect(mark).toBeVisible();await expect.poll(()=>mark.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);const cards=page.locator('.poster-tile');const first=await cards.nth(0).boundingBox(),second=await cards.nth(1).boundingBox();expect(first?.y).toBe(second?.y);expect(second?.x).toBeGreaterThan(first!.x);await expect(page.locator('link[rel=icon]')).toHaveAttribute('href','/branding/favicon-dark.png');});
+
+test('import confirmation refreshes cloud and skips newly added duplicate titles',async({page})=>{
+ const records=await openLibrary(page);
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
+ await page.getByLabel('Choose Excel, CSV or JSON').setInputFiles({name:'titles.csv',mimeType:'text/csv',buffer:Buffer.from('title,kind,year\nNew film,movie,2025')});
+ await expect(page.getByText('1 new titles; 0 duplicate candidates skipped.')).toBeVisible();
+ const added={...movie,entry:{...movie.entry,id:'new-from-other-device',title:'New film',releaseYear:2025},progress:{...movie.progress,mediaId:'new-from-other-device'}};
+ records.set('movie:new-from-other-device',{key:'movie:new-from-other-device',revision:1,value:added});
+ await page.getByRole('button',{name:'Confirm import'}).click();
+ await expect(page.getByRole('status')).toContainText('1 duplicate candidate(s) skipped');
+ await expect(page.getByRole('heading',{name:'New film',exact:true})).toHaveCount(1);
+ expect(records.size).toBe(3);
+});

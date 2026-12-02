@@ -118,7 +118,13 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
   }
   if(!c||env.PRIVATE_ENABLED!=='true') return respond({error:'Private service is not configured'},503);
   try {
-    if(req.method==='GET'&&path==='/api/private/login') return await login(c);
+    if(req.method==='GET'&&path==='/api/private/login'){
+      // Modern browsers must initiate login from this application or the address bar.
+      // Keep direct non-browser clients and older browsers compatible; this is not a rate limiter.
+      const site=req.headers.get('Sec-Fetch-Site'),mode=req.headers.get('Sec-Fetch-Mode');
+      if((site!==null&&site!=='same-origin'&&site!=='none')||(mode!==null&&mode!=='navigate'))return respond({error:'Open the library to sign in'},403);
+      return await login(c);
+    }
     if(req.method==='GET'&&path==='/api/private/callback') return await callback(req,url,c,request);
     if(!await session(req,c)) return respond({error:'Sign-in required'},401);
     if(req.method!=='GET'&&(req.method!=='POST'||req.headers.get('Origin')!==c.origin||req.headers.get('X-Taiyou-Request')!=='1')) return respond({error:'Forbidden request'},403);
