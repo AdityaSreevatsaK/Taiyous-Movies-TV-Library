@@ -96,3 +96,12 @@ export function getProgress(entry: VideoEntry, items: Readonly<Record<string, Vi
   const candidate = items[mediaKey(entry.kind, entry.id)];
   return candidate?.kind === entry.kind && candidate.mediaId === entry.id ? candidate : undefined;
 }
+
+/** Explicitly mark known episodes in one season; retain other seasons and unknown IDs. */
+export function setSeasonWatched(series:TelevisionEntry,previous:TelevisionProgress,seasonId:string,now:string):TelevisionProgress{
+ if(previous.mediaId!==series.id)throw new Error('TV progress belongs to a different series');
+ const season=series.seasons.find(s=>s.id===seasonId);if(!season)throw new Error('Unknown season ID');
+ const watched=new Set(previous.watchedEpisodeIds);for(const ep of season.episodes)watched.add(ep.id);
+ if(watched.size===previous.watchedEpisodeIds.length)return previous;
+ return {...previous,watchedEpisodeIds:[...watched],status:previous.status==='planned'?'watching':previous.status,updatedAt:now};
+}

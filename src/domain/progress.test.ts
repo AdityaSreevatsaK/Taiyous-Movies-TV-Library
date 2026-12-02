@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { entries } from '../data/catalogue';
-import { getProgress, setEpisodeWatched, setMovieStatus, setMovieWatched, setTelevisionStatus, televisionCounts } from './progress';
+import { getProgress, setEpisodeWatched, setMovieStatus, setMovieWatched, setTelevisionStatus, televisionCounts, setSeasonWatched } from './progress';
 import { mediaKey } from './types';
 const at = '2026-11-18T12:00:00.000Z';
 const film = entries.find((e) => e.kind === 'movie' && e.id === 'movie-glass');
@@ -78,4 +78,14 @@ describe('identity', () => {
     const progress = { [mediaKey('tv', show.id)]: setMovieWatched(film, undefined, true, at) };
     expect(getProgress(show, progress)).toBeUndefined();
   });
+});
+
+it('marks only a selected season, preserves unknown IDs and does not infer completion',()=>{
+ const season=show.seasons[0]!;
+ const previous={kind:'tv' as const,mediaId:show.id,status:'planned' as const,watchedEpisodeIds:['unknown-episode'],updatedAt:at};
+ const next=setSeasonWatched(show,previous,season.id,at);
+ expect(next.watchedEpisodeIds).toEqual(['unknown-episode',...season.episodes.map(e=>e.id)]);
+ expect(next.status).toBe('watching');expect(previous.watchedEpisodeIds).toEqual(['unknown-episode']);
+ expect(setSeasonWatched(show,next,season.id,at)).toBe(next);
+ expect(()=>setSeasonWatched(show,previous,'unknown-season',at)).toThrow();
 });

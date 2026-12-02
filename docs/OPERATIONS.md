@@ -43,3 +43,7 @@ Check build, mobile accessibility, empty/error/offline states, CSP, provider quo
 See `docs/DEMO_PREVIEW.md` for the owner-provided Cloudflare settings, public preview origin, static security headers, post-deploy smoke checks, automatic Git-linked deployment behaviour and recovery. The obsolete GitHub Pages workflow and repository-path build check were removed. `npm run build` produces `dist/` at the site root; `scripts/check-cloudflare-build.mjs` runs in CI to catch a wrong asset base or missing `_headers`.
 
 **Deployment controls:** this project is public and Cloudflare will auto-deploy `master` once connected; use tested PRs and do not merge unapproved private-data features. GitHub CI is **not** automatically a Cloudflare predeploy barrier. Real private services require an additional release/privacy gate.
+
+## Current production instructions (supersedes historical scaffold sections)
+
+The live origin is https://taiyous-movies-tv-library.pages.dev/. Cloudflare Pages deploys master automatically. Private records are stored in the TV_DB D1 binding; OAuth and TMDB secrets are server-side only. No private records are stored persistently in the browser. The master-only live-library-smoke workflow checks the deployed asset fingerprint and anonymous authentication boundaries. Authenticated provider and device acceptance require the owner. Roll back code via the preceding verified deployment; no schema changes are required for guided matching or episode shortcuts.

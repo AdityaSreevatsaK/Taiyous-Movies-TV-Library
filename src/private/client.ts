@@ -48,12 +48,14 @@ export async function write(op:WriteOperation):Promise<WriteResult>{
 }
 export async function logout(){await call('logout',{method:'POST',headers});}
 
-export async function metadata(kind:'movie'|'tv',query:string):Promise<import('./tmdb').MetadataCandidate[]> {
-  const response=await call('metadata?'+new URLSearchParams({kind,q:query}));
+export async function metadata(kind:'movie'|'tv',query:string,signal?:AbortSignal):Promise<import('./tmdb').MetadataCandidate[]> {
+  const response=await call('metadata?'+new URLSearchParams({kind,q:query}),{signal});
   const data=await response.json() as {results:unknown[]};
   if(!Array.isArray(data.results)||data.results.length>10)throw new Error('Invalid metadata results');
   const {parseCandidate}=await import('./tmdb');
-  return data.results.map(parseCandidate);
+  const results=data.results.map(parseCandidate);
+  if(results.some(r=>r.kind!==kind))throw new Error('Unexpected metadata type');
+  return results;
 }
 
 export async function metadataDetails(kind:'movie'|'tv',id:string,signal?:AbortSignal){

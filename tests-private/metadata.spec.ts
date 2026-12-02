@@ -67,3 +67,28 @@ test('link an existing title without replacing any personal fields',async({page}
   });
   await page.goto('/private');await page.getByRole('button',{name:'Open Fictional existing film'}).click();await page.getByText('Metadata and notes',{exact:true}).click();await page.getByRole('button',{name:'Find matching title'}).click();await page.getByRole('button',{name:'Link Fictional provider match'}).click();await expect.poll(()=>writes).toBe(1);await expect(page.getByText(/0 pending/)).toBeVisible();expect(record.value).toEqual({...initial,entry:{...initial.entry,sourceIds:[{provider:'tmdb',id:'42'}]}});await page.getByRole('button',{name:'Back to library'}).click();await expect(page.locator('.poster-tile img')).toHaveAttribute('src',/metadata\/poster/);await page.reload();await expect(page.getByRole('heading',{name:'Fictional existing film'})).toBeVisible();await expect(page.locator('.poster-tile img')).toHaveAttribute('src',/metadata\/poster/);expect(writes).toBe(1);
 });
+
+test('guided matching explicitly links a title and advances without changing annotations',async({page})=>{
+ const first={schemaVersion:2,entry:{id:'queue-a',kind:'movie',title:'Fictional Alpha',aliases:[],genres:[]},progress:{kind:'movie',mediaId:'queue-a',status:'completed',watched:true,updatedAt:'2026-11-29T00:00:00.000Z'},annotations:{rating:9,notes:'Keep me',seasonRatings:[],favourite:true},history:[]};
+ const second={...first,entry:{...first.entry,id:'queue-b',title:'Fictional Beta'},progress:{...first.progress,mediaId:'queue-b'}};
+ const records=[{key:'movie:queue-a',revision:1,value:first},{key:'movie:queue-b',revision:1,value:second}];let writes=0;
+ await page.route('**/api/private/**',route=>{
+  const request=route.request(),path=new URL(request.url()).pathname;
+  if(path.endsWith('/session'))return route.fulfill({json:{owner:'synthetic-owner'}});
+  if(path.endsWith('/records')){
+   if(request.method()==='POST'){const op=request.postDataJSON();writes++;const remote={key:op.key,revision:op.baseRevision+1,value:op.value};records[records.findIndex(r=>r.key===op.key)]=remote;return route.fulfill({json:{status:'applied',remote}});}
+   return route.fulfill({json:{records,next:null}});
+  }
+  if(path.endsWith('/metadata'))return route.fulfill({json:{results:[{kind:'movie',id:'42',title:'Provider Alpha'}]}});
+  return route.fulfill({status:404});
+ });
+ await page.goto('/');await page.getByRole('button',{name:'Settings',exact:true}).click();
+ await expect(page.getByText('2 titles without a TMDB link.',{exact:false})).toBeVisible();
+ await page.getByRole('button',{name:'Find match',exact:true}).click();await expect(page.getByRole('button',{name:'Link Provider Alpha'})).toBeVisible();expect(writes).toBe(0);
+ await page.getByRole('button',{name:'Link Provider Alpha'}).click();
+ await expect.poll(()=>writes).toBe(1);await expect(page.getByRole('heading',{name:'Fictional Beta'})).toBeVisible();
+ await expect(page.getByText(/0 pending/)).toBeVisible();
+ expect(records[0].value).toEqual({...first,entry:{...first.entry,sourceIds:[{provider:'tmdb',id:'42'}]}});
+ await page.getByRole('button',{name:'Skip title'}).click();await expect(page.getByText('All remaining titles skipped for this session.')).toBeVisible();
+ await page.getByRole('button',{name:'Revisit skipped titles'}).click();await expect(page.getByRole('heading',{name:'Fictional Beta'})).toBeVisible();expect(writes).toBe(1);
+});
