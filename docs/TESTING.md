@@ -75,3 +75,5 @@ Test the production build at `/` and `/private`, with anonymous session denial a
 ## Live release smoke
 
 The master-only Live library smoke workflow compares the deployed root and legacy entry asset with its local build and checks five unauthenticated API denials. It performs no OAuth login, owner data access or writes. A mismatched build fingerprint is a release verification failure, not proof of an authentication vulnerability. The private shell also tests keyboard skip navigation, disclosure dismissal and disabling edits when the owner identity changes.
+
+Import confirmation refreshes the authenticated catalogue before staging, then rechecks local IDs (including tombstones), normalized title/type/year and provider IDs. This avoids duplicates already visible at confirmation; it does not claim atomic cross-device uniqueness for separate new IDs. Regression tests cover the stale-preview case, provider duplicates and blocked cross-site OAuth initiation.

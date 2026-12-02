@@ -35,3 +35,7 @@ Unit tests for malicious strings, invalid IDs, malformed manifests and boundary 
 ## Resolved development-tooling advisory (29 November 2026)
 
 [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) was withdrawn on 18 November 2026 because the reported behaviour was determined not to be a security issue. The locked dependency tree has not been downgraded or modified to suppress the audit. Both production and full dependency audits reported zero vulnerabilities in [PR #6 run 46182906590](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/actions/runs/46182906590). Full npm audit is now a required CI step. Continue to avoid exposing Vite to untrusted networks and recheck advisories before release. Issue #3 is tracked until merge evidence is available.
+
+## Login initiation hardening
+
+The login endpoint rejects browser Fetch Metadata indicating cross-origin initiation or non-navigation requests before creating OAuth state. Same-origin navigation, address-bar navigation and clients without Fetch Metadata remain supported. This defence is not a bot rate limiter; Cloudflare edge rate limiting remains an operator-level option. The provider callback continues to validate its one-time state and PKCE.
