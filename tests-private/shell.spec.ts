@@ -36,3 +36,31 @@ test('all four themes persist, brand follows palette and cloud status is truthfu
  failure=true;await context.setOffline(false);await expect(page.getByRole('button',{name:'Cloud unavailable'})).toBeVisible();
  failure=false;await page.getByRole('button',{name:'Synchronise',exact:true}).click();await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
 });
+
+test('keyboard skip and cloud disclosure dismissal return focus',async({page})=>{
+ await page.route('**/api/private/**',route=>route.fulfill({status:401,json:{error:'Sign-in required'}}));
+ await page.goto('/');await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();
+ await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to library'})).toBeFocused();
+ await page.keyboard.press('Enter');await expect(page.locator('#private-content')).toBeFocused();
+ const pill=page.getByRole('button',{name:'Not connected'});await pill.click();
+ await expect(pill).toHaveAttribute('aria-expanded','true');await page.keyboard.press('Escape');
+ await expect(pill).toHaveAttribute('aria-expanded','false');await expect(pill).toBeFocused();
+ await pill.click();await page.getByRole('heading',{name:/Every story/}).click();
+ await expect(pill).toHaveAttribute('aria-expanded','false');
+ await pill.click();await page.getByRole('button',{name:'Close',exact:true}).click();
+ await expect(pill).toBeFocused();
+});
+test('a changed owner session cannot enable further edits',async({page})=>{
+ let owner='synthetic-owner';let writes=0;
+ await page.route('**/api/private/**',route=>{
+  const req=route.request(),p=new URL(req.url()).pathname;
+  if(p.endsWith('/session'))return route.fulfill({json:{owner}});
+  if(p.endsWith('/records')&&req.method()==='GET')return route.fulfill({json:{records:[{key:'movie:synthetic-shell',revision:1,value:record}],next:null}});
+  if(req.method()==='POST')writes++;
+  return route.fulfill({status:404});
+ });
+ await page.goto('/');await expect(page.getByRole('heading',{name:'Fictional screening'})).toBeVisible();
+ owner='different-owner';await page.getByRole('button',{name:'Synchronise',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Session expired'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Add titles'})).toBeDisabled();expect(writes).toBe(0);
+});

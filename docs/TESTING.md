@@ -71,3 +71,7 @@ Additional regressions cover four-request artwork scheduling and queued cancella
 ## Unified entry and theme acceptance
 
 Test the production build at `/` and `/private`, with anonymous session denial and authenticated synthetic records. The local fictional fixture remains at `/__demo` solely for development regression tests. Check each of the four palettes, reload persistence, theme-aware branding, no horizontal overflow and cloud status transitions. Theme selection is the only new localStorage write and contains only a palette ID. Cloud records and provider data remain memory-only client-side.
+
+## Live release smoke
+
+The master-only Live library smoke workflow compares the deployed root and legacy entry asset with its local build and checks five unauthenticated API denials. It performs no OAuth login, owner data access or writes. A mismatched build fingerprint is a release verification failure, not proof of an authentication vulnerability. The private shell also tests keyboard skip navigation, disclosure dismissal and disabling edits when the owner identity changes.
