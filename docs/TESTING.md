@@ -13,3 +13,5 @@ Node 22: npm ci, npm run typecheck, npm test, npm run build, npm run check:bundl
 
 ## Evidence and limitations
 See RELEASE_CANDIDATE.md and exact PR/run logs. A passing mocked test is not proof of real owner authentication, TMDB availability, real D1 backups, actual device latency, screen reader compatibility or complete security coverage. The former offline vault is export-only recovery; the current library has no durable client-side personal data. Never test against real records in CI. Final owner acceptance and safe rollback instructions are in OPERATIONS.md. Historical test milestones remain available via Git history and the dated validation report.
+
+Detail redesign regressions cover 320/390/768/1280px, back navigation and focus, non-touching search controls, quiet synchronisation, obvious TMDB linking and attribution in Settings. Review synthetic detail screenshots before release. The real unlinked series needs an owner-selected provider match.

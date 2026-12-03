@@ -18,3 +18,7 @@ The owner narrowed the theme choices to Charcoal (default), Plum, Sage and Sepia
 ## Guided metadata matching and TV progress
 
 Settings includes a sequential owner-reviewed queue for unlinked titles, with session-only skip/revisit controls. Searches are cancellable and only the selected provider ID is saved; the existing revision-guarded link operation preserves personal fields. No automatic matching, scraping, background jobs or durable provider artwork are introduced. TV details show progress against listed episodes, the next unwatched regular episode in existing season order, and an explicit mark-remaining action per season. These actions retain unknown watched IDs and history and never infer completion. Catalogue selection/statistics are memoised, unchanged cloud rows retain references and recent sorting calculates each latest date once.
+
+## Refined title detail page
+
+The owner requested Novel Library-style detail presentation. The detail page uses a dedicated breadcrumb/back control, larger theme-aware cover hero, status and rating facts, and responsive information/management cards. Manual season editors are collapsed until requested. Unlinked titles show a direct Match on TMDB action; no automatic links or personal record changes. Routine successful synchronisation is represented by the existing cloud pill rather than a full-width banner. Required TMDB logo and notice are retained in the explicitly labelled Settings About & credits section, accessible from the compact footer link, rather than repeated on every page. No schema change.

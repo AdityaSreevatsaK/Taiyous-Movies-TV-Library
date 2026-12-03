@@ -83,3 +83,26 @@ test('season shortcut marks remaining episodes without changing history or serie
  expect((records.get('tv:tv-01')!.value as typeof tv).history).toEqual(tv.history);expect((records.get('tv:tv-01')!.value as typeof tv).progress.status).toBe('watching');
  await expect(page.getByLabel('Listed episode progress')).toHaveAttribute('value','3');
 });
+
+for(const width of [320,390,768,1280]){
+ test('refined title details layout and quiet sync at '+width+'px',async({page})=>{
+  await page.setViewportSize({width,height:900});await openLibrary(page);
+  await page.getByRole('button',{name:'Synchronise',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
+  await expect(page.getByText('Saved to cloud. Synchronisation complete.',{exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Open Fictional Voyage'}).click();
+  await expect(page.getByRole('navigation',{name:'Title navigation'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'My library.'})).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toBeVisible();
+  await expect(page.getByText('This product uses the TMDB API but is not endorsed or certified by TMDB.',{exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Match on TMDB'}).click();
+  await expect(page.getByRole('button',{name:'Find matching title'})).toBeVisible();
+  const field=await page.getByLabel('TMDB title search').boundingBox(),button=await page.getByRole('button',{name:'Find matching title'}).boundingBox();
+  expect(field&&button).toBeTruthy();expect(Math.max(button!.x-(field!.x+field!.width),button!.y-(field!.y+field!.height))).toBeGreaterThanOrEqual(8);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  if(width===390||width===1280){await page.getByLabel('Colour theme').selectOption('sage');await page.screenshot({path:'test-results-private/screenshots/refined-details-'+width+'.png',fullPage:true,animations:'disabled'});}
+  await page.getByRole('button',{name:'Back to library'}).click();await expect(page.getByRole('button',{name:'Open Fictional Voyage'})).toBeFocused();
+  await page.getByRole('button',{name:'About & credits'}).click();await expect(page.getByRole('heading',{name:'About & credits'})).toBeVisible();
+  await expect(page.getByText('This product uses the TMDB API but is not endorsed or certified by TMDB.',{exact:true})).toBeVisible();
+ });
+}

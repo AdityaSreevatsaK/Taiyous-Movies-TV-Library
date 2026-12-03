@@ -14,3 +14,7 @@ The remediation is not considered released until the exact PR head passes CI, sy
 
 ## Remaining owner-only verification
 Follow OPERATIONS.md: actual Hugging Face sign-in, real TMDB poster/metadata and credits, desktop/phone sync and visual comfort. No authenticated session or private records used for this assessment. Actual device timing, full screen-reader/WCAG audit, independent penetration test, edge rate limits and real D1 restore are not certified. Do not label v1.0 final until owner acceptance.
+
+## Owner feedback after the initial candidate
+
+Owner confirmed sign-in, movie artwork, four palettes and acceptable responsiveness; real cross-device synchronisation remains unconfirmed. The TV title screenshot shows a missing TMDB association, not proof of a provider outage. A presentation refinement addresses detail hierarchy, spacing, back navigation, routine sync banners and credits placement. Final authenticated acceptance remains required.
