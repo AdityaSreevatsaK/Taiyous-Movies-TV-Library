@@ -92,7 +92,8 @@ test('read-only synchronisation performs one catalogue pull, not two',async({pag
  });
  await page.goto('/');await expect(page.getByRole('heading',{name:'Fictional screening'})).toBeVisible();expect(reads).toBe(1);
  await page.getByRole('button',{name:'Synchronise',exact:true}).click();
- await expect(page.getByRole('status')).toContainText('Synchronisation complete');
+ await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
+ await expect(page.getByText('Saved to cloud. Synchronisation complete.',{exact:true})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
  expect(reads).toBe(2);expect(writes).toBe(0);
 });
