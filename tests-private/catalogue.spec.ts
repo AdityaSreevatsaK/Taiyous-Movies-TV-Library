@@ -92,6 +92,7 @@ for(const width of [320,390,768,1280]){
   await expect(page.getByText('Saved to cloud. Synchronisation complete.',{exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Open Fictional Voyage'}).click();
   await expect(page.getByRole('navigation',{name:'Title navigation'})).toBeVisible();
+  await expect(page.getByRole('navigation',{name:'Title navigation'}).getByText('0 pending · 0 conflicts',{exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:'My library.'})).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toBeVisible();
   await expect(page.getByText('This product uses the TMDB API but is not endorsed or certified by TMDB.',{exact:true})).toHaveCount(0);
