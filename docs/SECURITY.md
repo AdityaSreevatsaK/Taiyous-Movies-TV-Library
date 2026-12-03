@@ -39,3 +39,7 @@ Unit tests for malicious strings, invalid IDs, malformed manifests and boundary 
 ## Login initiation hardening
 
 The login endpoint rejects browser Fetch Metadata indicating cross-origin initiation or non-navigation requests before creating OAuth state. Same-origin navigation, address-bar navigation and clients without Fetch Metadata remain supported. This defence is not a bot rate limiter; Cloudflare edge rate limiting remains an operator-level option. The provider callback continues to validate its one-time state and PKCE.
+
+## Release candidate response hardening
+
+OAuth JSON reads are capped at 64 KiB; TMDB search at 1 MB and details/seasons at 2 MB. Streaming limits apply even when Content-Length is missing or misleading; rejected bodies are cancelled. These are resource guards, not proof of provider correctness. No new dependencies or authentication weakening. Edge bot rate limits and real account acceptance remain separate operational considerations.

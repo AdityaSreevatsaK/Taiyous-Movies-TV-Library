@@ -63,5 +63,9 @@ Open a feature PR against `master`; do not merge without successful executed che
 - **Local:** run `npm ci && npm run dev` and open the URL printed by Vite, usually `http://127.0.0.1:5173`. The fictional development fixture is available only at `/__demo` in the Vite dev server.
 - **Cloudflare Pages production:** [https://taiyous-movies-tv-library.pages.dev/](https://taiyous-movies-tv-library.pages.dev/) after the Git-integrated project has been created and its deployment succeeds. Settings: React (Vite), `master`, `npm run build`, `dist`, repository root, `NODE_VERSION=22`. See [deployment and rollback guide](docs/DEMO_PREVIEW.md). The root serves the authenticated personal catalogue. Unauthenticated visitors see the sign-in screen; no public catalogue or video player is shipped. Connected pushes to `master` automatically deploy.
 
+## Release candidate
+
+See [release evidence and remaining acceptance](docs/RELEASE_CANDIDATE.md). The private cloud-only application is feature-frozen; v1.0 final requires owner acceptance. See [current operations](docs/OPERATIONS.md) for production and rollback.
+
 ## Synthetic browser previews
 The browser CI job captures **390px mobile** and **1280px desktop** screenshots of the fictional demo, uploading them as a GitHub Actions artefact on successful runs. These are non-production screenshots without personal media or data. Look at the latest successful PR workflow artefacts to review the visual layout.

@@ -64,3 +64,35 @@ test('a changed owner session cannot enable further edits',async({page})=>{
  await expect(page.getByRole('button',{name:'Session expired'})).toBeVisible();
  await expect(page.getByRole('button',{name:'Add titles'})).toBeDisabled();expect(writes).toBe(0);
 });
+
+test('palette contrast and control boundaries meet targeted contrast thresholds',async({page})=>{
+ await page.route('**/api/private/**',route=>route.fulfill({status:401,json:{error:'Sign-in required'}}));
+ await page.goto('/');await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();
+ for(const id of ['dark','plum','sepia','sage']){
+  await page.getByLabel('Colour theme').selectOption(id);
+  await expect(page.locator('html')).toHaveAttribute('data-screen-theme',id);
+  const ratios=await page.evaluate(()=>{
+   const css=getComputedStyle(document.documentElement);
+   const lum=(token:string)=>css.getPropertyValue(token).trim().slice(1).match(/../g)!.map(s=>parseInt(s,16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[0.2126,0.7152,0.0722][i]!,0);
+   const ratio=(a:string,b:string)=>(Math.max(lum(a),lum(b))+0.05)/(Math.min(lum(a),lum(b))+0.05);
+   const backgrounds=['--screen-bg','--screen-surface','--screen-pale'];
+   return {text:Math.min(...['--screen-text','--screen-muted','--screen-accent'].flatMap(c=>backgrounds.map(b=>ratio(c,b)))),primary:ratio('--screen-ink','--screen-accent'),control:Math.min(...backgrounds.map(b=>ratio('--screen-control',b)))};
+  });
+  expect(ratios.text,id).toBeGreaterThanOrEqual(4.5);expect(ratios.primary,id).toBeGreaterThanOrEqual(4.5);expect(ratios.control,id).toBeGreaterThanOrEqual(3);
+ }
+});
+test('read-only synchronisation performs one catalogue pull, not two',async({page})=>{
+ let reads=0,writes=0;
+ await page.route('**/api/private/**',route=>{
+  const req=route.request(),path=new URL(req.url()).pathname;
+  if(path.endsWith('/session'))return route.fulfill({json:{owner:'synthetic-owner'}});
+  if(path.endsWith('/records')&&req.method()==='GET'){reads++;return route.fulfill({json:{records:[{key:'movie:synthetic-shell',revision:1,value:record}],next:null}});}
+  if(req.method()==='POST')writes++;
+  return route.fulfill({status:404});
+ });
+ await page.goto('/');await expect(page.getByRole('heading',{name:'Fictional screening'})).toBeVisible();expect(reads).toBe(1);
+ await page.getByRole('button',{name:'Synchronise',exact:true}).click();
+ await expect(page.getByRole('status')).toContainText('Synchronisation complete');
+ await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
+ expect(reads).toBe(2);expect(writes).toBe(0);
+});

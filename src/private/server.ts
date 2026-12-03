@@ -1,3 +1,4 @@
+import {readBoundedJson} from './bounded-json';
 import { D1Records, type PrivateDatabase } from './d1';
 import {searchMetadata,MetadataProviderError} from './tmdb';
 import {getDetails,getSeason,validPoster} from './enrichment';
@@ -67,12 +68,12 @@ async function callback(req:Request,url:URL,c:Config,request:typeof fetch):Promi
   const row=await c.db.prepare('DELETE FROM oauth_attempts WHERE state_hash = ? AND expires > ? RETURNING verifier').bind(await hash(state),now()).first<{verifier:string}>();
   if(!row) return respond({error:'Expired or consumed login attempt'},400);
   const token=await request('https://huggingface.co/oauth/token',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(15000),headers:{Authorization:'Basic '+btoa(c.clientId+':'+c.secret),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',client_id:c.clientId,code,redirect_uri:c.origin+'/api/private/callback',code_verifier:row.verifier})});
-  if(!token.ok) return respond({error:'Sign-in failed'},401);
-  const data=await token.json() as {access_token?:unknown};
+  if(!token.ok){await token.body?.cancel().catch(()=>{});return respond({error:'Sign-in failed'},401);}
+  const data=await readBoundedJson(token,65536) as {access_token?:unknown};
   if(typeof data.access_token!=='string'||!data.access_token||data.access_token.length>8192) return respond({error:'Sign-in failed'},401);
   const info=await request('https://huggingface.co/oauth/userinfo',{headers:{Authorization:'Bearer '+data.access_token},redirect:'manual',signal:AbortSignal.timeout(15000)});
-  if(!info.ok) return respond({error:'Sign-in failed'},401);
-  const user=await info.json() as {sub?:unknown};
+  if(!info.ok){await info.body?.cancel().catch(()=>{});return respond({error:'Sign-in failed'},401);}
+  const user=await readBoundedJson(info,65536) as {sub?:unknown};
   if(user.sub!==c.owner) return respond({error:'Owner account required'},403);
   const prior=cookie(req,sessionCookie);
   if(tokenPattern.test(prior)) await c.db.prepare('DELETE FROM private_sessions WHERE token_hash = ? RETURNING token_hash').bind(await hash(prior)).first();
@@ -160,7 +161,7 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
         if(!validPoster(image))return respond({error:'Invalid poster path'},400);
         const upstream=await request('https://image.tmdb.org/t/p/w342'+image,{redirect:'manual',signal:AbortSignal.timeout(10000)});
         const contentType=upstream.headers.get('Content-Type')??'';
-        if(!upstream.ok||!['image/jpeg','image/png','image/webp'].includes(contentType)||!upstream.body)return respond({error:'Poster unavailable'},404);
+        if(!upstream.ok||!['image/jpeg','image/png','image/webp'].includes(contentType)||!upstream.body){await upstream.body?.cancel().catch(()=>{});return respond({error:'Poster unavailable'},404);}
         const reader=upstream.body.getReader();let size=0;const chunks:Uint8Array[]=[];
         try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1_000_000)throw new Error('Poster too large');chunks.push(value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
         const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}

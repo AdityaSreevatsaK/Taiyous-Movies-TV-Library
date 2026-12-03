@@ -11,7 +11,8 @@
 
 ## Current release candidate
 - Guided metadata matching queue, explicit season progress shortcuts and memoised catalogue calculations.
-- Merge only after executed CI checks and preview review; confirm production fingerprint and anonymous privacy boundary.
+- PR #14 merged at de5560d1; quality/browser run 46961691113 and live smoke 46961692040 succeeded.
+- Final candidate hardening: bounded upstream JSON, reduced idle synchronisation reads, four-palette contrast and focus checks, current runbook and release evidence. See RELEASE_CANDIDATE.md.
 
 ## Final owner acceptance
 - Sign in on desktop and phone; confirm the same title, personal rating and progress appear after sync.
