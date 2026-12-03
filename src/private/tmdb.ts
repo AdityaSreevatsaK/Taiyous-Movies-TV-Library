@@ -1,3 +1,4 @@
+import {readBoundedJson} from './bounded-json';
 import type {VideoEntry} from '../domain/types';
 import {validPoster} from './enrichment';
 export interface MetadataCandidate {kind:'movie'|'tv';id:string;title:string;year?:number;synopsis?:string;poster?:string}
@@ -23,7 +24,7 @@ export async function searchMetadata(kind:'movie'|'tv',query:string,token:string
   url.search=new URLSearchParams({query,include_adult:'false',language:'en-US',page:'1'}).toString();
   const response=await request(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000)});
   if(!response.ok){await response.body?.cancel();throw new MetadataProviderError(response.status===401||response.status===403?'TMDB_AUTH_FAILED':response.status===429?'TMDB_RATE_LIMITED':'TMDB_UNAVAILABLE');}
-  const data=await response.json() as {results?:unknown[]};
+  const data=await readBoundedJson(response,1_000_000) as {results?:unknown[]};
   if(!Array.isArray(data.results))throw new Error('Invalid provider response');
   const results:MetadataCandidate[]=[];
   for(const input of data.results.slice(0,20)){

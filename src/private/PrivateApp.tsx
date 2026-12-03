@@ -79,8 +79,10 @@ export default function PrivateApp(){
       if(await getOwner()!==store.owner){setAuth('Session expired');throw new Error('Authenticated account changed; sign in with the original owner');}
       setOwner(store.owner);setAuth('Signed in');setAuthMissing(false);
       await pull(remote=>store.receive(remote));
-      for(const row of await store.list())if(dirty(row)&&!row.conflict)await store.flush(row.remote.key,write);
-      await pull(remote=>store.receive(remote));
+      let wrote=false;
+      for(const row of await store.list())if(dirty(row)&&!row.conflict){await store.flush(row.remote.key,write);wrote=true;}
+      // One complete pull is sufficient when no writes took place.
+      if(wrote)await pull(remote=>store.receive(remote));
       const remaining=(await store.list()).filter(dirty).length;setCloudError(false);
       setNotice(remaining?'Changes still pending; review conflicts or synchronise again.':'Saved to cloud. Synchronisation complete.');
     }catch(error){setCloudError(true);setNotice('Unsaved edits retained in this tab only. '+message(error));if(error instanceof ApiError&&error.status===401)setAuth('Session expired');}
@@ -212,7 +214,7 @@ export default function PrivateApp(){
     {db&&<nav className="private-navigation" aria-label="Library sections">{navigation.map(item=><button type="button" key={item.id} aria-current={view===item.id&&!selected?'page':undefined} onClick={()=>navigate(item.id)}>{item.label}</button>)}</nav>}
     <main className="private-main" id="private-content" tabIndex={-1}>
     {!db?<section className="private-panel sign-in-panel"><p className="eyebrow">YOUR PERSONAL SCREEN COLLECTION</p><h1>Every story.<br/><em>One private shelf.</em></h1><p>{auth}</p>{!loading&&<><a className="primary" href="/api/private/login">Sign in with Hugging Face</a> <button className="secondary" onClick={()=>window.location.reload()}>Retry</button></>}</section>:<>
-    <section className="library-heading"><div><p className="eyebrow">YOUR PERSONAL SCREEN COLLECTION</p><h1>{pageTitle}</h1></div><button className="primary" disabled={!online||auth!=='Signed in'} onClick={()=>navigate('add')}>+ Add titles</button></section>
+    <section className="library-heading"><div><p className="eyebrow">YOUR PERSONAL SCREEN COLLECTION</p><h1>{pageTitle}</h1></div><button className="primary" disabled={!canEdit} onClick={()=>navigate('add')}>+ Add titles</button></section>
     <div className="private-toolbar cloud-toolbar"><span>{records.length} titles · {pendingCount} pending · {conflictCount} conflicts</span></div>
     {notice&&<p role="status" className="private-notice">{notice}</p>}
     {(view==='overview'||view==='stats')&&!selected&&<>    <section className="private-stats" aria-label="Viewing statistics">{[['Films completed',stats.moviesCompleted],['Series completed',stats.seriesCompleted],['Episodes watched',stats.episodesWatched],['Average rating',stats.averageRating===null?'Unrated':stats.averageRating.toFixed(1)+' / 10']].map(([label,value])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}</section>

@@ -1,3 +1,4 @@
+import {readBoundedJson} from './bounded-json';
 import type {VideoEntry,TelevisionSeason} from '../domain/types';
 import {parseCatalogueDocument} from '../domain/validation';
 
@@ -31,8 +32,8 @@ export function parseSeason(input:unknown):SeasonDetails{
 }
 async function requestJson(path:string,token:string,request:typeof fetch):Promise<Record<string,unknown>>{
  const response=await request('https://api.themoviedb.org/3/'+path+'?language=en-US',{headers:{Authorization:'Bearer '+token,Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000)});
- if(!response.ok)throw new Error('Metadata service unavailable');
- return obj(await response.json());
+ if(!response.ok){await response.body?.cancel().catch(()=>{});throw new Error('Metadata service unavailable');}
+ return obj(await readBoundedJson(response,2_000_000));
 }
 export async function getDetails(kind:'movie'|'tv',id:string,token:string,request:typeof fetch=fetch):Promise<Details>{
  if(!validId(id))throw new Error('Invalid provider ID');
