@@ -261,7 +261,7 @@ function RecordCard({record:r,save,report,link}:{record:PersonalRecord;save:(rec
   const [linkQuery,setLinkQuery]=useState(r.entry.title),[linkResults,setLinkResults]=useState<MetadataCandidate[]>([]),[linkNotice,setLinkNotice]=useState(''),[linkBusy,setLinkBusy]=useState(false);
   const linkVersion=useRef(0);
   const metadataPanel=useRef<HTMLDetailsElement>(null);
-  function openMetadata(){const panel=metadataPanel.current;if(panel){panel.open=true;panel.querySelector('summary')?.focus();panel.scrollIntoView({block:'nearest'});}}
+  function openMetadata(){const panel=metadataPanel.current;if(panel){panel.open=true;panel.querySelector('summary')?.focus();panel.scrollIntoView({block:'nearest'});if(!providerId&&!linkBusy&&!linkResults.length)void findLink();}}
   async function findLink(){const version=++linkVersion.current;setLinkBusy(true);setLinkResults([]);setLinkNotice('Searching TMDB…');try{const candidates=await metadata(r.entry.kind,linkQuery.trim());if(version!==linkVersion.current)return;setLinkResults(candidates);setLinkNotice(candidates.length?'Choose the matching title. Your personal records will not change.':'No matching titles.');}catch(error){if(version===linkVersion.current)setLinkNotice(message(error));}finally{if(version===linkVersion.current)setLinkBusy(false);}}
   async function selectLink(candidate:MetadataCandidate){setLinkBusy(true);try{await link(r,candidate);setLinkResults([]);setLinkNotice('Link saved. Check the cloud synchronisation status.');}catch(error){setLinkNotice(message(error));}finally{setLinkBusy(false);}}
   // Live display metadata is deliberately transient; never merge it into a personal record.
