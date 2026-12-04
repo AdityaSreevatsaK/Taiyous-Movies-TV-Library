@@ -21,3 +21,5 @@ Story-first gates cover top navigation, explicit rating controls, actionable met
 Editorial parity tests assert a read-only season summary without track buttons or implicit writes, preserved existing progress, cast sanitisation and optional credits query, visible names/roles/profile proxy and the Novel-style icon-only cloud disclosure. Cloud sync assertions use the refresh action inside that disclosure. Existing revision, privacy and recovery gates remain.
 
 Hero regressions verify multiple provider genres plus owner genres, single-genre results without fabricated tags, no writes during metadata browsing, one accessible favourite toggle, preserved personal fields, removed linked-title metadata shortcut, and responsive widths 320/390/768/1280px.
+
+Photographic hero tests use a bright synthetic image, assert full image opacity, no filter or mask, faint left-only overlay, local title contrast, all four palettes and four responsive widths. Capture bright hero desktop/mobile screenshots for inspection; no private artwork or paid calls.

@@ -34,3 +34,7 @@ The owner requested season names and episode counts only. Detail pages no longer
 ### Hero polish
 
 The title-level favourite toggle is a single heart with a pressed state. Linked titles have no metadata shortcut in the hero; the existing metadata editor and unlinked matching flow remain. Genres are noninteractive labels: all transient provider genres plus distinct personal genres, deduplicated case-insensitively. This changes display precedence only; it does not persist provider genres or alter saved records or catalogue filter semantics. Provider classifications may legitimately contain one genre.
+
+### Photographic backdrop visibility
+
+Match the Novel Library's photographic treatment: full-opacity, unfiltered backdrop with a faint 25% left-edge tint tapering to transparent at 65% width. Compact dark title, metadata and genre panels and individual controls protect readability without a full-banner dark overlay. Existing artwork and theme selection are unchanged.
