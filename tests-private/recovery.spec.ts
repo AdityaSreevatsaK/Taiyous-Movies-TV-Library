@@ -1,3 +1,4 @@
+import {openCloud,syncCloud,expectSyncEnabled} from './cloud-control';
 import {test,expect,type Page,type Route} from '@playwright/test';
 import type {PersonalRecord} from '../src/private/records';
 import type {RemoteRecord,WriteOperation} from '../src/private/sync';
@@ -29,7 +30,7 @@ async function open(page:Page,handler:(route:Route)=>Promise<void>){
   await page.route('**/api/private/**',handler);await page.goto('/private');
   await expect(page.getByRole('heading',{name:title})).toBeVisible();
   await page.getByRole('button',{name:'Open '+title}).click();
-  await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeEnabled();
+  await expectSyncEnabled(page);
 }
 test('two online devices preserve conflicting edits and explicitly resolve them',async({browser})=>{
   const a=await browser.newContext(),b=await browser.newContext(),server=backend();
@@ -45,10 +46,10 @@ test('two online devices preserve conflicting edits and explicitly resolve them'
     pb.once('dialog',d=>d.accept());
     await pb.getByRole('button',{name:'Keep local',exact:true}).click();
     await expect(pb.getByRole('heading',{name:'Sync conflict: '+title})).toHaveCount(0);
-    await expect(pb.getByRole('button',{name:'Synchronise',exact:true})).toBeEnabled();
+    await expectSyncEnabled(pb);
     await expect.poll(()=>server.remote.value?.annotations.rating).toBe(7);
     await expect(pb.getByText(/0 pending/)).toBeVisible();
-    await pa.getByRole('button',{name:'Synchronise',exact:true}).click();
+    await syncCloud(pa);
     await expect(pa.getByRole('button',{name:'Rate 7 out of 10',exact:true})).toHaveAttribute('aria-pressed','true');
     expect(server.remote.revision).toBe(3);expect(server.writes).toBe(2);
   }finally{await a.close();await b.close();}
@@ -62,7 +63,7 @@ test('lost write acknowledgement is retried with no duplicate server revision',a
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByRole('status')).toContainText('Resolve and synchronise');
-  await page.getByRole('button',{name:'Synchronise',exact:true}).click();
+  await syncCloud(page);
   await expect(page.getByText(/0 pending/)).toBeVisible();
   expect(server.remote.revision).toBe(2);expect(server.writes).toBe(1);
 });

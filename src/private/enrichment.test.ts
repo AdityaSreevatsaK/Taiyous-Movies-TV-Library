@@ -33,3 +33,10 @@ it('normalises transient TV counts, runtime and backdrop without persisting them
  const fetcher=vi.fn<typeof fetch>().mockResolvedValue(Response.json({id:42,name:'Fictional series',episode_run_time:[22],number_of_seasons:12,number_of_episodes:279,backdrop_path:'/fiction.jpg',overview:'Story',seasons:[{season_number:1,name:'Season 1',episode_count:17}]}));
  expect(await getDetails('tv','42','fake-token',fetcher)).toMatchObject({runtime:22,seasonCount:12,episodeCount:279,backdrop:'/fiction.jpg',synopsis:'Story'});
 });
+
+it('requests bounded cast credits only for a detail page and sanitises profiles',async()=>{
+ const body={id:42,genres:[],credits:{cast:[{id:1,name:'Fictional actor',character:'A role',profile_path:'/actor.jpg'},{id:1,name:'Duplicate'},{id:2,name:'Another actor',profile_path:'https://unsafe.example/a.jpg'},{id:'bad',name:'Invalid'}]}};
+ const fetcher=vi.fn<typeof fetch>().mockImplementation(async()=>Response.json(body));
+ const basic=await getDetails('movie','42','fake-token',fetcher);expect(basic.cast).toBeUndefined();expect(String(fetcher.mock.calls[0]![0])).not.toContain('append_to_response');
+ const full=await getDetails('movie','42','fake-token',fetcher,true);expect(String(fetcher.mock.calls[1]![0])).toContain('append_to_response=credits');expect(full.cast).toEqual([{id:'1',name:'Fictional actor',character:'A role',profile:'/actor.jpg'},{id:'2',name:'Another actor'}]);
+});

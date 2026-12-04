@@ -17,3 +17,5 @@ See RELEASE_CANDIDATE.md and exact PR/run logs. A passing mocked test is not pro
 Detail redesign regressions cover 320/390/768/1280px, back navigation and focus, non-touching search controls, quiet synchronisation, obvious TMDB linking and attribution in Settings. Review synthetic detail screenshots before release. The real unlinked series needs an owner-selected provider match.
 
 Story-first gates cover top navigation, explicit rating controls, actionable metrics, mixed-media search, auto-loaded transient TV totals and story, existing-title detection, and no implicit writes from browsing metadata. Synthetic preview review remains required before merge.
+
+Editorial parity tests assert a read-only season summary without track buttons or implicit writes, preserved existing progress, cast sanitisation and optional credits query, visible names/roles/profile proxy and the Novel-style icon-only cloud disclosure. Cloud sync assertions use the refresh action inside that disclosure. Existing revision, privacy and recovery gates remain.

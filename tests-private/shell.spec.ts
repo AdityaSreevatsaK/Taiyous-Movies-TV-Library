@@ -1,3 +1,4 @@
+import {openCloud,syncCloud,expectSyncEnabled} from './cloud-control';
 import {test,expect} from '@playwright/test';
 const record={schemaVersion:2,entry:{id:'synthetic-shell',kind:'movie',title:'Fictional screening',aliases:[],genres:[]},progress:{kind:'movie',mediaId:'synthetic-shell',status:'planned',watched:false,updatedAt:'2026-11-29T00:00:00.000Z'},annotations:{rating:8,notes:'',seasonRatings:[],favourite:false},history:[]};
 test('root and legacy URL are the same authenticated library; development demo is not public',async({page})=>{
@@ -32,9 +33,9 @@ test('all four themes persist, brand follows palette and cloud status is truthfu
  await page.setViewportSize({width:1280,height:900});await picker.selectOption('sepia');await page.screenshot({path:'test-results-private/screenshots/theme-sepia-1280.png',animations:'disabled'});
  await picker.selectOption('dark');await page.screenshot({path:'test-results-private/screenshots/theme-charcoal-1280.png',animations:'disabled'});
  await page.getByRole('button',{name:'Cloud connected'}).click();await expect(page.getByText('Hugging Face sign-in · Cloudflare D1 storage')).toBeVisible();await page.getByRole('button',{name:'Cloud settings'}).click();await expect(page.getByRole('heading',{name:'Data and account'})).toBeVisible();
- await context.setOffline(true);await expect(page.getByRole('button',{name:'Offline',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeDisabled();
+ await context.setOffline(true);await expect(page.getByRole('button',{name:'Offline',exact:true})).toBeVisible();await openCloud(page);await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeDisabled();await page.locator('.cloud-status-toggle').click();
  failure=true;await context.setOffline(false);await expect(page.getByRole('button',{name:'Cloud unavailable'})).toBeVisible();
- failure=false;await page.getByRole('button',{name:'Synchronise',exact:true}).click();await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
+ failure=false;await syncCloud(page);await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
 });
 
 test('keyboard skip and cloud disclosure dismissal return focus',async({page})=>{
@@ -60,7 +61,7 @@ test('a changed owner session cannot enable further edits',async({page})=>{
   return route.fulfill({status:404});
  });
  await page.goto('/');await expect(page.getByRole('heading',{name:'Fictional screening'})).toBeVisible();
- owner='different-owner';await page.getByRole('button',{name:'Synchronise',exact:true}).click();
+ owner='different-owner';await syncCloud(page);
  await expect(page.getByRole('button',{name:'Session expired'})).toBeVisible();
  await expect(page.getByRole('button',{name:'Add titles'})).toBeDisabled();expect(writes).toBe(0);
 });
@@ -91,9 +92,13 @@ test('read-only synchronisation performs one catalogue pull, not two',async({pag
   return route.fulfill({status:404});
  });
  await page.goto('/');await expect(page.getByRole('heading',{name:'Fictional screening'})).toBeVisible();expect(reads).toBe(1);
- await page.getByRole('button',{name:'Synchronise',exact:true}).click();
+ await syncCloud(page);
  await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
  await expect(page.getByText('Saved to cloud. Synchronisation complete.',{exact:true})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
  expect(reads).toBe(2);expect(writes).toBe(0);
+});
+
+test('Novel-style cloud control is a single square icon with a status dot',async({page})=>{
+ await page.route('**/api/private/**',route=>route.fulfill({status:401,json:{error:'Sign-in required'}}));await page.goto('/');const toggle=page.getByRole('button',{name:'Not connected'});await expect(toggle).toBeVisible();const box=await toggle.boundingBox();expect(box?.width).toBe(42);expect(box?.height).toBe(42);await expect(toggle.locator('.cloud-status-dot')).toBeVisible();await expect(toggle).toHaveText('');
 });
