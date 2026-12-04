@@ -5,7 +5,7 @@ import {parseCatalogueDocument} from '../domain/validation';
 const validId=(v:unknown):v is string=>typeof v==='string'&&/^[1-9]\d{0,14}$/.test(v);
 export const validPoster=(v:unknown):v is string=>typeof v==='string'&&/^\/[a-zA-Z0-9_-]{1,100}\.(jpg|jpeg|png|webp)$/.test(v);
 export interface SeasonCandidate {number:number;name:string;episodeCount:number}
-export interface Details {kind:'movie'|'tv';id:string;genres:string[];runtime?:number;poster?:string;synopsis?:string;title?:string;year?:number;seasons:SeasonCandidate[]}
+export interface Details {kind:'movie'|'tv';id:string;genres:string[];runtime?:number;poster?:string;backdrop?:string;synopsis?:string;title?:string;year?:number;seasonCount?:number;episodeCount?:number;seasons:SeasonCandidate[]}
 export interface EpisodeCandidate {id:string;name:string;sequence:number;runtime?:number}
 export interface SeasonDetails {number:number;name:string;episodes:EpisodeCandidate[]}
 const validRuntime=(v:unknown):v is number=>typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=1000;
@@ -21,7 +21,7 @@ export function parseDetails(input:unknown):Details{
  if((v.kind!=='movie'&&v.kind!=='tv')||!validId(v.id)||!Array.isArray(v.seasons)||v.seasons.length>50||!Array.isArray(v.genres))throw new Error('Invalid metadata details');
  const seasons=v.seasons.map(s=>{const x=obj(s);if(!validNumber(x.number)||!validNumber(x.episodeCount)||x.episodeCount>300)throw new Error('Invalid season details');return {number:x.number,name:title(x.name,'Season '+x.number),episodeCount:x.episodeCount};});
  if(new Set(seasons.map(s=>s.number)).size!==seasons.length||(v.kind==='movie'&&seasons.length))throw new Error('Invalid season list');
- return {kind:v.kind,id:v.id,genres:genres(v.genres),...(validRuntime(v.runtime)?{runtime:v.runtime}:{}),...(validPoster(v.poster)?{poster:v.poster}:{}),...(typeof v.synopsis==='string'&&v.synopsis.trim()?{synopsis:v.synopsis.trim().slice(0,2000)}:{}),...(typeof v.title==='string'&&v.title.trim()?{title:v.title.trim().slice(0,200)}:{}),...(typeof v.year==='number'&&Number.isInteger(v.year)&&v.year>=1870&&v.year<=2200?{year:v.year}:{}),seasons};
+ return {kind:v.kind,id:v.id,genres:genres(v.genres),...(validRuntime(v.runtime)?{runtime:v.runtime}:{}),...(validPoster(v.poster)?{poster:v.poster}:{}),...(validPoster(v.backdrop)?{backdrop:v.backdrop}:{}),...(v.kind==='tv'&&validNumber(v.seasonCount)?{seasonCount:v.seasonCount}:{}),...(v.kind==='tv'&&validNumber(v.episodeCount)?{episodeCount:v.episodeCount}:{}),...(typeof v.synopsis==='string'&&v.synopsis.trim()?{synopsis:v.synopsis.trim().slice(0,2000)}:{}),...(typeof v.title==='string'&&v.title.trim()?{title:v.title.trim().slice(0,200)}:{}),...(typeof v.year==='number'&&Number.isInteger(v.year)&&v.year>=1870&&v.year<=2200?{year:v.year}:{}),seasons};
 }
 export function parseSeason(input:unknown):SeasonDetails{
  const v=obj(input);
@@ -40,7 +40,7 @@ export async function getDetails(kind:'movie'|'tv',id:string,token:string,reques
  const v=await requestJson(kind+'/'+id,token,request);
  if(String(v.id)!==id||v.adult===true)throw new Error('Unexpected provider record');
  const seasons=kind==='tv'&&Array.isArray(v.seasons)?v.seasons.map(s=>{const x=obj(s);return {number:x.season_number,name:x.name,episodeCount:x.episode_count};}):[];
- return parseDetails({kind,id,genres:Array.isArray(v.genres)?v.genres.map(g=>obj(g).name):[],runtime:v.runtime,poster:v.poster_path,synopsis:v.overview,title:kind==='movie'?v.title:v.name,year:Number(String(kind==='movie'?v.release_date:v.first_air_date).slice(0,4)),seasons});
+ return parseDetails({kind,id,genres:Array.isArray(v.genres)?v.genres.map(g=>obj(g).name):[],runtime:kind==='tv'&&Array.isArray(v.episode_run_time)?v.episode_run_time.find(validRuntime):v.runtime,poster:v.poster_path,backdrop:v.backdrop_path,seasonCount:v.number_of_seasons,episodeCount:v.number_of_episodes,synopsis:v.overview,title:kind==='movie'?v.title:v.name,year:Number(String(kind==='movie'?v.release_date:v.first_air_date).slice(0,4)),seasons});
 }
 export async function getSeason(id:string,number:number,token:string,request:typeof fetch=fetch):Promise<SeasonDetails>{
  if(!validId(id)||!validNumber(number))throw new Error('Invalid provider season');

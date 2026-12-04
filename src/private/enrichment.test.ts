@@ -28,3 +28,8 @@ describe('TMDB enrichment boundary',()=>{
    await expect(addSeasonDetails({...entry,seasons:[{id:'manual-season',title:'Specials',episodes:[]}]},'42',data)).rejects.toThrow();
  });
 });
+
+it('normalises transient TV counts, runtime and backdrop without persisting them',async()=>{
+ const fetcher=vi.fn<typeof fetch>().mockResolvedValue(Response.json({id:42,name:'Fictional series',episode_run_time:[22],number_of_seasons:12,number_of_episodes:279,backdrop_path:'/fiction.jpg',overview:'Story',seasons:[{season_number:1,name:'Season 1',episode_count:17}]}));
+ expect(await getDetails('tv','42','fake-token',fetcher)).toMatchObject({runtime:22,seasonCount:12,episodeCount:279,backdrop:'/fiction.jpg',synopsis:'Story'});
+});
