@@ -58,9 +58,9 @@ export async function metadata(kind:'movie'|'tv',query:string,signal?:AbortSigna
   return results;
 }
 
-export async function metadataDetails(kind:'movie'|'tv',id:string,signal?:AbortSignal){
+export async function metadataDetails(kind:'movie'|'tv',id:string,signal?:AbortSignal,withCast=false){
  const {parseDetails}=await import('./enrichment');
- return parseDetails(await (await call('metadata/details?'+new URLSearchParams({kind,id}),{signal})).json());
+ return parseDetails(await (await call('metadata/details?'+new URLSearchParams({kind,id,...(withCast?{include:'cast'}:{})}),{signal})).json());
 }
 export async function metadataSeason(id:string,season:number){
  const {parseSeason}=await import('./enrichment');

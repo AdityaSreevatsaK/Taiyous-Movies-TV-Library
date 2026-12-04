@@ -1,3 +1,4 @@
+import {openCloud,syncCloud,expectSyncEnabled} from './cloud-control';
 import {expect,test} from '@playwright/test';
 test('authenticated library opens without a passphrase and saves to cloud only',async({page,context})=>{
   const records=new Map<string,{key:string;revision:number;value:unknown}>();
@@ -33,7 +34,7 @@ test('authenticated library opens without a passphrase and saves to cloud only',
   await expect(page.getByRole('button',{name:'Rate 8 out of 10',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'My Library',exact:true}).click();
   await context.setOffline(false);
-  await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeEnabled();
+  await expectSyncEnabled(page);
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Synthetic cloud film'})).toHaveCount(0);

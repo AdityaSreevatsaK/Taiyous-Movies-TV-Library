@@ -26,3 +26,7 @@ The owner requested Novel Library-style detail presentation. The detail page use
 ## Story-first refinement
 
 The detail page now uses a transient TMDB backdrop and poster, explicit status and rating controls, automatic live synopsis/runtime/TV totals, and season tracking actions beside available provider seasons. Personal overrides win, provider totals are distinct from tracked counts, and no title is automatically linked. The top navigation replaces redundant breadcrumbs. Overview metrics navigate to matching filtered shelves. Discovery supports both media types, keyboard submission, poster cards, existing-link detection and explicit selected-title confirmation. The cloud pill integrates refresh without changing authentication or sync semantics.
+
+## Editorial cast and season summary
+
+The owner requested season names and episode counts only. Detail pages no longer expose season imports, episode checkboxes, per-episode logging or season editing. Previously saved season slots, ratings, watched IDs and viewing events remain intact in the cloud and exports; legacy aggregate statistics remain available. Linked titles show read-only cast (up to 24 credits, first eight shown by default), using bounded optional TMDB credits and authenticated lazy profile images. Personal notes have an independent save action. The shelf uses the Novel Library's responsive six/five/four/three/two-column rhythm and a 42px icon-only cloud disclosure with centred connection dot and refresh inside. No schema migration or deletion.

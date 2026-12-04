@@ -1,3 +1,4 @@
+import {openCloud,syncCloud,expectSyncEnabled} from './cloud-control';
 import {test,expect,type Page} from '@playwright/test';
 const now='2026-11-29T00:00:00.000Z';
 const movie={schemaVersion:2,entry:{id:'film-01',kind:'movie',title:'Fictional Lantern',aliases:['The Lantern'],genres:['Drama'],releaseYear:2024,runtimeMinutes:120},progress:{kind:'movie',mediaId:'film-01',status:'completed',watched:true,updatedAt:now},annotations:{rating:9,seasonRatings:[],notes:'',favourite:true,collections:['Weekend']},history:[{id:'event-01',date:'2026-11-28'}]};
@@ -18,7 +19,7 @@ async function openLibrary(page:Page){
   await page.goto('/private');
   await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeEnabled();
+  await expectSyncEnabled(page);
   return records;
 }
 for(const width of [320,375,390,768,1280]){
@@ -70,24 +71,16 @@ test('import confirmation refreshes cloud and skips newly added duplicate titles
  expect(records.size).toBe(3);
 });
 
-test('season shortcut marks remaining episodes without changing history or series completion',async({page})=>{
- const records=await openLibrary(page);
- const expanded={...tv,entry:{...tv.entry,seasons:[{...tv.entry.seasons[0],episodes:[...tv.entry.seasons[0].episodes,{id:'episode-02',title:'Second episode',sequence:2},{id:'episode-03',title:'Third episode',sequence:3}]}]}};
- records.set('tv:tv-01',{key:'tv:tv-01',revision:2,value:expanded});
- await page.getByRole('button',{name:'Synchronise',exact:true}).click();await expect(page.getByText(/0 pending/)).toBeVisible();
+test('season summary is read-only and preserves existing episode history',async({page})=>{
+ const records=await openLibrary(page);const original=JSON.stringify(records.get('tv:tv-01'));
  await page.getByRole('button',{name:'Open Fictional Voyage'}).click();
- await page.getByRole('button',{name:'Mark next episode watched: Second episode'}).click();
- await expect.poll(()=>(records.get('tv:tv-01')!.value as typeof tv).progress.watchedEpisodeIds).toEqual(['episode-01','episode-02']);
- await page.getByRole('button',{name:'Mark remaining episodes watched'}).click();
- await expect.poll(()=>(records.get('tv:tv-01')!.value as typeof tv).progress.watchedEpisodeIds).toEqual(['episode-01','episode-02','episode-03']);
- expect((records.get('tv:tv-01')!.value as typeof tv).history).toEqual(tv.history);expect((records.get('tv:tv-01')!.value as typeof tv).progress.status).toBe('watching');
- await expect(page.getByLabel('Listed episode progress')).toHaveAttribute('value','3');
+ const seasons=page.getByRole('region',{name:'Seasons and episodes'});await expect(seasons.getByText('Season 1',{exact:true})).toBeVisible();await expect(seasons.getByText('1 episode',{exact:true})).toBeVisible();await expect(seasons.getByRole('button')).toHaveCount(0);await expect(seasons.getByRole('checkbox')).toHaveCount(0);expect(JSON.stringify(records.get('tv:tv-01'))).toBe(original);
 });
 
 for(const width of [320,390,768,1280]){
  test('refined title details layout and quiet sync at '+width+'px',async({page})=>{
   await page.setViewportSize({width,height:900});await openLibrary(page);
-  await page.getByRole('button',{name:'Synchronise',exact:true}).click();
+  await syncCloud(page);
   await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
   await expect(page.getByText('Saved to cloud. Synchronisation complete.',{exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Open Fictional Voyage'}).click();

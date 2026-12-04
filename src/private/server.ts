@@ -173,7 +173,8 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
       if(!/^[1-9]\d{0,14}$/.test(id))return respond({error:'Invalid provider ID'},400);
       if(path.endsWith('/details')){
         if(kind!=='movie'&&kind!=='tv')return respond({error:'Invalid media kind'},400);
-        return respond(await getDetails(kind,id,env.TMDB_READ_TOKEN,request));
+        const include=url.searchParams.get('include');if(include!==null&&include!=='cast')return respond({error:'Invalid metadata include'},400);
+        return respond(await getDetails(kind,id,env.TMDB_READ_TOKEN,request,include==='cast'));
       }
       const season=url.searchParams.get('season')??'';
       if(!/^\d{1,6}$/.test(season)||Number(season)>100000)return respond({error:'Invalid season number'},400);
