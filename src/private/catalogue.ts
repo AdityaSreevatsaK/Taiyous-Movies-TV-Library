@@ -1,6 +1,6 @@
 import type {PersonalRecord} from './records';
 export type SortOrder='title'|'rating'|'year'|'recent';
-type Filters={query:string;kind:string;status:string;collection:string;genre:string;rating:string;favourites:boolean;sort:SortOrder};
+type Filters={query:string;kind:string;status:string;collection:string;genre:string;rating:string;favourites:boolean;watchedEpisodes?:boolean;sort:SortOrder};
 const normal=(s:string)=>s.normalize('NFKC').toLowerCase().trim();
 const names=(values:string[])=>Array.from(new Map(values.map(v=>[normal(v),v])).values()).sort((a,b)=>a.localeCompare(b));
 export const collectionNames=(records:PersonalRecord[])=>names(records.flatMap(r=>r.annotations.collections??[]));
@@ -12,7 +12,8 @@ export function selectRecords(records:PersonalRecord[],f:Filters){
     &&(f.collection==='all'||(r.annotations.collections??[]).some(v=>normal(v)===normal(f.collection.slice(5))))
     &&(f.genre==='all'||r.entry.genres.some(v=>normal(v)===normal(f.genre.slice(5))))
     &&(!f.favourites||r.annotations.favourite)
-    &&(f.rating==='all'||(f.rating==='unrated'?r.annotations.rating===null:r.annotations.rating!==null&&r.annotations.rating>=Number(f.rating)))
+    &&(!f.watchedEpisodes||(r.entry.kind==='tv'&&r.progress.kind==='tv'&&r.entry.seasons.some(s=>s.episodes.some(e=>r.progress.kind==='tv'&&r.progress.watchedEpisodeIds.includes(e.id)))))
+    &&(f.rating==='all'||(f.rating==='unrated'?r.annotations.rating===null:f.rating==='rated'?r.annotations.rating!==null:r.annotations.rating!==null&&r.annotations.rating>=Number(f.rating)))
     &&[r.entry.title,...r.entry.aliases,...r.entry.genres,...(r.annotations.collections??[])].some(v=>normal(v).includes(q)));
   const recentDates=f.sort==='recent'?new Map(result.map(r=>[r,latest(r)])):null;
   return result.sort((a,b)=>{

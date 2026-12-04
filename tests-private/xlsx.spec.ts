@@ -39,7 +39,7 @@ test('Excel preview validates and imports rows, rejects formula cells',async({pa
   await page.getByRole('button',{name:'Confirm import'}).click();
   await expect(page.getByRole('heading',{name:'Imported fictional film'})).toBeVisible();
   await page.getByRole('button',{name:'Open Imported fictional film'}).click();
-  await expect(page.getByLabel('Your rating')).toHaveValue('8');
+  await expect(page.getByRole('button',{name:'Rate 8 out of 10',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(page.getByText(/0 pending/)).toBeVisible();
   expect(records).toHaveLength(1);
 });

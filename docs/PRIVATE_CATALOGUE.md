@@ -22,3 +22,7 @@ Settings includes a sequential owner-reviewed queue for unlinked titles, with se
 ## Refined title detail page
 
 The owner requested Novel Library-style detail presentation. The detail page uses a dedicated breadcrumb/back control, larger theme-aware cover hero, status and rating facts, and responsive information/management cards. Manual season editors are collapsed until requested. Unlinked titles show a direct Match on TMDB action; no automatic links or personal record changes. Routine successful synchronisation is represented by the existing cloud pill rather than a full-width banner. Required TMDB logo and notice are retained in the explicitly labelled Settings About & credits section, accessible from the compact footer link, rather than repeated on every page. No schema change.
+
+## Story-first refinement
+
+The detail page now uses a transient TMDB backdrop and poster, explicit status and rating controls, automatic live synopsis/runtime/TV totals, and season tracking actions beside available provider seasons. Personal overrides win, provider totals are distinct from tracked counts, and no title is automatically linked. The top navigation replaces redundant breadcrumbs. Overview metrics navigate to matching filtered shelves. Discovery supports both media types, keyboard submission, poster cards, existing-link detection and explicit selected-title confirmation. The cloud pill integrates refresh without changing authentication or sync semantics.

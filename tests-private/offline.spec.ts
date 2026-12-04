@@ -30,8 +30,8 @@ test('authenticated library opens without a passphrase and saves to cloud only',
   await expect(page.getByText('Offline. Reconnect',{exact:false})).toBeVisible();
   await expect(page.getByRole('button',{name:'Open Synthetic cloud film'})).toBeEnabled();
   await page.getByRole('button',{name:'Open Synthetic cloud film'}).click();
-  await expect(page.getByLabel('Your rating')).toBeDisabled();
-  await page.getByRole('button',{name:'Back to library'}).click();
+  await expect(page.getByRole('button',{name:'Rate 8 out of 10',exact:true})).toBeDisabled();
+  await page.getByRole('button',{name:'My Library',exact:true}).click();
   await context.setOffline(false);
   await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeEnabled();
   await page.getByRole('button',{name:'Settings',exact:true}).click();

@@ -36,11 +36,11 @@ test('two online devices preserve conflicting edits and explicitly resolve them'
   try{
     const pa=await a.newPage(),pb=await b.newPage();
     await open(pa,server.handler);await open(pb,server.handler);
-    await pa.getByLabel('Your rating').selectOption('9');await expect.poll(()=>server.remote.value?.annotations.rating).toBe(9);
+    await pa.getByRole('button',{name:'Rate 9 out of 10',exact:true}).click();await expect.poll(()=>server.remote.value?.annotations.rating).toBe(9);
     await expect(pa.getByText(/0 pending/)).toBeVisible();
-    await pb.getByLabel('Your rating').selectOption('7');
+    await pb.getByRole('button',{name:'Rate 7 out of 10',exact:true}).click();
     await expect(pb.getByRole('heading',{name:'Sync conflict: '+title})).toBeVisible();
-    await expect(pb.getByLabel('Your rating')).toHaveValue('7');
+    await expect(pb.getByRole('button',{name:'Rate 7 out of 10',exact:true})).toHaveAttribute('aria-pressed','true');
     expect(server.remote.value?.annotations.rating).toBe(9);
     pb.once('dialog',d=>d.accept());
     await pb.getByRole('button',{name:'Keep local',exact:true}).click();
@@ -49,13 +49,13 @@ test('two online devices preserve conflicting edits and explicitly resolve them'
     await expect.poll(()=>server.remote.value?.annotations.rating).toBe(7);
     await expect(pb.getByText(/0 pending/)).toBeVisible();
     await pa.getByRole('button',{name:'Synchronise',exact:true}).click();
-    await expect(pa.getByLabel('Your rating')).toHaveValue('7');
+    await expect(pa.getByRole('button',{name:'Rate 7 out of 10',exact:true})).toHaveAttribute('aria-pressed','true');
     expect(server.remote.revision).toBe(3);expect(server.writes).toBe(2);
   }finally{await a.close();await b.close();}
 });
 test('lost write acknowledgement is retried with no duplicate server revision',async({page})=>{
   const server=backend();await open(page,server.handler);server.loseNext();
-  await page.getByLabel('Your rating').selectOption('8');
+  await page.getByRole('button',{name:'Rate 8 out of 10',exact:true}).click();
   await expect.poll(()=>server.remote.value?.annotations.rating).toBe(8);
   await expect(page.getByRole('status')).toContainText('Unsaved edits retained in this tab only');
   await expect(page.getByText(/1 pending/)).toBeVisible();

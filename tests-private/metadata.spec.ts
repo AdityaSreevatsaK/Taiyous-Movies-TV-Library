@@ -37,19 +37,17 @@ test('TMDB search shows activation errors, empty results and selectable matches 
   await page.getByRole('button',{name:'Add selected title'}).click();
   await expect(page.getByText(/0 pending/)).toBeVisible();
   await expect.poll(()=>records.length).toBe(1);
-  expect(records[0].value.entry).toMatchObject({title:'Synthetic',genres:[],sourceIds:[{provider:'tmdb',id:'42'}]});
+  expect(records[0].value.entry).toMatchObject({title:'Synthetic match',genres:[],sourceIds:[{provider:'tmdb',id:'42'}]});
   expect(records[0].value.entry).not.toHaveProperty('synopsis');
   expect(records[0].value.entry).not.toHaveProperty('releaseYear');
   expect(records[0].value.entry).not.toHaveProperty('artwork');
   expect(records[0].value.entry).not.toHaveProperty('poster');
   await expect(page.locator('.poster-tile img')).toHaveAttribute('src',/metadata\/poster/);
-  await page.getByRole('button',{name:'Open Synthetic',exact:true}).click();
-  await page.getByText('Metadata and notes',{exact:true}).click();
-  await page.getByRole('button',{name:'Load live TMDB details'}).click();
+  await page.getByRole('button',{name:'Open Synthetic match',exact:true}).click();
   await expect(page.getByText('Provider description',{exact:true})).toBeVisible();
   expect(records.length).toBe(1);
   await page.reload();
-  await expect(page.getByRole('heading',{name:'Synthetic',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Synthetic match',exact:true})).toBeVisible();
   await expect(page.getByText('Provider description',{exact:true})).toHaveCount(0);
 });
 
@@ -65,7 +63,7 @@ test('link an existing title without replacing any personal fields',async({page}
     if(url.pathname.endsWith('/metadata'))return route.fulfill({json:{results:[{kind:'movie',id:'42',title:'Fictional provider match',year:2025,poster:'/synthetic.png',synopsis:'Transient description'}]}});
     return route.fulfill({status:404});
   });
-  await page.goto('/private');await page.getByRole('button',{name:'Open Fictional existing film'}).click();await page.getByText('Metadata and notes',{exact:true}).click();await page.getByRole('button',{name:'Find matching title'}).click();await page.getByRole('button',{name:'Link Fictional provider match'}).click();await expect.poll(()=>writes).toBe(1);await expect(page.getByText(/0 pending/)).toBeVisible();expect(record.value).toEqual({...initial,entry:{...initial.entry,sourceIds:[{provider:'tmdb',id:'42'}]}});await page.getByRole('button',{name:'Back to library'}).click();await expect(page.locator('.poster-tile img')).toHaveAttribute('src',/metadata\/poster/);await page.reload();await expect(page.getByRole('heading',{name:'Fictional existing film'})).toBeVisible();await expect(page.locator('.poster-tile img')).toHaveAttribute('src',/metadata\/poster/);expect(writes).toBe(1);
+  await page.goto('/private');await page.getByRole('button',{name:'Open Fictional existing film'}).click();await page.getByText('Metadata and notes',{exact:true}).click();await page.getByRole('button',{name:'Find matching title'}).click();await page.getByRole('button',{name:'Link Fictional provider match'}).click();await expect.poll(()=>writes).toBe(1);await expect(page.getByText(/0 pending/)).toBeVisible();expect(record.value).toEqual({...initial,entry:{...initial.entry,sourceIds:[{provider:'tmdb',id:'42'}]}});await page.getByRole('button',{name:'My Library',exact:true}).click();await expect(page.locator('.poster-tile img')).toHaveAttribute('src',/metadata\/poster/);await page.reload();await expect(page.getByRole('heading',{name:'Fictional existing film'})).toBeVisible();await expect(page.locator('.poster-tile img')).toHaveAttribute('src',/metadata\/poster/);expect(writes).toBe(1);
 });
 
 test('guided matching explicitly links a title and advances without changing annotations',async({page})=>{
@@ -91,4 +89,11 @@ test('guided matching explicitly links a title and advances without changing ann
  expect(records[0].value).toEqual({...first,entry:{...first.entry,sourceIds:[{provider:'tmdb',id:'42'}]}});
  await page.getByRole('button',{name:'Skip title'}).click();await expect(page.getByText('All remaining titles skipped for this session.')).toBeVisible();
  await page.getByRole('button',{name:'Revisit skipped titles'}).click();await expect(page.getByRole('heading',{name:'Fictional Beta'})).toBeVisible();expect(writes).toBe(1);
+});
+
+test('linked series automatically displays transient story and TV totals; discovery searches both kinds',async({page})=>{
+ const record={schemaVersion:2,entry:{id:'linked-tv',kind:'tv',title:'Fictional series',aliases:[],genres:[],seasons:[],sourceIds:[{provider:'tmdb',id:'42'}]},progress:{kind:'tv',mediaId:'linked-tv',status:'completed',watchedEpisodeIds:[],updatedAt:'2026-11-29T00:00:00.000Z'},annotations:{rating:10,notes:'Personal',seasonRatings:[],favourite:true},history:[]};let writes=0;const kinds:string[]=[];
+ await page.route('**/api/private/**',route=>{const req=route.request(),url=new URL(req.url());if(req.method()==='POST')writes++;if(url.pathname.endsWith('/session'))return route.fulfill({json:{owner:'synthetic-owner'}});if(url.pathname.endsWith('/records'))return route.fulfill({json:{records:[{key:'tv:linked-tv',revision:1,value:record}],next:null}});if(url.pathname.endsWith('/metadata/details'))return route.fulfill({json:{kind:'tv',id:'42',genres:['Comedy'],runtime:22,seasonCount:12,episodeCount:279,synopsis:'Fictional story overview.',poster:'/fiction.png',backdrop:'/fiction.png',seasons:[{number:1,name:'Season 1',episodeCount:17}]}});if(url.pathname.endsWith('/metadata/poster'))return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAO+jPfoAAAAASUVORK5CYII=','base64')});if(url.pathname.endsWith('/metadata')){const kind=url.searchParams.get('kind')!;kinds.push(kind);return route.fulfill({json:{results:[{kind,id:kind==='tv'?'42':'43',title:kind==='tv'?'Fictional series':'Fictional film'}]}});}return route.fulfill({status:404});});
+ await page.goto('/');await page.getByRole('button',{name:'Open Fictional series'}).click();await expect(page.getByText('Fictional story overview.',{exact:true})).toBeVisible();await expect(page.getByText('12 seasons',{exact:true})).toBeVisible();await expect(page.getByText('279 episodes',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Track Season 1'})).toBeVisible();await expect(page.locator('.cinema-backdrop')).toHaveAttribute('src',/size=backdrop/);expect(writes).toBe(0);
+ await page.getByRole('button',{name:'My Library',exact:true}).click();await page.getByRole('button',{name:'Add titles'}).click();await page.getByLabel('Kind',{exact:true}).selectOption('all');await page.getByLabel('Title',{exact:true}).fill('Fictional');await page.getByLabel('Title',{exact:true}).press('Enter');await expect(page.getByRole('heading',{name:'Fictional film'})).toBeVisible();await expect(page.getByRole('button',{name:'In your library · Open'})).toBeVisible();expect(kinds.sort()).toEqual(['movie','tv']);expect(writes).toBe(0);
 });
