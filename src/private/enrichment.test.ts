@@ -40,3 +40,7 @@ it('requests bounded cast credits only for a detail page and sanitises profiles'
  const basic=await getDetails('movie','42','fake-token',fetcher);expect(basic.cast).toBeUndefined();expect(String(fetcher.mock.calls[0]![0])).not.toContain('append_to_response');
  const full=await getDetails('movie','42','fake-token',fetcher,true);expect(String(fetcher.mock.calls[1]![0])).toContain('append_to_response=credits');expect(full.cast).toEqual([{id:'1',name:'Fictional actor',character:'A role',profile:'/actor.jpg'},{id:'2',name:'Another actor'}]);
 });
+
+it('preserves multiple distinct provider genres for film and TV',async()=>{
+ for(const kind of ['movie','tv'] as const){const fetcher=vi.fn<typeof fetch>().mockImplementation(async()=>Response.json({id:42,genres:[{name:'Comedy'},{name:'Drama'},{name:'Family'},{name:'Comedy'}]}));expect((await getDetails(kind,'42','fake-token',fetcher)).genres).toEqual(['Comedy','Drama','Family']);}
+});
