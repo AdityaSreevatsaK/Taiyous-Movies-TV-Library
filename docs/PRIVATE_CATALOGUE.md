@@ -30,3 +30,7 @@ The detail page now uses a transient TMDB backdrop and poster, explicit status a
 ## Editorial cast and season summary
 
 The owner requested season names and episode counts only. Detail pages no longer expose season imports, episode checkboxes, per-episode logging or season editing. Previously saved season slots, ratings, watched IDs and viewing events remain intact in the cloud and exports; legacy aggregate statistics remain available. Linked titles show read-only cast (up to 24 credits, first eight shown by default), using bounded optional TMDB credits and authenticated lazy profile images. Personal notes have an independent save action. The shelf uses the Novel Library's responsive six/five/four/three/two-column rhythm and a 42px icon-only cloud disclosure with centred connection dot and refresh inside. No schema migration or deletion.
+
+### Hero polish
+
+The title-level favourite toggle is a single heart with a pressed state. Linked titles have no metadata shortcut in the hero; the existing metadata editor and unlinked matching flow remain. Genres are noninteractive labels: all transient provider genres plus distinct personal genres, deduplicated case-insensitively. This changes display precedence only; it does not persist provider genres or alter saved records or catalogue filter semantics. Provider classifications may legitimately contain one genre.

@@ -54,3 +54,14 @@
 @media(max-width:700px){.private-site .private-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:23px 14px}.private-site .unified-header .header-identity{gap:10px}.private-site .screen-brand img{width:29px;height:29px}.private-site .tile-caption h2{font-size:15px}}
 @media(max-width:440px){.private-site .unified-header{grid-template-columns:minmax(0,1fr) auto auto}.private-site .screen-brand{grid-column:1;grid-row:1}.private-site .novel-cloud{grid-column:2;grid-row:1}.private-site .header-theme{grid-column:3;grid-row:1}.private-site .novel-cloud .cloud-popover{top:68px}.private-site .screen-brand small{font-size:7px;letter-spacing:.07em}.private-site .screen-brand strong{font-size:12px}.private-site .header-theme .theme-dot{display:none}.private-site .header-theme{padding:2px 5px}.cast-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.private-site .cloud-status-toggle,.private-site .poster-button{transition:none}.private-site .poster-button:hover,.private-site .poster-button:focus-visible{transform:none}}
+
+/* Compact title-level favourite toggle, noninteractive genre labels. */
+.hero-title-row{display:flex;align-items:flex-start;gap:14px;min-width:0}
+.hero-title-row h2{min-width:0;overflow-wrap:anywhere}
+.private-site .cinema-hero .hero-favourite{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;min-height:42px;margin-top:3px;padding:0;border:1px solid #ffffff66;border-radius:50%;background:#101928b8;color:#fff}
+.private-site .cinema-hero .hero-favourite[aria-pressed=true]{color:#f4c777;background:#101928db;border-color:#f4c777}
+.private-site .cinema-hero .hero-favourite:hover:not(:disabled){background:#243148;border-color:#fff}
+.private-site .cinema-hero .cinema-genres{list-style:none;display:flex;flex-wrap:wrap;gap:6px 0;margin:0;padding:0;color:#f4eee7;font-size:13px;line-height:1.5}
+.cinema-genres li{display:inline-flex;align-items:center;font-weight:500}
+.cinema-genres li+li::before{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:#f4eee7;margin-inline:10px}
+@media(max-width:540px){.hero-title-row{gap:10px}.private-site .cinema-hero .hero-favourite{width:40px;height:40px;min-height:40px;flex-basis:40px}}

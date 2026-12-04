@@ -19,3 +19,5 @@ Detail redesign regressions cover 320/390/768/1280px, back navigation and focus,
 Story-first gates cover top navigation, explicit rating controls, actionable metrics, mixed-media search, auto-loaded transient TV totals and story, existing-title detection, and no implicit writes from browsing metadata. Synthetic preview review remains required before merge.
 
 Editorial parity tests assert a read-only season summary without track buttons or implicit writes, preserved existing progress, cast sanitisation and optional credits query, visible names/roles/profile proxy and the Novel-style icon-only cloud disclosure. Cloud sync assertions use the refresh action inside that disclosure. Existing revision, privacy and recovery gates remain.
+
+Hero regressions verify multiple provider genres plus owner genres, single-genre results without fabricated tags, no writes during metadata browsing, one accessible favourite toggle, preserved personal fields, removed linked-title metadata shortcut, and responsive widths 320/390/768/1280px.
