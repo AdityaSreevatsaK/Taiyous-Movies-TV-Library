@@ -10,7 +10,7 @@ const latest=(r:PersonalRecord)=>r.history.reduce((max,h)=>h.date&&h.date>max?h.
 export function selectRecords(records:PersonalRecord[],f:Filters){
   const q=normal(f.query);
   const result=records.filter(r=>(f.kind==='all'||r.entry.kind===f.kind)&&(f.status==='all'||r.progress.status===f.status)
-    &&(f.collection==='all'||(r.annotations.collections??[]).some(v=>normal(v)===normal(f.collection.slice(5))))
+    &&(f.collection==='all'||(r.annotations.collections??[]).some(v=>tagKey(v)===tagKey(f.collection.slice(5))))
     &&(f.genre==='all'||r.entry.genres.some(v=>normal(v)===normal(f.genre.slice(5))))
     &&(!f.tag||recordTags(r).some(t=>tagKey(t)===tagKey(f.tag!)))
     &&(!f.favourites||r.annotations.favourite)
