@@ -6,7 +6,7 @@ const expected=await readFile('dist/index.html','utf8');
 const entry=expected.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
 assert(entry,'Missing local release entry');
 async function check(){
- for(const path of ['/','/private']){
+ for(const path of ['/','/private','/library','/overview','/movies','/tv-series','/movies/synthetic-route','/tv-series/synthetic-route']){
   const response=await fetch(origin+path,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
   assert.equal(response.status,200);
   assert.match(response.headers.get('content-type')??'',/text\/html/);
@@ -22,6 +22,6 @@ async function check(){
   assert.match(response.headers.get('cache-control')??'',/no-store/);
   assert.equal((await response.json()).error,'Sign-in required');
  }
- console.log('Live release entry, root/legacy shell, headers and seven anonymous API denials verified. No owner data accessed.');
+ console.log('Live release entry, root/legacy and deep-link shells, headers and seven anonymous API denials verified. No owner data accessed.');
 }
 for(let attempt=1;attempt<=10;attempt++){try{await check();break;}catch(error){if(attempt===10)throw error;console.log('Release check '+attempt+': '+error.message);await new Promise(resolve=>setTimeout(resolve,15000));}}

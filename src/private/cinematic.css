@@ -32,7 +32,7 @@
 .private-site .provider-season-row button{font-size:12px;flex:none}
 .private-site .private-stats{gap:12px;border:0;background:transparent;overflow:visible}
 .private-site .stat-link{position:relative;text-align:left;display:grid;gap:9px;padding:clamp(16px,2.5vw,28px);background:var(--screen-surface);border:1px solid var(--screen-border);border-radius:12px;min-width:0;color:var(--screen-text)}
-.private-site .stat-link:hover,.private-site .overview-actions button:hover{border-color:var(--screen-accent);background:var(--screen-pale)}
+.private-site .stat-link:hover,.private-site .overview-actions a:hover{border-color:var(--screen-accent);background:var(--screen-pale)}
 .private-site .stat-link strong{padding-right:18px}.private-site .stat-arrow{position:absolute;top:14px;right:16px;color:var(--screen-accent);font-size:17px}
 .private-site .compact-cloud{gap:0;border:1px solid var(--screen-control);border-radius:999px;background:var(--screen-surface)}
 .private-site .compact-cloud .connection-badge{border:0;border-radius:999px 0 0 999px;background:transparent;padding:7px 10px;gap:6px}

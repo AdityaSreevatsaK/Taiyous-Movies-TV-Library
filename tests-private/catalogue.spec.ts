@@ -32,35 +32,35 @@ for(const width of [320,375,390,768,1280]){
 }
 test('combined filters, statistics and collection editing survive synchronisation',async({page})=>{
   const records=await openLibrary(page);
-  await page.getByRole('button',{name:'Statistics',exact:true}).click();
+  await page.getByRole('link',{name:'Statistics',exact:true}).click();
   await expect(page.getByLabel('Viewing statistics')).toContainText('9.0 / 10');
   await expect(page.getByText('2026-11-29 · Fictional Voyage · Pilot')).toBeVisible();
-  await page.getByRole('button',{name:'My Library',exact:true}).click();
+  await page.getByRole('link',{name:'My Library',exact:true}).click();
   await page.getByRole('button',{name:'More filters'}).click();
   await page.getByLabel('Collection',{exact:true}).selectOption('name:Weekend');
   await page.getByLabel('Rating filter').selectOption('8');
   await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toHaveCount(0);
   await page.getByRole('button',{name:'Clear filters'}).click();
-  await page.getByRole('button',{name:'Open Fictional Voyage'}).click();
+  await page.getByRole('link',{name:'Open Fictional Voyage'}).click();
   const article=page.getByRole('article').filter({has:page.getByRole('heading',{name:'Fictional Voyage'})});
   await article.getByText('Collections',{exact:true}).click();
   await article.getByLabel('Collection name').fill('Weekend');
   await article.getByRole('button',{name:'Add to collection'}).click();
   await expect(article.getByRole('button',{name:'Remove from Weekend'})).toBeVisible();
   await expect.poll(()=> (records.get('tv:tv-01')?.value as typeof tv & {annotations:{collections?:string[]}}).annotations.collections).toEqual(['Weekend']);
-  await page.getByRole('button',{name:'My Library',exact:true}).click();
+  await page.getByRole('link',{name:'My Library',exact:true}).click();
   await page.getByLabel('Collection',{exact:true}).selectOption('name:Weekend');
   await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toBeVisible();
 });
 
-test('catalogue navigation separates editing and administration',async({page})=>{await page.setViewportSize({width:1280,height:900});await openLibrary(page);const cards=page.locator('.poster-tile');expect(await cards.count()).toBe(2);expect((await cards.first().boundingBox())!.width).toBeLessThan(230);await expect(page.getByLabel('Choose Excel, CSV or JSON')).toHaveCount(0);await page.getByRole('button',{name:'Movies',exact:true}).click();await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toHaveCount(0);await page.getByRole('button',{name:'TV Series',exact:true}).click();await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toHaveCount(0);await page.getByRole('button',{name:'Open Fictional Voyage'}).click();await expect(page.getByRole('group',{name:'Your rating'})).toBeVisible();await page.getByRole('button',{name:'TV Series',exact:true}).click();await expect(page.getByRole('button',{name:'Open Fictional Voyage'})).toBeFocused();await page.getByRole('button',{name:'Settings',exact:true}).click();await expect(page.getByLabel('Choose Excel, CSV or JSON')).toBeVisible();});
+test('catalogue navigation separates editing and administration',async({page})=>{await page.setViewportSize({width:1280,height:900});await openLibrary(page);const cards=page.locator('.poster-tile');expect(await cards.count()).toBe(2);expect((await cards.first().boundingBox())!.width).toBeLessThan(230);await expect(page.getByLabel('Choose Excel, CSV or JSON')).toHaveCount(0);await page.getByRole('link',{name:'Movies',exact:true}).click();await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toHaveCount(0);await page.getByRole('link',{name:'TV Series',exact:true}).click();await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toHaveCount(0);await page.getByRole('link',{name:'Open Fictional Voyage'}).click();await expect(page.getByRole('group',{name:'Your rating'})).toBeVisible();await page.getByRole('link',{name:'TV Series',exact:true}).click();await expect(page.getByRole('link',{name:'Open Fictional Voyage'})).toBeFocused();await page.getByRole('link',{name:'Settings',exact:true}).click();await expect(page.getByLabel('Choose Excel, CSV or JSON')).toBeVisible();});
 
 test('approved brand and two-column mobile layout are visible',async({page})=>{await page.setViewportSize({width:390,height:900});await openLibrary(page);const mark=page.locator('.screen-brand img');await expect(mark).toBeVisible();await expect.poll(()=>mark.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);const cards=page.locator('.poster-tile');const first=await cards.nth(0).boundingBox(),second=await cards.nth(1).boundingBox();expect(first?.y).toBe(second?.y);expect(second?.x).toBeGreaterThan(first!.x);await expect(page.locator('link[rel=icon]')).toHaveAttribute('href','/branding/favicon-dark.png');});
 
 test('import confirmation refreshes cloud and skips newly added duplicate titles',async({page})=>{
  const records=await openLibrary(page);
- await page.getByRole('button',{name:'Settings',exact:true}).click();
+ await page.getByRole('link',{name:'Settings',exact:true}).click();
  await page.getByLabel('Choose Excel, CSV or JSON').setInputFiles({name:'titles.csv',mimeType:'text/csv',buffer:Buffer.from('title,kind,year\nNew film,movie,2025')});
  await expect(page.getByText('1 new titles; 0 duplicate candidates skipped.')).toBeVisible();
  const added={...movie,entry:{...movie.entry,id:'new-from-other-device',title:'New film',releaseYear:2025},progress:{...movie.progress,mediaId:'new-from-other-device'}};
@@ -73,7 +73,7 @@ test('import confirmation refreshes cloud and skips newly added duplicate titles
 
 test('season summary is read-only and preserves existing episode history',async({page})=>{
  const records=await openLibrary(page);const original=JSON.stringify(records.get('tv:tv-01'));
- await page.getByRole('button',{name:'Open Fictional Voyage'}).click();
+ await page.getByRole('link',{name:'Open Fictional Voyage'}).click();
  const seasons=page.getByRole('region',{name:'Seasons and episodes'});await expect(seasons.getByText('Season 1',{exact:true})).toBeVisible();await expect(seasons.getByText('1 episode',{exact:true})).toBeVisible();await expect(seasons.getByRole('button')).toHaveCount(0);await expect(seasons.getByRole('checkbox')).toHaveCount(0);expect(JSON.stringify(records.get('tv:tv-01'))).toBe(original);
 });
 
@@ -83,7 +83,7 @@ for(const width of [320,390,768,1280]){
   await syncCloud(page);
   await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
   await expect(page.getByText('Saved to cloud. Synchronisation complete.',{exact:true})).toHaveCount(0);
-  await page.getByRole('button',{name:'Open Fictional Voyage'}).click();
+  await page.getByRole('link',{name:'Open Fictional Voyage'}).click();
   await expect(page.getByRole('button',{name:'Back to library'})).toHaveCount(0);
   await expect(page.getByLabel('Synchronisation counts')).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'My library.'})).toHaveCount(0);
@@ -95,15 +95,15 @@ for(const width of [320,390,768,1280]){
   expect(field&&button).toBeTruthy();expect(Math.max(button!.x-(field!.x+field!.width),button!.y-(field!.y+field!.height))).toBeGreaterThanOrEqual(8);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   if(width===390||width===1280){await page.getByLabel('Colour theme').selectOption('sage');await page.screenshot({path:'test-results-private/screenshots/refined-details-'+width+'.png',fullPage:true,animations:'disabled'});}
-  await page.getByRole('button',{name:'My Library',exact:true}).click();await expect(page.getByRole('button',{name:'Open Fictional Voyage'})).toBeFocused();
+  await page.getByRole('link',{name:'My Library',exact:true}).click();await expect(page.getByRole('link',{name:'Open Fictional Voyage'})).toBeFocused();
   await page.getByRole('button',{name:'About & credits'}).click();await expect(page.getByRole('heading',{name:'About & credits'})).toBeVisible();
   await expect(page.getByText('This product uses the TMDB API but is not endorsed or certified by TMDB.',{exact:true})).toBeVisible();
  });
 }
 
 test('overview numeric tiles lead to their corresponding filtered shelves',async({page})=>{
- await openLibrary(page);await page.getByRole('button',{name:'Overview',exact:true}).click();
- await page.getByRole('button',{name:/Films completed/}).click();await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toBeVisible();await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toHaveCount(0);
- await page.getByRole('button',{name:'Overview',exact:true}).click();await page.getByRole('button',{name:/Episodes watched/}).click();await expect(page.getByLabel('Has watched episodes')).toBeChecked();await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toBeVisible();
- await page.getByRole('button',{name:'Overview',exact:true}).click();await page.getByRole('button',{name:/Average rating/}).click();await expect(page.getByLabel('Rating filter')).toHaveValue('rated');await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toBeVisible();await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toHaveCount(0);
+ await openLibrary(page);await page.getByRole('link',{name:'Overview',exact:true}).click();
+ await page.getByRole('link',{name:/Films completed/}).click();await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toBeVisible();await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toHaveCount(0);
+ await page.getByRole('link',{name:'Overview',exact:true}).click();await page.getByRole('link',{name:/Episodes watched/}).click();await expect(page.getByLabel('Has watched episodes')).toBeChecked();await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toBeVisible();
+ await page.getByRole('link',{name:'Overview',exact:true}).click();await page.getByRole('link',{name:/Average rating/}).click();await expect(page.getByLabel('Rating filter')).toHaveValue('rated');await expect(page.getByRole('heading',{name:'Fictional Lantern'})).toBeVisible();await expect(page.getByRole('heading',{name:'Fictional Voyage'})).toHaveCount(0);
 });

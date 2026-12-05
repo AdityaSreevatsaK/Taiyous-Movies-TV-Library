@@ -6,8 +6,8 @@ html[data-screen-theme="sage"]{--screen-control:#6d826c;--screen-bg:#dce7d7;--sc
 .private-site .private-header,.private-site .private-navigation{background:var(--screen-surface);border-color:var(--screen-border)}
 .private-site .private-main{max-width:none;padding-inline:clamp(14px,3vw,54px)}
 .private-site .private-navigation{width:100%;padding:0 clamp(14px,3vw,54px);min-height:49px;gap:clamp(3px,.7vw,12px);border-bottom:1px solid var(--screen-border);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--screen-border) transparent}
-.private-site .private-navigation button{flex:none;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--screen-muted);min-height:48px;padding:10px 12px;white-space:nowrap;background:none}
-.private-site .private-navigation button:hover,.private-site .private-navigation button[aria-current=page]{color:var(--screen-text);background:transparent;border-color:var(--screen-accent)}
+.private-site .private-navigation a{flex:none;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--screen-muted);min-height:48px;padding:10px 12px;white-space:nowrap;background:none}
+.private-site .private-navigation a:hover,.private-site .private-navigation a[aria-current=page]{color:var(--screen-text);background:transparent;border-color:var(--screen-accent)}
 .private-site :is(h1,h2,h3,h4,.tile-caption h2,.metadata-match h4){color:var(--screen-text)}
 .private-site :is(.eyebrow,.private-header small,.private-record summary,.tile-meta strong,.overview-actions strong,.private-stats strong){color:var(--screen-accent)}
 .private-site :is(.private-muted,.tile-caption p,.tile-caption small,.tile-meta,.private-shelf-heading>span,.cloud-toolbar span,.library-empty p,.private-credits,.viewing-journal li span:last-child,.private-stats span){color:var(--screen-muted)}
@@ -50,7 +50,7 @@ html[data-screen-theme="sage"]{--screen-control:#6d826c;--screen-bg:#dce7d7;--sc
 .private-site .sign-in-panel{max-width:600px;margin:clamp(30px,9vh,100px) auto 0;padding:clamp(22px,4vw,48px);width:100%}
 .private-site .sign-in-panel h1{font-size:clamp(32px,5vw,51px)}
 .private-site .sign-in-panel h1 em{color:var(--screen-accent)}
-@media(max-width:700px){.private-site .unified-header{min-height:62px;gap:8px}.header-identity{gap:7px 12px;flex:1 1 auto}.screen-brand strong{font-size:14px}.private-site .screen-brand small{font-size:8px}.private-site .screen-brand img{width:35px;height:35px}.connection-badge{font-size:11px;padding:6px 9px;min-height:36px}.header-theme{min-width:0;margin-left:0}.private-site .private-navigation{min-height:43px;padding-inline:12px}.private-site .private-navigation button{font-size:12px;min-height:43px;padding:8px 10px}.cloud-popover{position:fixed;top:82px;left:12px;right:12px;width:auto;max-width:400px}}
+@media(max-width:700px){.private-site .unified-header{min-height:62px;gap:8px}.header-identity{gap:7px 12px;flex:1 1 auto}.screen-brand strong{font-size:14px}.private-site .screen-brand small{font-size:8px}.private-site .screen-brand img{width:35px;height:35px}.connection-badge{font-size:11px;padding:6px 9px;min-height:36px}.header-theme{min-width:0;margin-left:0}.private-site .private-navigation{min-height:43px;padding-inline:12px}.private-site .private-navigation a{font-size:12px;min-height:43px;padding:8px 10px}.cloud-popover{position:fixed;top:82px;left:12px;right:12px;width:auto;max-width:400px}}
 @media(max-width:440px){.header-identity{flex-basis:100%;justify-content:space-between}.header-theme{margin-left:auto}.private-site .unified-header{padding-block:8px}.screen-brand strong{font-size:13px}.private-site .screen-brand small{font-size:7px}.private-site .cloud-refresh{display:inline-flex}.private-site .connection-badge{padding:6px 7px;gap:5px}.private-site .cloud-refresh{min-width:31px;padding:6px}.cloud-popover{top:69px}}
 
 /* On small phones the connection and appearance controls share one row. */
@@ -63,5 +63,10 @@ html[data-screen-theme="sage"]{--screen-control:#6d826c;--screen-bg:#dce7d7;--sc
 /* Interactive boundaries remain distinguishable from their surroundings in each palette. */
 .private-site :is(.field input,.field select,.field textarea,.secondary,.connection-badge,.cloud-refresh,.header-theme){border-color:var(--screen-control)}
 .private-site .header-theme select{min-height:36px}
-.private-site .private-navigation button:focus-visible{outline-offset:-3px}
+.private-site .private-navigation a:focus-visible{outline-offset:-3px}
 .private-site .private-skip-link:focus-visible{outline-offset:2px}
+
+.private-site .private-navigation a{display:inline-flex;align-items:center;text-decoration:none;font-weight:600;font-size:13px}
+.private-site .private-navigation a:focus-visible,.private-site .poster-button:focus-visible,.private-site .stat-link:focus-visible,.private-site .overview-actions a:focus-visible{outline:2px solid var(--screen-accent);outline-offset:2px}
+.private-site .stat-link,.private-site .overview-actions a,.private-site .route-action{text-decoration:none;color:var(--screen-text)}
+.private-site .overview-actions a,.private-site .route-action{border:1px solid var(--screen-control);border-radius:8px;padding:10px 14px;background:var(--screen-surface)}

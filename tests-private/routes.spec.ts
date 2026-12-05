@@ -1,0 +1,36 @@
+import {test,expect,type Page} from '@playwright/test';
+const updatedAt='2026-11-29T00:00:00.000Z';
+const annotations={rating:null,seasonRatings:[],notes:'',favourite:false};
+const records=[{key:'movie:film-route',revision:1,value:{schemaVersion:2,entry:{kind:'movie',id:'film-route',title:'Fictional route film',aliases:[],genres:[]},progress:{kind:'movie',mediaId:'film-route',status:'completed',watched:true,updatedAt},annotations,history:[]}},{key:'tv:series-route',revision:1,value:{schemaVersion:2,entry:{kind:'tv',id:'series-route',title:'Fictional route series',aliases:[],genres:[],seasons:[]},progress:{kind:'tv',mediaId:'series-route',status:'planned',watchedEpisodeIds:[],updatedAt},annotations,history:[]}}];
+async function mock(page:Page,initial=true){
+ let signedIn=initial,writes=0;
+ await page.route('https://images.unsplash.com/**',r=>r.fulfill({status:404}));
+ await page.route('**/api/private/**',r=>{const req=r.request(),path=new URL(req.url()).pathname;
+  if(path.endsWith('/login')){signedIn=true;return r.fulfill({status:303,headers:{location:'/private'},body:''});}
+  if(req.method()==='POST')writes++;
+  if(!signedIn)return r.fulfill({status:401,json:{error:'Sign-in required'}});
+  if(path.endsWith('/session'))return r.fulfill({json:{owner:'synthetic-routes-owner'}});
+  if(path.endsWith('/records'))return r.fulfill({json:{records,next:null}});
+  return r.fulfill({status:404});
+ });return ()=>writes;
+}
+test('actual title and section links survive direct navigation, reload and browser history',async({page})=>{
+ const writes=await mock(page);await page.goto('/library');
+ const film=page.getByRole('link',{name:'Open Fictional route film'}),series=page.getByRole('link',{name:'Open Fictional route series'});
+ await expect(film).toHaveAttribute('href','/movies/film-route');await expect(series).toHaveAttribute('href','/tv-series/series-route');await film.click();
+ await expect(page).toHaveURL(/\/movies\/film-route$/);await expect(page.getByRole('heading',{name:'Fictional route film',exact:true})).toBeVisible();await page.reload();await expect(page.getByRole('heading',{name:'Fictional route film',exact:true})).toBeVisible();
+ await page.goBack();await expect(page).toHaveURL(/\/library$/);await expect(series).toBeVisible();await page.goForward();await expect(page).toHaveURL(/\/movies\/film-route$/);await expect(page.getByRole('heading',{name:'Title details'})).toHaveCount(1);
+ await page.getByRole('link',{name:'TV Series',exact:true}).click();await expect(page).toHaveURL(/\/tv-series$/);await expect(series).toBeVisible();await expect(film).toHaveCount(0);
+ await page.goto('/tv-series/series-route');await expect(page.getByRole('heading',{name:'Fictional route series',exact:true})).toBeVisible();
+ await page.goto('/movies/unknown-id');await expect(page.getByRole('heading',{name:'Title or page not found'})).toBeVisible();await expect(film).toHaveCount(0);expect(writes()).toBe(0);
+});
+test('overview filtered links retain their intended shelf after refresh',async({page})=>{
+ await mock(page);await page.goto('/overview');const tile=page.getByRole('link',{name:/Films completed/});await expect(tile).toHaveAttribute('href','/movies?filter=completed');await tile.click();await expect(page).toHaveURL(/\/movies\?filter=completed$/);await expect(page.getByLabel('Watch status')).toHaveValue('completed');await page.reload();await expect(page.getByLabel('Watch status')).toHaveValue('completed');await page.getByRole('button',{name:'Clear filters'}).click();await expect(page).toHaveURL(/\/movies$/);await expect(page.getByLabel('Watch status')).toHaveValue('all');
+});
+test('unauthenticated deep link resumes after same-tab owner sign-in',async({page})=>{
+ const writes=await mock(page,false);await page.goto('/tv-series/series-route');
+ await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();await expect(page.getByRole('heading',{name:'Fictional route series'})).toHaveCount(0);
+ await page.getByRole('link',{name:'Sign in with Hugging Face'}).click();
+ await expect(page).toHaveURL(/\/tv-series\/series-route$/);await expect(page.getByRole('heading',{name:'Fictional route series',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>sessionStorage.getItem('taiyou-screen-return-route'))).toBeNull();expect(writes()).toBe(0);
+});
