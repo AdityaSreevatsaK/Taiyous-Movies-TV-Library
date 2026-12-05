@@ -24,6 +24,8 @@ import {displayGenresFor} from './display-genres';
 import {AddTitleDialog} from './AddTitleDialog';
 import './add-title-dialog.css';
 import {scenicBackdrop,scenicUrl} from './scenic-backdrop';
+import {LibraryToast,describeSave,type ToastMessage} from './LibraryToast';
+import './library-toast.css';
 
 type View='library'|'overview'|'movies'|'tv'|'watchlist'|'history'|'collections'|'stats'|'settings'|'add';
 const navigation: {id:View;label:string}[]=[{id:'overview',label:'Overview'},{id:'library',label:'My Library'},{id:'movies',label:'Movies'},{id:'tv',label:'TV Series'},{id:'watchlist',label:'Watchlist'},{id:'history',label:'Viewing History'},{id:'collections',label:'Collections'},{id:'stats',label:'Statistics'},{id:'settings',label:'Settings'}];
@@ -46,6 +48,8 @@ export default function PrivateApp(){
   function changeTheme(next:Theme){setTheme(next);saveTheme(next);}
   const [legacyAvailable,setLegacyAvailable]=useState(false),[recoveryPhrase,setRecoveryPhrase]=useState(''),[recovering,setRecovering]=useState(false);
   const [db,setDb]=useState<CloudLibrary|null>(null),[rows,setRows]=useState<LocalRecord[]>([]);
+  const [success,setSuccess]=useState<ToastMessage|null>(null),toastId=useRef(0);
+  function confirmUpdate(title:string,detail:string){setSuccess({id:++toastId.current,title,detail});}
   const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[query,setQuery]=useState(''),[filter,setFilter]=useState('all');
   const [statusFilter,setStatusFilter]=useState('all'),[collection,setCollection]=useState('all'),[genre,setGenre]=useState('all'),[ratingFilter,setRatingFilter]=useState('all'),[sort,setSort]=useState<SortOrder>('title'),[favourites,setFavourites]=useState(false),[watchedEpisodes,setWatchedEpisodes]=useState(false),[page,setPage]=useState(1);
   const [title,setTitle]=useState(''),[kind,setKind]=useState<'movie'|'tv'|'all'>('movie'),[year,setYear]=useState('');
@@ -81,8 +85,8 @@ export default function PrivateApp(){
   },[]);
   const refresh=async (store:CloudLibrary)=>{const values=await store.list();if(storeRef.current===store)setRows(previous=>previous.length===values.length&&previous.every((row,i)=>row===values[i])?previous:values);};
   async function sync(store:CloudLibrary){
-    if(running.current||storeRef.current!==store)return;
-    running.current=true;setBusy(true);
+    if(running.current||storeRef.current!==store)return false;
+    running.current=true;setBusy(true);let synced=false;
     try {
       if(await getOwner()!==store.owner){setAuth('Session expired');throw new Error('Authenticated account changed; sign in with the original owner');}
       setOwner(store.owner);setAuth('Signed in');setAuthMissing(false);
@@ -91,10 +95,11 @@ export default function PrivateApp(){
       for(const row of await store.list())if(dirty(row)&&!row.conflict){await store.flush(row.remote.key,write);wrote=true;}
       // One complete pull is sufficient when no writes took place.
       if(wrote)await pull(remote=>store.receive(remote));
-      const remaining=(await store.list()).filter(dirty).length;setCloudError(false);
+      const remaining=(await store.list()).filter(dirty).length;setCloudError(false);synced=remaining===0;
       setNotice(previous=>remaining?'Changes still pending; review conflicts or synchronise again.':/^(Saving to cloud|Saving imported titles to cloud|Unsaved edits retained in this tab only|Changes still pending)/.test(previous)?'':previous);
-    }catch(error){setCloudError(true);setNotice('Unsaved edits retained in this tab only. '+message(error));if(error instanceof ApiError&&error.status===401)setAuth('Session expired');}
-    finally{try{await refresh(store);}catch(error){setNotice(message(error));}running.current=false;setBusy(false);}
+    }catch(error){setCloudError(true);setSuccess(null);setNotice('Unsaved edits retained in this tab only. '+message(error));if(error instanceof ApiError&&error.status===401)setAuth('Session expired');}
+    finally{try{await refresh(store);}catch(error){synced=false;setNotice(message(error));}running.current=false;setBusy(false);}
+    return synced;
   }
   useEffect(()=>{
     const reconnect=()=>{setOnline(true);if(storeRef.current)void sync(storeRef.current);};
@@ -124,10 +129,16 @@ export default function PrivateApp(){
     }catch(error){setNotice(message(error));}finally{setRecovering(false);}
   }
   async function save(record:PersonalRecord,expected:PersonalRecord|null=null){
-    if(!db||!navigator.onLine||auth!=='Signed in')throw new Error('An active online session is required to edit');
-    if(running.current)throw new Error('Synchronisation is running; retry the edit when it finishes');
-    try{const value=parsePersonalRecord(record);await db.save(recordKey(value),value,expected);await refresh(db);setNotice('');await sync(db);}
-    catch(error){await refresh(db).catch(()=>{});setNotice(message(error));throw error;}
+    setSuccess(null);
+    try{
+      if(!db||!navigator.onLine||auth!=='Signed in')throw new Error('An active online session is required to edit');
+      if(running.current)throw new Error('Synchronisation is running; retry the edit when it finishes');
+      const value=parsePersonalRecord(record);await db.save(recordKey(value),value,expected);await refresh(db);setNotice('');
+      if(await sync(db)){
+        const row=(await db.list()).find(row=>row.remote.key===recordKey(value));
+        if(row&&!dirty(row)&&same(row.remote.value,value))confirmUpdate(describeSave(value,expected),value.entry.title+' · Saved to cloud');
+      }
+    }catch(error){if(db)await refresh(db).catch(()=>{});setNotice(message(error));throw error;}
   }
   async function add(e:React.FormEvent){
     e.preventDefault();
@@ -204,7 +215,7 @@ export default function PrivateApp(){
       if(error instanceof ApiError&&error.status===401)setAuth('Session expired');
       setCloudError(true);await refresh(db).catch(()=>{});setNotice('Import interrupted; unsaved entries retained in this tab only. '+message(error));return;
     }finally{running.current=false;setBusy(false);}
-    if(staged){setNotice('');await sync(db);}
+    if(staged){setSuccess(null);setNotice('');if(await sync(db)&&!skipped)confirmUpdate('Titles imported','Saved to your cloud library');}
     if(skipped)setNotice(previous=>(staged?previous+' ':'')+skipped+' duplicate candidate(s) skipped after refreshing the cloud library.');
     navigate('library');
   }
@@ -230,13 +241,13 @@ export default function PrivateApp(){
   const pendingCount=rows.filter(dirty).length,conflictCount=rows.filter(r=>r.conflict).length;
   const connection:ConnectionState=!online?'offline':loading?'checking':auth==='Session expired'?'expired':busy?'syncing':cloudError?'error':!db?'signed-out':conflictCount?'conflict':pendingCount?'pending':'connected';
   const connectionDetail=connection==='connected'?'Your private library is connected. Records synchronise across your devices.':connection==='offline'?'No network connection. Editing requires an online session.':connection==='error'?(notice||auth):connection==='expired'?'Your session expired. Export pending edits before signing in again.':connection==='conflict'?'Both versions are preserved. Review the conflict in your library.':connection==='pending'?'Unsaved edits are held in this tab. Synchronise before closing.':connection==='syncing'||connection==='checking'?'Checking the private cloud service.':authMissing?'Sign in to access your personal library.':auth;
-  return <div className="private-site"><a className="private-skip-link" href="#private-content">Skip to library</a><LibraryHeader theme={theme} onTheme={changeTheme} state={connection} details={connectionDetail} hasLibrary={!!db} canSync={!!db&&online&&!busy} onSync={()=>{if(db)void sync(db);}} onHome={()=>navigate('library')} onSettings={()=>navigate('settings')}/>
+  return <div className="private-site"><a className="private-skip-link" href="#private-content">Skip to library</a><LibraryHeader theme={theme} onTheme={changeTheme} state={connection} details={connectionDetail+((pendingCount||conflictCount)?' '+pendingCount+' pending · '+conflictCount+' conflicts.':'')} hasLibrary={!!db} canSync={!!db&&online&&!busy} onSync={()=>{if(db)void sync(db);}} onHome={()=>navigate('library')} onSettings={()=>navigate('settings')}/>
     {db&&<nav className="private-navigation" aria-label="Library sections">{navigation.map(item=><button type="button" key={item.id} aria-current={view===item.id?'page':undefined} onClick={()=>navigate(item.id)}>{item.label}</button>)}</nav>}
     <main className="private-main" id="private-content" tabIndex={-1}>
     {!db?<section className="private-panel sign-in-panel"><p className="eyebrow">YOUR PERSONAL SCREEN COLLECTION</p><h1>Every story.<br/><em>One private shelf.</em></h1><p>{auth}</p>{!loading&&<><a className="primary" href="/api/private/login">Sign in with Hugging Face</a> <button className="secondary" onClick={()=>window.location.reload()}>Retry</button></>}</section>:<>
     {!selected&&<><section className="library-heading"><div><p className="eyebrow">YOUR PERSONAL SCREEN COLLECTION</p><h1>{pageTitle}</h1></div><button className="primary" disabled={!canEdit} onClick={()=>navigate('add')}>+ Add titles</button></section>
     <div className="private-toolbar cloud-toolbar"><span>{records.length} titles · {pendingCount} pending · {conflictCount} conflicts</span></div></>}
-    {notice&&<p role="status" className="private-notice">{notice}</p>}
+    
     {(view==='overview'||view==='stats')&&!selected&&<>    <section className="private-stats" aria-label="Viewing statistics">{[{label:'Films completed',value:stats.moviesCompleted,action:()=>{navigate('movies');setStatusFilter('completed');setAdvanced(true);}},{label:'Series completed',value:stats.seriesCompleted,action:()=>{navigate('tv');setStatusFilter('completed');setAdvanced(true);}},{label:'Episodes watched',value:stats.episodesWatched,action:()=>{navigate('tv');setWatchedEpisodes(true);setAdvanced(true);}},{label:'Average rating',value:stats.averageRating===null?'Unrated':stats.averageRating.toFixed(1)+' / 10',action:()=>{navigate('library');setRatingFilter('rated');setSort('rating');setAdvanced(true);}}].map(({label,value,action})=><button type="button" className="stat-link" key={label} onClick={action}><strong>{value}</strong><span>{label}</span><span className="stat-arrow" aria-hidden="true">↗</span></button>)}</section>
     {view==='stats'&&<details className="private-panel" open><summary>Viewing history and statistics</summary><p>{stats.planned} on watchlist · {stats.favourites} favourites · {stats.loggedViews} logged viewing events · {stats.unknownDates} undated events.</p><p>Known watched runtime: {Math.floor(stats.knownMinutes/60)}h {stats.knownMinutes%60}m (current completed films and checked episodes with runtime metadata only).</p><h3>Recent viewings</h3>{stats.recent.length?<ol>{stats.recent.map(e=><li key={e.key}>{e.date} · {e.title}{e.episode?' · '+e.episode:''}</li>)}</ol>:<p>No dated viewing events yet.</p>}</details>}
 {view==='overview'&&<><section className="overview-actions"><button className="secondary" onClick={()=>navigate('watchlist')}><strong>{stats.planned}</strong> on your watchlist</button><button className="secondary" onClick={()=>{navigate('library');setFavourites(true);setAdvanced(true);}}><strong>{stats.favourites}</strong> favourites</button><button className="secondary" onClick={()=>navigate('history')}><strong>{stats.loggedViews}</strong> viewing events</button></section><section><div className="private-shelf-heading"><h2>Continue watching</h2><button className="secondary" onClick={()=>{navigate('tv');setStatusFilter('watching');}}>All watching</button></div>{records.some(r=>r.progress.status==='watching')?<div className="private-grid">{records.filter(r=>r.progress.status==='watching').slice(0,12).map(r=><LibraryTile key={recordKey(r)} record={r} onOpen={openRecord}/>)}</div>:<p className="private-muted">No series currently marked as watching.</p>}</section></>}
@@ -258,10 +269,10 @@ export default function PrivateApp(){
     {view==='collections'&&<div className="collection-choices"><button className="secondary" aria-pressed={collection==='all'} onClick={()=>setCollection('all')}>All collections</button>{collections.map(name=><button key={name} className="secondary" aria-pressed={collection==='name:'+name} onClick={()=>setCollection('name:'+name)}>{name}</button>)}{!collections.length&&<p className="private-muted">Open a title to create your first collection.</p>}</div>}<div className="private-toolbar private-filters"><label className="field">Search<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label><button type="button" className="secondary" aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}>{advanced?'Fewer filters':'More filters'}</button>{advanced&&<>{view!=='movies'&&view!=='tv'&&<label className="field">Filter<select aria-label="Filter" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All titles</option><option value="movie">Movies</option><option value="tv">TV series</option></select></label>}{view!=='watchlist'&&<label className="field">Watch status<select aria-label="Watch status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">Any status</option>{statuses.map(s=><option key={s}>{s}</option>)}</select></label>}<label className="field">Collection<select aria-label="Collection" value={collection} onChange={e=>setCollection(e.target.value)}><option value="all">All collections</option>{collections.map(c=><option value={'name:'+c} key={c}>{c}</option>)}</select></label><label className="field">Genre<select aria-label="Genre" value={genre} onChange={e=>setGenre(e.target.value)}><option value="all">All genres</option>{genres.map(g=><option value={'name:'+g} key={g}>{g}</option>)}</select></label><label className="field">Rating filter<select aria-label="Rating filter" value={ratingFilter} onChange={e=>setRatingFilter(e.target.value)}><option value="all">Any rating</option><option value="unrated">Unrated</option><option value="rated">Rated titles</option><option value="8">8–10</option><option value="5">5–10</option></select></label><label className="field">Sort by<select aria-label="Sort by" value={sort} onChange={e=>setSort(e.target.value as SortOrder)}><option value="title">Title A–Z</option><option value="rating">Highest rating</option><option value="year">Newest release</option><option value="recent">Recently viewed</option></select></label><label className="private-check"><input type="checkbox" checked={favourites} onChange={e=>setFavourites(e.target.checked)}/> Favourites only</label>{(view==='tv'||view==='library')&&<label className="private-check"><input type="checkbox" checked={watchedEpisodes} onChange={e=>setWatchedEpisodes(e.target.checked)}/> Has watched episodes</label>}</>}{(advanced||query||filter!=='all'||statusFilter!=='all'||collection!=='all'||genre!=='all'||ratingFilter!=='all'||favourites||watchedEpisodes||sort!=='title')&&<button className="secondary" onClick={resetFilters}>Clear filters</button>}</div></section></>}
     {rows.filter(r=>r.conflict).map(row=><section className="private-panel" key={row.remote.key}><h3>Sync conflict: {row.draft?.entry.title??row.conflict?.value?.entry.title??row.remote.key}</h3><details><summary>Compare local and remote</summary><div className="private-versions"><pre>{JSON.stringify(row.draft,null,2)}</pre><pre>{JSON.stringify(row.conflict?.value,null,2)}</pre></div></details><div className="private-toolbar">{(['local','remote'] as const).map(choice=><button className="secondary" key={choice} disabled={!canEdit} onClick={()=>{if(window.confirm('Keep '+choice+' version? Export a backup first if needed.'))void db.resolve(row.remote.key,choice).then(()=>refresh(db)).then(()=>sync(db)).catch(e=>setNotice(message(e)));}}>Keep {choice}</button>)}</div></section>)}
     {browsing&&!selected&&<>{!visible.length?<section className="library-empty"><h2>{records.length?'No matching titles':'Your collection starts here'}</h2><p>{records.length?'Try changing your filters.':'Add a film or TV series to begin.'}</p><button className="primary" disabled={!records.length&&!canEdit} onClick={()=>records.length?resetFilters():navigate('add')}>{records.length?'Reset filters':'Add your first title'}</button></section>:<div className="private-grid">{visible.slice((currentPage-1)*24,currentPage*24).map(record=><LibraryTile key={recordKey(record)} record={record} onOpen={openRecord}/>)}</div>}{pageCount>1&&<nav aria-label="Catalogue pages" className="private-toolbar"><button className="secondary" disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>Previous</button><span>Page {currentPage} of {pageCount}</span><button className="secondary" disabled={currentPage===pageCount} onClick={()=>setPage(currentPage+1)}>Next</button></nav>}</>}
-    {selected&&<section className="record-detail">{(pendingCount>0||conflictCount>0)&&<div className="detail-sync-line" aria-label="Synchronisation counts">{pendingCount} pending · {conflictCount} conflicts</div>}<h2 ref={detailHeading} tabIndex={-1} className="sr-only">Title details</h2><fieldset className="private-editing" disabled={!canEdit}><RecordCard key={recordKey(selected)} record={selected} save={save} link={linkExisting}/></fieldset></section>}
+    {selected&&<section className="record-detail"><h2 ref={detailHeading} tabIndex={-1} className="sr-only">Title details</h2><fieldset className="private-editing" disabled={!canEdit}><RecordCard key={recordKey(selected)} record={selected} save={save} link={linkExisting}/></fieldset></section>}
     </div>{view==='settings'?<Credits/>:<footer className="library-footer"><button type="button" className="credits-link" onClick={()=>{navigate('settings');requestAnimationFrame(()=>document.getElementById('provider-credits')?.scrollIntoView({block:'start'}));}}>About &amp; credits</button></footer>}</>}
-    {db&&auth==='Session expired'&&<p>Session expired. Export any pending edits before <a href="/api/private/login">signing in again</a>.</p>}{!db&&notice&&<p role="status" className="private-notice">{notice}</p>}
-    </main>{db&&addSelection&&<AddTitleDialog key={addSelection.entry.id} entry={addSelection.entry} candidate={addSelection.candidate} canSave={canEdit} onSave={confirmCandidate} onCancel={()=>setAddSelection(null)}/>}</div>;
+    {db&&auth==='Session expired'&&<p>Session expired. Export any pending edits before <a href="/api/private/login">signing in again</a>.</p>}
+    </main><div className="library-toast-stack" aria-label="Library notifications">{notice?<LibraryToast key={'notice:'+notice} notice={{id:0,title:'Library notice',detail:notice}} persistent onDismiss={()=>setNotice('')}/>:success&&<LibraryToast key={success.id} notice={success} onDismiss={()=>setSuccess(current=>current?.id===success.id?null:current)}/>}</div>{db&&addSelection&&<AddTitleDialog key={addSelection.entry.id} entry={addSelection.entry} candidate={addSelection.candidate} canSave={canEdit} onSave={confirmCandidate} onCancel={()=>setAddSelection(null)}/>}</div>;
 }
 function LibraryTile({record,onOpen}:{record:PersonalRecord;onOpen:(record:PersonalRecord)=>void}){return <article className="poster-tile"><button id={'open-'+recordKey(record)} className="poster-button" aria-label={'Open '+record.entry.title} onClick={()=>onOpen(record)}><Artwork title={record.entry.title} kind={record.entry.kind} providerId={providerId(record)} identity={record.entry.id}/></button><div className="tile-caption"><h2>{record.entry.title}</h2><p>{record.entry.kind==='movie'?'Film':'TV series'}{record.entry.releaseYear?' · '+record.entry.releaseYear:''}{record.annotations.favourite?' · Favourite':''}</p><div className="tile-meta"><span className={'tile-status status-'+record.progress.status}>{record.progress.status}</span>{record.annotations.rating!==null&&<strong>{record.annotations.rating}/10</strong>}</div></div></article>;}
 function RecordCard({record:r,save,link}:{record:PersonalRecord;save:(record:PersonalRecord,expected:PersonalRecord)=>Promise<void>;link:(record:PersonalRecord,candidate:MetadataCandidate)=>Promise<void>}){

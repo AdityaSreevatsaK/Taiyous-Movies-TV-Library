@@ -33,7 +33,7 @@ test('Excel preview validates and imports rows, rejects formula cells',async({pa
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   const input=page.getByLabel('Choose Excel, CSV or JSON');
   await input.setInputFiles({name:'formula.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:workbook(true)});
-  await expect(page.getByRole('status')).toContainText('Formula cells');
+  await expect(page.getByRole('status',{name:'Library notice'})).toContainText('Formula cells');
   await input.setInputFiles({name:'titles.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:workbook()});
   await expect(page.getByText(/1 new titles/)).toBeVisible();
   await page.getByRole('button',{name:'Confirm import'}).click();

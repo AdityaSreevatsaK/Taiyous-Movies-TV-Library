@@ -23,11 +23,11 @@ test('TMDB search shows activation errors, empty results and selectable matches 
   await page.getByRole('button',{name:'Add titles'}).click();
   await page.getByLabel('Title',{exact:true}).fill('Synthetic');
   await page.getByRole('button',{name:'Find on TMDB'}).click();
-  await expect(page.getByRole('status')).toContainText('TMDB_TERMS_APPROVED=true');
+  await expect(page.locator('.private-metadata-feedback')).toContainText('TMDB_TERMS_APPROVED=true');
   mode='empty';await page.getByRole('button',{name:'Find on TMDB'}).click();
-  await expect(page.getByRole('status')).toContainText('No matching movies');
+  await expect(page.locator('.private-metadata-feedback')).toContainText('No matching movies');
   mode='results';await page.getByRole('button',{name:'Find on TMDB'}).click();
-  await expect(page.getByRole('status')).toContainText('1 match found');
+  await expect(page.locator('.private-metadata-feedback')).toContainText('1 match found');
   await expect(page.getByRole('button',{name:'Add selected title'})).toBeVisible();
   await expect(page.locator('.metadata-match img')).toHaveAttribute('src',/metadata\/poster/);
   await page.getByLabel('Kind',{exact:true}).selectOption('tv');

@@ -27,3 +27,5 @@ Photographic hero tests use a bright synthetic image, assert full image opacity,
 Add-title dialog tests cover cancellation and Escape/focus restoration, no write before confirmation, movie completion with explicit annotations, series status options, Skip & add ignoring draft details, one record write per confirmation, and mobile/desktop preview capture. Initial-record unit tests cover both media types and invalid status/rating, with no invented viewing history.
 
 Full-width hero regressions assert narrow gutters, top-right favourite bounds, no zero-count banner, allowlisted scenic URLs, original opacity and local contrast. Synthetic scenic responses avoid real CDN calls in the photographic test. Filmography links use validated TMDB person IDs; cloud icon tests compare the exact Lucide path and dimensions across four widths. No owner records used.
+
+Notification regressions assert fixed top-right positioning, unchanged hero position, confirmed cloud values, preserved focus, dismiss/expiry, mobile bounds and no false success on lost write acknowledgement. Existing recovery tests verify nonzero pending counts in cloud disclosure.

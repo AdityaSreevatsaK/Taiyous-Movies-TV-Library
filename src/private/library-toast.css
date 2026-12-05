@@ -1,0 +1,16 @@
+/* Match the Novel Library's compact, floating confirmation treatment.
+   Fixed positioning keeps the banner and all page content stationary. */
+.private-site .library-toast-stack{position:fixed;top:max(66px,calc(56px + env(safe-area-inset-top)));right:max(16px,env(safe-area-inset-right));z-index:20000;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;width:max-content;max-width:min(340px,calc(100vw - 32px))}
+.private-site .library-toast{display:flex;align-items:center;gap:11px;width:100%;max-width:100%;box-sizing:border-box;padding:11px 12px;border-radius:11px;background:rgba(20,60,44,.91);color:#dcffec;border:1px solid #4b9f75;box-shadow:0 9px 26px #05121a66;backdrop-filter:blur(12px);font:600 12px/1.4 Inter,"Segoe UI",sans-serif;pointer-events:auto;animation:library-toast-arrive .19s ease-out}
+.private-site .library-toast-notice{background:rgba(62,43,23,.94);color:#fff3df;border-color:#bc9156}
+.library-toast-symbol{width:27px;height:27px;display:inline-grid;place-items:center;flex:0 0 27px;border-radius:50%;background:#2d8057;color:#eafff3;font-size:16px;font-weight:850}
+.library-toast-notice .library-toast-symbol{background:#805c2e;color:#fff3df}
+.library-toast-copy{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.library-toast-copy strong{font-size:13px;font-weight:750}
+.library-toast-copy small{font-size:11px;color:#d2ecdc;font-weight:450}
+.library-toast-notice .library-toast-copy small{color:#f0dec4}
+.private-site .library-toast-dismiss{display:grid;place-items:center;flex:0 0 30px;width:30px;min-height:32px;padding:0;margin-left:3px;border:0;border-radius:7px;background:transparent;color:inherit;font:500 22px/1 "Segoe UI",sans-serif}
+.private-site .library-toast-dismiss:hover{background:#ffffff22}
+.private-site .library-toast-dismiss:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@keyframes library-toast-arrive{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.private-site .library-toast{animation:none}}
