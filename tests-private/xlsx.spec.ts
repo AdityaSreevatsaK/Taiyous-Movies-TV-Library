@@ -30,7 +30,7 @@ test('Excel preview validates and imports rows, rejects formula cells',async({pa
     return route.fulfill({json:{records,next:null}});
   });
   await page.goto('/private');
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await page.getByRole('link',{name:'Settings',exact:true}).click();
   const input=page.getByLabel('Choose Excel, CSV or JSON');
   await input.setInputFiles({name:'formula.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:workbook(true)});
   await expect(page.getByRole('status',{name:'Library notice'})).toContainText('Formula cells');
@@ -38,7 +38,7 @@ test('Excel preview validates and imports rows, rejects formula cells',async({pa
   await expect(page.getByText(/1 new titles/)).toBeVisible();
   await page.getByRole('button',{name:'Confirm import'}).click();
   await expect(page.getByRole('heading',{name:'Imported fictional film'})).toBeVisible();
-  await page.getByRole('button',{name:'Open Imported fictional film'}).click();
+  await page.getByRole('link',{name:'Open Imported fictional film'}).click();
   await expect(page.getByRole('button',{name:'Rate 8 out of 10',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
   expect(records).toHaveLength(1);
