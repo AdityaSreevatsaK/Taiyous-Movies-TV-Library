@@ -23,3 +23,5 @@ Editorial parity tests assert a read-only season summary without track buttons o
 Hero regressions verify multiple provider genres plus owner genres, single-genre results without fabricated tags, no writes during metadata browsing, one accessible favourite toggle, preserved personal fields, removed linked-title metadata shortcut, and responsive widths 320/390/768/1280px.
 
 Photographic hero tests use a bright synthetic image, assert full image opacity, no filter or mask, faint left-only overlay, local title contrast, all four palettes and four responsive widths. Capture bright hero desktop/mobile screenshots for inspection; no private artwork or paid calls.
+
+Add-title dialog tests cover cancellation and Escape/focus restoration, no write before confirmation, movie completion with explicit annotations, series status options, Skip & add ignoring draft details, one record write per confirmation, and mobile/desktop preview capture. Initial-record unit tests cover both media types and invalid status/rating, with no invented viewing history.

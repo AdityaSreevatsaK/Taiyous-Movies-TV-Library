@@ -21,6 +21,8 @@ import './detail-layout.css';
 import './cinematic.css';
 import './editorial-library.css';
 import {displayGenresFor} from './display-genres';
+import {AddTitleDialog} from './AddTitleDialog';
+import './add-title-dialog.css';
 
 type View='library'|'overview'|'movies'|'tv'|'watchlist'|'history'|'collections'|'stats'|'settings'|'add';
 const navigation: {id:View;label:string}[]=[{id:'overview',label:'Overview'},{id:'library',label:'My Library'},{id:'movies',label:'Movies'},{id:'tv',label:'TV Series'},{id:'watchlist',label:'Watchlist'},{id:'history',label:'Viewing History'},{id:'collections',label:'Collections'},{id:'stats',label:'Statistics'},{id:'settings',label:'Settings'}];
@@ -47,6 +49,7 @@ export default function PrivateApp(){
   const [statusFilter,setStatusFilter]=useState('all'),[collection,setCollection]=useState('all'),[genre,setGenre]=useState('all'),[ratingFilter,setRatingFilter]=useState('all'),[sort,setSort]=useState<SortOrder>('title'),[favourites,setFavourites]=useState(false),[watchedEpisodes,setWatchedEpisodes]=useState(false),[page,setPage]=useState(1);
   const [title,setTitle]=useState(''),[kind,setKind]=useState<'movie'|'tv'|'all'>('movie'),[year,setYear]=useState('');
   const [metadataResults,setMetadataResults]=useState<MetadataCandidate[]>([]),[searching,setSearching]=useState(false),[metadataNotice,setMetadataNotice]=useState('');
+  const [addSelection,setAddSelection]=useState<{candidate:MetadataCandidate;entry:VideoEntry}|null>(null);
   const searchVersion=useRef(0),searchRequest=useRef<AbortController|null>(null);
   const [view,setView]=useState<View>('library'),[selectedKey,setSelectedKey]=useState<string|null>(null);
   const [advanced,setAdvanced]=useState(false),[historyPage,setHistoryPage]=useState(1);
@@ -155,12 +158,16 @@ export default function PrivateApp(){
     }catch(error){if(version===searchVersion.current)setMetadataNotice(message(error));}
     finally{if(version===searchVersion.current)setSearching(false);}
   }
-  async function addCandidate(candidate:MetadataCandidate){
-    try{
-      const entry=candidateEntry(candidate,crypto.randomUUID(),candidate.title,year?Number(year):undefined);
-      if(rows.some(r=>r.draft&&r.draft.entry.kind===entry.kind&&(r.draft.entry.sourceIds?.some(s=>s.provider==='tmdb'&&s.id===candidate.id)||duplicateKey(r.draft.entry)===duplicateKey(entry))))throw new Error('Possible duplicate; edit the existing title instead');
-      await save(newPersonalRecord(entry));clearMetadataSearch();setTitle('');setYear('');navigate('library');
-    }catch(error){setNotice(message(error));}
+  function chooseCandidate(candidate:MetadataCandidate){
+    try{setAddSelection({candidate,entry:candidateEntry(candidate,crypto.randomUUID(),candidate.title,year?Number(year):undefined)});}
+    catch(error){setNotice(message(error));}
+  }
+  async function confirmCandidate(record:PersonalRecord){
+    if(!db||!addSelection||recordKey(record)!==recordKey(newPersonalRecord(addSelection.entry)))throw new Error('Title selection expired');
+    const entry=record.entry,candidate=addSelection.candidate;
+    // Recheck against current local/cloud-visible records rather than the original search results.
+    if((await db.list()).some(r=>[r.draft,r.remote.value,r.conflict?.value].some(other=>other&&other.entry.kind===entry.kind&&(other.entry.sourceIds?.some(x=>x.provider==='tmdb'&&x.id===candidate.id)||duplicateKey(other.entry)===duplicateKey(entry)))))throw new Error('Possible duplicate; edit the existing title instead');
+    await save(record);setAddSelection(null);clearMetadataSearch();setTitle('');setYear('');navigate('library');
   }
   const records=useMemo(()=>rows.flatMap(row=>row.draft?[row.draft]:[]),[rows]);
   const selected=records.find(r=>recordKey(r)===selectedKey);
@@ -243,7 +250,7 @@ export default function PrivateApp(){
     <form className="discovery-form" onSubmit={e=>{e.preventDefault();void discover();}}><label className="field discovery-query">Title<input type="search" placeholder="Search films and TV series" required maxLength={150} value={title} onChange={e=>{setTitle(e.target.value);clearMetadataSearch();}}/></label><label className="field">Kind<select aria-label="Kind" value={kind} onChange={e=>{setKind(e.target.value as 'movie'|'tv'|'all');clearMetadataSearch();}}><option value="all">All titles</option><option value="movie">Movie</option><option value="tv">TV series</option></select></label><label className="field">Year (optional)<input type="number" min={1870} max={2200} value={year} onChange={e=>setYear(e.target.value)}/></label><button className="primary discovery-search" type="submit" disabled={searching||title.trim().length<2||title.trim().length>150}>{searching?'Searching…':'Find on TMDB'}</button></form><div className="manual-add"><span>Cannot find it? Add your own title instead.</span><button className="secondary" type="button" disabled={kind==='all'||!title.trim()} onClick={e=>void add(e)}>Add title</button></div>
     {metadataNotice&&<p role="status" aria-live="polite" className="private-metadata-feedback">{metadataNotice}</p>}
     </section>
-    {metadataResults.length>0&&<section className="private-panel discovery-results"><div className="private-shelf-heading"><h3>Search results</h3><button className="secondary" onClick={clearMetadataSearch}>Close results</button></div><div className="discovery-grid">{metadataResults.map(c=><div className="metadata-match" key={c.kind+':'+c.id}><Artwork title={c.title} kind={c.kind} path={c.poster} identity={c.id}/><div><h4>{c.title}</h4><p className="private-muted">{c.kind==='movie'?'Movie':'TV series'}{c.year?' · '+c.year:''}</p>{c.synopsis&&<p className="match-description">{c.synopsis}</p>}{records.some(r=>r.entry.kind===c.kind&&providerId(r)===c.id)?<button className="secondary" onClick={()=>{const existing=records.find(r=>r.entry.kind===c.kind&&providerId(r)===c.id);if(existing){navigate('library');openRecord(existing);}}}>In your library · Open</button>:<button className="primary" onClick={()=>void addCandidate(c)}>Add selected title</button>}</div></div>)}</div></section>}
+    {metadataResults.length>0&&<section className="private-panel discovery-results"><div className="private-shelf-heading"><h3>Search results</h3><button className="secondary" onClick={clearMetadataSearch}>Close results</button></div><div className="discovery-grid">{metadataResults.map(c=><div className="metadata-match" key={c.kind+':'+c.id}><Artwork title={c.title} kind={c.kind} path={c.poster} identity={c.id}/><div><h4>{c.title}</h4><p className="private-muted">{c.kind==='movie'?'Movie':'TV series'}{c.year?' · '+c.year:''}</p>{c.synopsis&&<p className="match-description">{c.synopsis}</p>}{records.some(r=>r.entry.kind===c.kind&&providerId(r)===c.id)?<button className="secondary" onClick={()=>{const existing=records.find(r=>r.entry.kind===c.kind&&providerId(r)===c.id);if(existing){navigate('library');openRecord(existing);}}}>In your library · Open</button>:<button className="primary" onClick={()=>chooseCandidate(c)}>Add selected title</button>}</div></div>)}</div></section>}
     </fieldset>}
     {view==='settings'&&<fieldset className="private-editing" disabled={!canEdit}><MatchQueue records={records} link={linkExisting} disabled={!canEdit||pendingCount>0}/><section className="private-panel"><h3>Import catalogue</h3><p>CSV columns: title, kind (movie/tv), optional year, rating, status, watch_date, notes. JSON backups merge new entries only. XLSX imports the first worksheet, with the same headers. Formula cells and legacy XLS files are not accepted.</p><label className="field">Choose Excel, CSV or JSON<input type="file" accept=".xlsx,.csv,.json" onChange={e=>{const file=e.target.files?.[0];if(file)void loadFile(file);e.target.value='';}}/></label>{preview&&<div><p>{preview.records.length} new titles; {preview.skipped.length} duplicate candidates skipped.</p><p>{preview.records.slice(0,10).map(r=>r.entry.title).join(', ')}</p><button className="primary" onClick={()=>void applyImport()}>Confirm import</button> <button className="secondary" onClick={()=>setPreview(null)}>Cancel</button></div>}</section></fieldset>}
     {browsing&&!selected&&<><section className="private-shelf editorial-shelf"><div className="private-shelf-heading"><div><p className="eyebrow">THE COLLECTION</p><h2>{view==='movies'?'Your films':view==='tv'?'Your series':'Browse your shelf'}</h2></div><span>{visible.length} matching titles</span></div>
@@ -253,7 +260,7 @@ export default function PrivateApp(){
     {selected&&<section className="record-detail"><div className="detail-sync-line" aria-label="Synchronisation counts">{pendingCount} pending · {conflictCount} conflicts</div><h2 ref={detailHeading} tabIndex={-1} className="sr-only">Title details</h2><fieldset className="private-editing" disabled={!canEdit}><RecordCard key={recordKey(selected)} record={selected} save={save} link={linkExisting}/></fieldset></section>}
     </div>{view==='settings'?<Credits/>:<footer className="library-footer"><button type="button" className="credits-link" onClick={()=>{navigate('settings');requestAnimationFrame(()=>document.getElementById('provider-credits')?.scrollIntoView({block:'start'}));}}>About &amp; credits</button></footer>}</>}
     {db&&auth==='Session expired'&&<p>Session expired. Export any pending edits before <a href="/api/private/login">signing in again</a>.</p>}{!db&&notice&&<p role="status" className="private-notice">{notice}</p>}
-    </main></div>;
+    </main>{db&&addSelection&&<AddTitleDialog key={addSelection.entry.id} entry={addSelection.entry} candidate={addSelection.candidate} canSave={canEdit} onSave={confirmCandidate} onCancel={()=>setAddSelection(null)}/>}</div>;
 }
 function LibraryTile({record,onOpen}:{record:PersonalRecord;onOpen:(record:PersonalRecord)=>void}){return <article className="poster-tile"><button id={'open-'+recordKey(record)} className="poster-button" aria-label={'Open '+record.entry.title} onClick={()=>onOpen(record)}><Artwork title={record.entry.title} kind={record.entry.kind} providerId={providerId(record)} identity={record.entry.id}/></button><div className="tile-caption"><h2>{record.entry.title}</h2><p>{record.entry.kind==='movie'?'Film':'TV series'}{record.entry.releaseYear?' · '+record.entry.releaseYear:''}{record.annotations.favourite?' · Favourite':''}</p><div className="tile-meta"><span className={'tile-status status-'+record.progress.status}>{record.progress.status}</span>{record.annotations.rating!==null&&<strong>{record.annotations.rating}/10</strong>}</div></div></article>;}
 function RecordCard({record:r,save,link}:{record:PersonalRecord;save:(record:PersonalRecord,expected:PersonalRecord)=>Promise<void>;link:(record:PersonalRecord,candidate:MetadataCandidate)=>Promise<void>}){

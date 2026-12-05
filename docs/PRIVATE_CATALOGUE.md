@@ -38,3 +38,7 @@ The title-level favourite toggle is a single heart with a pressed state. Linked 
 ### Photographic backdrop visibility
 
 Match the Novel Library's photographic treatment: full-opacity, unfiltered backdrop with a faint 25% left-edge tint tapering to transparent at 65% width. Compact dark title, metadata and genre panels and individual controls protect readability without a full-banner dark overlay. Existing artwork and theme selection are unchanged.
+
+### Add selected title
+
+Selecting a TMDB result opens a compact theme-aware native modal with optional initial viewing status, 1–10 rating, favourite and notes. Add to library saves the selected values together with the new record, without inferring any viewing dates or episodes. Skip & add ignores all draft details and uses Planned, unrated, not favourite and empty notes. Cancel/Escape makes no writes. Manual entry remains unchanged. A fresh local duplicate check and the existing revision-safe save path remain in place; no schema migration or provider metadata persistence.
