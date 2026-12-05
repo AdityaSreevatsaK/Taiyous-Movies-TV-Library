@@ -1,0 +1,36 @@
+/* Novel Library-inspired organisation cards and hero actions. */
+.hero-memberships,.hero-tag-links{display:flex;align-items:center;flex-wrap:wrap;gap:7px;max-width:100%;min-width:0}
+.hero-memberships>span{font-size:10px;font-weight:750;letter-spacing:.1em;padding:6px 8px;background:#101928dc;color:#fff;border-radius:5px}
+.private-site :is(.hero-tag-links,.hero-memberships) a{display:inline-flex;max-width:100%;overflow-wrap:anywhere;color:white;text-decoration:none;font-size:12px;padding:6px 10px;background:#101928df;border:1px solid #ffffff9c;border-radius:6px}
+.private-site :is(.hero-tag-links,.hero-memberships) a:hover{text-decoration:underline;background:#364356}
+.private-site .cinema-hero .hero-collection-action{font-weight:650;padding:10px 16px}
+.private-site .tag-editor,.private-site .collection-info{display:grid;gap:12px;align-content:start}
+.private-site .tag-editor h3,.private-site .collection-info h3{margin:0}
+.tag-editor p,.collection-info p{margin:0;font-size:13px;line-height:1.6}
+.organise-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.organise-tag{display:inline-flex;align-items:center;gap:3px;max-width:100%;border:1px solid var(--screen-border);border-radius:7px;background:var(--screen-pale)}
+.private-site .organise-chips a{color:var(--screen-text);padding:7px 10px;font-size:12px;text-decoration:none;overflow-wrap:anywhere;min-width:0}
+.private-site .organise-chips>a{background:var(--screen-pale);border:1px solid var(--screen-border);border-radius:7px}
+.private-site .organise-chips a:hover{text-decoration:underline;color:var(--screen-accent)}
+.private-site .organise-tag button{background:none;border:0;padding:5px 8px;color:var(--screen-muted);font-size:18px}
+.tag-add-form{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-top:6px}
+.tag-add-form .field{flex:1 1 140px;min-width:0}
+.private-site .tag-add-form button{min-height:42px}
+.tag-suggestions{display:flex;flex-wrap:wrap;gap:6px}
+.private-site .tag-suggestions button{font-size:12px;padding:6px 9px;min-height:32px}
+.collection-info>button{justify-self:start}
+.collection-dashboard{padding:clamp(16px,2.2vw,28px);background:var(--screen-surface);border:1px solid var(--screen-border);border-radius:14px;margin:14px 0}
+.collection-dashboard-heading{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:15px;margin-bottom:18px}
+.collection-dashboard-heading h3{font:500 26px Georgia,serif;margin:6px 0}
+.collection-create-first{display:flex;flex-wrap:wrap;gap:10px;align-items:end;max-width:100%}
+.collection-create-first .field{min-width:0;flex:1 1 180px;max-width:300px}
+.collection-create-first select{width:100%;min-width:0}
+.collection-directory{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(180px,100%),1fr));gap:10px}
+.private-site .collection-directory-card{display:grid;gap:7px;padding:16px;border:1px solid var(--screen-border);border-radius:10px;background:var(--screen-bg);text-decoration:none;color:var(--screen-text);overflow-wrap:anywhere}
+.collection-directory-card small{color:var(--screen-muted)}
+.private-site .collection-directory-card[aria-current=page],.private-site .collection-directory-card:hover{border-color:var(--screen-accent);background:var(--screen-pale)}
+.tag-shelf-note{font-size:13px;color:var(--screen-muted)}.tag-shelf-note a{color:var(--screen-accent)}
+.collection-picker .picker-collections{max-height:220px;overflow:auto;display:grid;gap:8px;margin:16px 0}
+.picker-collections>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px;border:1px solid var(--screen-border);border-radius:8px}
+.picker-collections>div span{overflow-wrap:anywhere;min-width:0}
+@media(max-width:540px){.hero-memberships,.hero-tag-links{gap:5px}.collection-create-first{width:100%}.collection-create-first .field{max-width:none}.tag-add-form button{flex-shrink:0}}

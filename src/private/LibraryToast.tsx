@@ -10,6 +10,7 @@ export function describeSave(next:PersonalRecord,previous:PersonalRecord|null):s
  if(a.rating!==b.rating)return a.rating===null?'Rating cleared':'Rating saved';
  if(next.progress.status!==previous.progress.status)return 'Viewing status updated';
  if(!sameList(a.collections??[],b.collections??[]))return (a.collections??[]).length>(b.collections??[]).length?'Added to collection':'Removed from collection';
+ if(!sameList(a.personalTags??[],b.personalTags??[]))return 'Tags saved';
  if(a.notes!==b.notes)return 'Comments saved';
  if(!sameList(next.history,previous.history))return 'Viewing logged';
  if(!sameList(next.entry.sourceIds??[],previous.entry.sourceIds??[]))return 'TMDB match saved';

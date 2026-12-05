@@ -1,13 +1,16 @@
+import {validLabel,tagKey} from './tags';
 import type {VideoEntry} from '../domain/types';
 export type View='library'|'overview'|'movies'|'tv'|'watchlist'|'history'|'collections'|'stats'|'settings'|'add';
 export type Preset='completed'|'watching'|'episodes'|'rated'|'favourites';
-export interface LibraryRoute {view:View;selectedKey:string|null;preset:Preset|null;unavailable:boolean}
+export interface LibraryRoute {view:View;selectedKey:string|null;preset:Preset|null;unavailable:boolean;tag?:string;collection?:string}
 const paths:Record<View,string>={library:'/library',overview:'/overview',movies:'/movies',tv:'/tv-series',watchlist:'/watchlist',history:'/viewing-history',collections:'/collections',stats:'/statistics',settings:'/settings',add:'/add'};
 const idPattern=/^[A-Za-z0-9][A-Za-z0-9_.:-]{1,99}$/;
 const permitted=(view:View,value:string|null):value is Preset=>((view==='movies'||view==='tv')&&value==='completed')||(view==='tv'&&(value==='watching'||value==='episodes'))||(view==='library'&&(value==='rated'||value==='favourites'));
 export function shelfUrl(view:View,preset:Preset|null=null):string{
  return paths[view]+(permitted(view,preset)?'?filter='+preset:'');
 }
+export function tagUrl(tag:string):string{const key=tagKey(tag);if(!validLabel(key))throw new Error('Invalid tag');return '/tags/'+encodeURIComponent(key);}
+export function collectionUrl(name:string):string{const key=tagKey(name);if(!validLabel(key,80))throw new Error('Invalid collection');return '/collections/'+encodeURIComponent(key);}
 export function titleUrl(entry:Pick<VideoEntry,'kind'|'id'>):string{
  if(!idPattern.test(entry.id))throw new Error('Invalid title identifier');
  return (entry.kind==='movie'?paths.movies:paths.tv)+'/'+encodeURIComponent(entry.id);
@@ -18,6 +21,8 @@ export function parseRoute(pathname:string,search=''):LibraryRoute{
  if(path==='/'||path==='/private')return ordinary();
  const view=(Object.keys(paths) as View[]).find(v=>paths[v]===path);
  if(view){const value=new URLSearchParams(search).get('filter');return {...ordinary(view),preset:permitted(view,value)?value:null};}
+ const scoped=/^\/(tags|collections)\/([^/]+)$/.exec(path);
+ if(scoped){try{const name=decodeURIComponent(scoped[2]!);const tag=scoped[1]==='tags';if(!validLabel(name,tag?45:80))return ordinary('library',true);return tag?{...ordinary(),tag:tagKey(name)}:{...ordinary('collections'),collection:tagKey(name)};}catch{return ordinary('library',true);}}
  const match=/^\/(movies|tv-series)\/([^/]+)$/.exec(path);
  if(match){try{
   const id=decodeURIComponent(match[2]!);if(!idPattern.test(id))return ordinary('library',true);
@@ -29,6 +34,8 @@ export function parseRoute(pathname:string,search=''):LibraryRoute{
 export function routeUrl(route:LibraryRoute):string{
  if(route.unavailable)return shelfUrl('library');
  if(route.selectedKey){const colon=route.selectedKey.indexOf(':');const kind=route.selectedKey.slice(0,colon);if(kind!=='movie'&&kind!=='tv')throw new Error('Invalid title kind');return titleUrl({kind,id:route.selectedKey.slice(colon+1)});}
+ if(route.tag)return tagUrl(route.tag);
+ if(route.collection)return collectionUrl(route.collection);
  return shelfUrl(route.view,route.preset);
 }
 const RETURN_KEY='taiyou-screen-return-route';
@@ -39,7 +46,7 @@ export function rememberSignInRoute(route:LibraryRoute){
 export function consumeSignInRoute(pathname:string):string|null{
  try{
   const raw=sessionStorage.getItem(RETURN_KEY);sessionStorage.removeItem(RETURN_KEY);
-  if(pathname!=='/private'||!raw||raw.length>400)return null;
+  if(pathname!=='/private'||!raw||raw.length>1200)return null;
   const value=JSON.parse(raw) as {href?:unknown;time?:unknown};
   if(typeof value.href!=='string'||typeof value.time!=='number'||Date.now()-value.time>600_000||value.time>Date.now())return null;
   if(!value.href.startsWith('/')||value.href.startsWith('//')||value.href.includes('\\'))return null;

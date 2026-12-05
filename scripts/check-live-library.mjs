@@ -6,7 +6,7 @@ const expected=await readFile('dist/index.html','utf8');
 const entry=expected.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
 assert(entry,'Missing local release entry');
 async function check(){
- for(const path of ['/','/private','/library','/overview','/movies','/tv-series','/movies/synthetic-route','/tv-series/synthetic-route']){
+ for(const path of ['/','/private','/library','/overview','/movies','/tv-series','/movies/synthetic-route','/tv-series/synthetic-route','/tags/synthetic','/collections/synthetic']){
   const response=await fetch(origin+path,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
   assert.equal(response.status,200);
   assert.match(response.headers.get('content-type')??'',/text\/html/);
