@@ -79,3 +79,23 @@
 .private-site .cinema-hero .hero-favourite{background:#0b1426e0}
 .private-site .cinema-hero .hero-favourite[aria-pressed=true]{background:#0b1426e0}
 @media(max-width:540px){.private-site .cinema-heading{padding:10px 12px;gap:8px}.private-site .cinema-hero .record-facts{padding:8px 10px}}
+
+/* Full-width scenic hero and exact Lucide cloud outline from the Novel Library. */
+.private-site .private-main:has(.record-detail){max-width:none;width:100%;padding-inline:clamp(12px,1.3vw,24px);padding-top:clamp(18px,2.6vw,42px)}
+.private-site .record-detail{max-width:none;width:100%}
+.private-site .cinema-hero .hero-favourite{position:absolute;top:18px;right:18px;z-index:3;margin:0}
+.private-site .cinema-hero .hero-favourite:focus-visible{outline:2px solid white;outline-offset:3px}
+.private-site .cinema-hero .record-overview{min-width:0}
+.private-site .cinema-hero .cinema-backdrop{opacity:1;filter:none;mask-image:none}
+.private-site .cinema-hero::before{background:linear-gradient(90deg,#08142640,transparent 65%)}
+.private-site a.cast-person{text-decoration:none;color:var(--screen-text);border-radius:9px}
+.private-site a.cast-person:hover strong{text-decoration:underline;text-underline-offset:3px;color:var(--screen-accent)}
+.private-site a.cast-person:hover .cast-portrait{border-color:var(--screen-accent);box-shadow:0 4px 14px #0003}
+.private-site .cloud-status-icon>svg{opacity:1}
+.private-site .cloud-status-dot{min-width:6px;min-height:6px;pointer-events:none}
+.private-site .cloud-status-dot.is-connected{background:#26d878;box-shadow:0 0 0 1px #065c35}
+.private-site .cloud-status-dot.is-disconnected{background:#f05e66;box-shadow:0 0 0 1px #7d2530}
+.private-site .cloud-status-dot.is-pending{background:#e0a83e;box-shadow:0 0 0 1px #875907}
+@media(min-width:1000px){.private-site .cinema-hero{grid-template-columns:minmax(220px,290px) minmax(0,1fr);gap:clamp(36px,5vw,94px);min-height:485px;padding:clamp(36px,4vw,70px)}.private-site .cinema-hero .private-cover{max-width:290px}.private-site .cinema-hero .record-overview{max-width:1000px}.private-site .cinema-hero h2{font-size:clamp(38px,4.4vw,68px)}}
+@media(max-width:999px){.private-site .cinema-hero{padding-top:60px}}
+@media(max-width:540px){.private-site .cinema-hero{padding-top:58px}.private-site .cinema-hero .hero-favourite{top:12px;right:12px}}
