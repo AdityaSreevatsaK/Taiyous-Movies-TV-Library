@@ -1,3 +1,4 @@
+import {validLabel,tagKey} from './tags';
 import { mediaKey, type VideoEntry, type VideoProgress } from '../domain/types';
 import { parseCatalogueDocument, parseProgressDocument } from '../domain/validation';
 
@@ -7,7 +8,7 @@ export interface PersonalRecord {
   schemaVersion: 2;
   entry: VideoEntry;
   progress: VideoProgress;
-  annotations: { rating: number | null; seasonRatings: SeasonRating[]; notes: string; favourite: boolean; collections?: string[] };
+  annotations: { rating: number | null; seasonRatings: SeasonRating[]; notes: string; favourite: boolean; collections?: string[]; personalTags?: string[] };
   history: ViewingEvent[];
 }
 const object = (value: unknown, fields: string[]): Record<string, unknown> => {
@@ -45,7 +46,7 @@ export function parsePersonalRecord(input: unknown): PersonalRecord {
   const entry = parseCatalogueDocument({schemaVersion: 1, entries: [o.entry]}).entries[0]!;
   const progress = parseProgressDocument({schemaVersion: 1, progress: [o.progress]}).progress[0]!;
   if (mediaKey(entry.kind, entry.id) !== mediaKey(progress.kind, progress.mediaId)) throw new Error('Mismatched progress identity');
-  const a = object(o.annotations, ['rating','seasonRatings','notes','favourite','collections']);
+  const a = object(o.annotations, ['rating','seasonRatings','notes','favourite','collections','personalTags']);
   if (typeof a.notes !== 'string' || a.notes.length > 10000 || typeof a.favourite !== 'boolean') throw new Error('Invalid annotations');
   const seasonRatings = bounded(a.seasonRatings, 100).map(value => {
     const s = object(value, ['seasonId','rating']);
@@ -59,13 +60,15 @@ export function parsePersonalRecord(input: unknown): PersonalRecord {
     return v;
   });
   if(collections) unique(collections.map(v=>v.normalize('NFKC').toLowerCase()));
+  const personalTags=a.personalTags===undefined?undefined:bounded(a.personalTags,50).map(v=>{if(!validLabel(v))throw new Error('Invalid personal tag');return v;});
+  if(personalTags)unique(personalTags.map(tagKey));
   const history = bounded(o.history, 10000).map(value => {
     const e = object(value, ['id','date','episodeId']);
     if (entry.kind === 'movie' && e.episodeId !== undefined) throw new Error('Movie cannot have episode history');
     return {id: opaque(e.id), date: viewingDate(e.date), ...(e.episodeId === undefined ? {} : {episodeId: opaque(e.episodeId)})};
   });
   unique(history.map(e => e.id));
-  return {schemaVersion: 2, entry, progress, annotations: {rating: a.rating === null ? null : rating(a.rating), seasonRatings, notes: a.notes, favourite: a.favourite, ...(collections === undefined ? {} : {collections})}, history};
+  return {schemaVersion: 2, entry, progress, annotations: {rating: a.rating === null ? null : rating(a.rating), seasonRatings, notes: a.notes, favourite: a.favourite, ...(collections === undefined ? {} : {collections}), ...(personalTags===undefined?{}:{personalTags})}, history};
 }
 export const recordKey = (r: PersonalRecord): string => mediaKey(r.entry.kind, r.entry.id);
 export function newPersonalRecord(entry: VideoEntry, now = new Date().toISOString()): PersonalRecord {
