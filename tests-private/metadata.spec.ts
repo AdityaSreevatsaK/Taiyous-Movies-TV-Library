@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('TMDB search shows activation errors, empty results and selectable matches inline',async({page})=>{
-  let mode:'disabled'|'empty'|'results'='disabled';
+  let mode:'disabled'|'empty'|'results'='disabled';let description='Provider description';
+  await page.route('https://images.unsplash.com/**',route=>route.fulfill({status:404}));
   const records: any[]=[];
   await page.route('**/api/private/**',async route=>{
     const url=new URL(route.request().url());
@@ -10,7 +11,7 @@ test('TMDB search shows activation errors, empty results and selectable matches 
       if(route.request().method()==='POST'){const op=route.request().postDataJSON();const remote={key:op.key,revision:op.baseRevision+1,value:op.value};records.push(remote);return route.fulfill({json:{status:'applied',remote}});}
       return route.fulfill({json:{records,next:null}});
     }
-    if(url.pathname.endsWith('/metadata/details'))return route.fulfill({json:{kind:'movie',id:'42',title:'Provider title',genres:['Provider genre'],synopsis:'Provider description',runtime:100,poster:'/synthetic.png',seasons:[]}});
+    if(url.pathname.endsWith('/metadata/details'))return route.fulfill({json:{kind:'movie',id:'42',title:'Provider title',genres:['Provider genre'],synopsis:description,runtime:100,poster:'/synthetic.png',seasons:[]}});
     if(url.pathname.endsWith('/metadata/poster'))return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jPfoAAAAASUVORK5CYII=','base64')});
     if(url.pathname.endsWith('/metadata')){
       if(mode==='disabled')return route.fulfill({status:503,json:{error:'Metadata provider not configured',code:'TMDB_TERMS_REQUIRED'}});
@@ -48,9 +49,12 @@ test('TMDB search shows activation errors, empty results and selectable matches 
   await page.getByRole('link',{name:'Open Synthetic match',exact:true}).click();
   await expect(page.getByText('Provider description',{exact:true})).toBeVisible();
   expect(records.length).toBe(1);
-  await page.reload();
+  const titleUrl=page.url();description='Updated live provider description';
+  await page.reload();await expect(page).toHaveURL(titleUrl);
   await expect(page.getByRole('heading',{name:'Synthetic match',exact:true})).toBeVisible();
+  await expect(page.getByText('Updated live provider description',{exact:true})).toBeVisible();
   await expect(page.getByText('Provider description',{exact:true})).toHaveCount(0);
+  expect(records.length).toBe(1);expect(records[0].value.entry).not.toHaveProperty('synopsis');expect(records[0].value.entry.genres).toEqual([]);
 });
 
 

@@ -31,3 +31,5 @@ Full-width hero regressions assert narrow gutters, top-right favourite bounds, n
 Notification regressions assert fixed top-right positioning, unchanged hero position, confirmed cloud values, preserved focus, dismiss/expiry, mobile bounds and no false success on lost write acknowledgement. Existing recovery tests verify nonzero pending counts in cloud disclosure.
 
 Route regression coverage: all section paths, kind-separated stable IDs, encoded opaque IDs, malformed paths, root/legacy aliases, native link hrefs, direct navigation, refresh, Back/Forward, missing titles, filtered overview links and mocked same-tab sign-in resumption without writes. Live anonymous smoke checks direct section/title shells while retaining seven API-denial checks. Real Hugging Face redirect acceptance remains owner verification.
+
+Returning from a title restores the originating shelf's in-memory filters for the current tab. Metadata reload regressions verify the same title URL, a newly fetched description and unchanged saved metadata (no additional record writes).

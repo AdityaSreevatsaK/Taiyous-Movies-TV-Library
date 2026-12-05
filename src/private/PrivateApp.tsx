@@ -62,6 +62,8 @@ export default function PrivateApp(){
   const [advanced,setAdvanced]=useState(route.preset!==null),[historyPage,setHistoryPage]=useState(1);
   const detailHeading=useRef<HTMLHeadingElement>(null);
   const returnFocus=useRef<string|null>(null);
+  // Keep one originating shelf's private filters in memory, never in history state or URLs.
+  const shelfReturn=useRef<{view:View;preset:Preset|null;query:string;filter:string;statusFilter:string;collection:string;genre:string;ratingFilter:string;sort:SortOrder;favourites:boolean;watchedEpisodes:boolean;advanced:boolean}|null>(null);
   const [preview,setPreview]=useState<{records:PersonalRecord[];skipped:string[]}|null>(null);
   const running=useRef(false);
   const storeRef=useRef<CloudLibrary|null>(null);
@@ -228,7 +230,7 @@ export default function PrivateApp(){
     try{
       if(running.current){setNotice('Synchronisation is running; try sign-out after it finishes.');return;}
       if((await db.list()).some(dirty)){setNotice('Resolve and synchronise all pending changes before signing out. Export a backup if needed.');return;}
-      running.current=true;setBusy(true);try{await logout();}finally{running.current=false;setBusy(false);}db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setAuth('Signed out');setAuthMissing(true);setCloudError(false);navigate('library');setPreview(null);clearMetadataSearch();setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice('Signed out');
+      running.current=true;setBusy(true);try{await logout();}finally{running.current=false;setBusy(false);}shelfReturn.current=null;db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setAuth('Signed out');setAuthMissing(true);setCloudError(false);navigate('library');setPreview(null);clearMetadataSearch();setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice('Signed out');
     }catch(error){setNotice(message(error));}
   }
   const visible=useMemo(()=>selectRecords(records,{query,kind:view==='movies'?'movie':view==='tv'?'tv':filter,status:view==='watchlist'?'planned':statusFilter,collection,genre,rating:ratingFilter,favourites,watchedEpisodes,sort}),[records,query,view,filter,statusFilter,collection,genre,ratingFilter,favourites,watchedEpisodes,sort]);
@@ -236,10 +238,11 @@ export default function PrivateApp(){
   const pageCount=Math.max(1,Math.ceil(visible.length/24)),currentPage=Math.min(page,pageCount);
   useEffect(()=>setPage(1),[query,filter,statusFilter,collection,genre,ratingFilter,favourites,watchedEpisodes,sort]);
   function resetFilters(){setQuery('');setFilter('all');setStatusFilter('all');setCollection('all');setGenre('all');setRatingFilter('all');setFavourites(false);setWatchedEpisodes(false);setSort('title');setPage(1);}
-  function applyRoute(next:LibraryRoute){setRoute(next);resetFilters();setAdvanced(next.preset!==null);setHistoryPage(1);setAddSelection(null);if(next.view!=='add')clearMetadataSearch();if(next.preset==='completed'||next.preset==='watching')setStatusFilter(next.preset);if(next.preset==='rated'){setRatingFilter('rated');setSort('rating');}if(next.preset==='favourites')setFavourites(true);if(next.preset==='episodes')setWatchedEpisodes(true);}
+  function applyRoute(next:LibraryRoute){setRoute(next);resetFilters();setAdvanced(next.preset!==null);setHistoryPage(1);setAddSelection(null);if(next.view!=='add')clearMetadataSearch();if(next.preset==='completed'||next.preset==='watching')setStatusFilter(next.preset);if(next.preset==='rated'){setRatingFilter('rated');setSort('rating');}if(next.preset==='favourites')setFavourites(true);if(next.preset==='episodes')setWatchedEpisodes(true);
+    if(!next.selectedKey){const previous=shelfReturn.current;shelfReturn.current=null;if(previous&&previous.view===next.view&&previous.preset===next.preset&&!next.unavailable){setQuery(previous.query);setFilter(previous.filter);setStatusFilter(previous.statusFilter);setCollection(previous.collection);setGenre(previous.genre);setRatingFilter(previous.ratingFilter);setSort(previous.sort);setFavourites(previous.favourites);setWatchedEpisodes(previous.watchedEpisodes);setAdvanced(previous.advanced);}}}
   function go(href:string){if(window.location.pathname+window.location.search!==href)history.pushState(null,'',href);applyRoute(parseRoute(window.location.pathname,window.location.search));window.scrollTo({top:0,behavior:'instant'});}
   function navigate(next:View,preset:Preset|null=null){if(!selectedKey)returnFocus.current=null;go(shelfUrl(next,preset));}
-  function openRecord(record:PersonalRecord){returnFocus.current='open-'+recordKey(record);go(titleUrl(record.entry));}
+  function openRecord(record:PersonalRecord){if(browsing&&!selectedKey)shelfReturn.current={view,preset:route.preset,query,filter,statusFilter,collection,genre,ratingFilter,sort,favourites,watchedEpisodes,advanced};else shelfReturn.current=null;returnFocus.current='open-'+recordKey(record);go(titleUrl(record.entry));}
   function clearFilters(){resetFilters();if(route.preset){history.replaceState(null,'',shelfUrl(view));setRoute(parseRoute(window.location.pathname,window.location.search));}}
   useEffect(()=>{const pop=()=>applyRoute(parseRoute(window.location.pathname,window.location.search));window.addEventListener('popstate',pop);return()=>window.removeEventListener('popstate',pop);},[]);
   const canEdit=online&&!busy&&auth==='Signed in';

@@ -34,3 +34,9 @@ test('unauthenticated deep link resumes after same-tab owner sign-in',async({pag
  await expect(page).toHaveURL(/\/tv-series\/series-route$/);await expect(page.getByRole('heading',{name:'Fictional route series',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>sessionStorage.getItem('taiyou-screen-return-route'))).toBeNull();expect(writes()).toBe(0);
 });
+
+test('returning from a title restores the originating shelf filters without exposing them in the URL',async({page})=>{
+ await mock(page);await page.goto('/library');await page.getByRole('button',{name:'More filters'}).click();await page.getByLabel('Search',{exact:true}).fill('Fictional route film');await page.getByLabel('Watch status').selectOption('completed');
+ await page.getByRole('link',{name:'Open Fictional route film'}).click();await expect(page).toHaveURL(/\/movies\/film-route$/);await page.goBack();await expect(page).toHaveURL(/\/library$/);await expect(page.getByLabel('Search',{exact:true})).toHaveValue('Fictional route film');await expect(page.getByLabel('Watch status')).toHaveValue('completed');await expect(page.getByRole('link',{name:'Open Fictional route series'})).toHaveCount(0);
+ await page.getByRole('link',{name:'Open Fictional route film'}).click();await page.getByRole('link',{name:'My Library',exact:true}).click();await expect(page.getByLabel('Search',{exact:true})).toHaveValue('Fictional route film');await expect(page.getByLabel('Watch status')).toHaveValue('completed');
+});
