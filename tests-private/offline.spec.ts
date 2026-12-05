@@ -22,7 +22,7 @@ test('authenticated library opens without a passphrase and saves to cloud only',
   await page.getByLabel('Title',{exact:true}).fill('Synthetic cloud film');
   await page.getByRole('button',{name:'Add title',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Synthetic cloud film'})).toBeVisible();
-  await expect(page.getByText(/0 pending/)).toBeVisible();
+  await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
   expect(records.size).toBe(1);
   await page.reload();
   await expect(page.getByRole('heading',{name:'Synthetic cloud film'})).toBeVisible();

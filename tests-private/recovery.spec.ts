@@ -38,7 +38,7 @@ test('two online devices preserve conflicting edits and explicitly resolve them'
     const pa=await a.newPage(),pb=await b.newPage();
     await open(pa,server.handler);await open(pb,server.handler);
     await pa.getByRole('button',{name:'Rate 9 out of 10',exact:true}).click();await expect.poll(()=>server.remote.value?.annotations.rating).toBe(9);
-    await expect(pa.getByText(/0 pending/)).toBeVisible();
+    await expect(pa.getByRole('button',{name:'Cloud connected'})).toBeVisible();
     await pb.getByRole('button',{name:'Rate 7 out of 10',exact:true}).click();
     await expect(pb.getByRole('heading',{name:'Sync conflict: '+title})).toBeVisible();
     await expect(pb.getByRole('button',{name:'Rate 7 out of 10',exact:true})).toHaveAttribute('aria-pressed','true');
@@ -48,7 +48,7 @@ test('two online devices preserve conflicting edits and explicitly resolve them'
     await expect(pb.getByRole('heading',{name:'Sync conflict: '+title})).toHaveCount(0);
     await expectSyncEnabled(pb);
     await expect.poll(()=>server.remote.value?.annotations.rating).toBe(7);
-    await expect(pb.getByText(/0 pending/)).toBeVisible();
+    await expect(pb.getByRole('button',{name:'Cloud connected'})).toBeVisible();
     await syncCloud(pa);
     await expect(pa.getByRole('button',{name:'Rate 7 out of 10',exact:true})).toHaveAttribute('aria-pressed','true');
     expect(server.remote.revision).toBe(3);expect(server.writes).toBe(2);
@@ -64,6 +64,6 @@ test('lost write acknowledgement is retried with no duplicate server revision',a
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByRole('status')).toContainText('Resolve and synchronise');
   await syncCloud(page);
-  await expect(page.getByText(/0 pending/)).toBeVisible();
+  await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
   expect(server.remote.revision).toBe(2);expect(server.writes).toBe(1);
 });
