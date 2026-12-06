@@ -1,9 +1,9 @@
 /* Novel Library-inspired organisation cards and hero actions. */
 .hero-memberships,.hero-tag-links ul{display:flex;align-items:center;flex-wrap:wrap;gap:7px;max-width:100%;min-width:0}
 .hero-tag-links ul{list-style:none;margin:0;padding:0}
-.hero-memberships{grid-column:1/-1;grid-row:1;justify-content:flex-end;padding-right:48px;z-index:2;margin-top:-18px}
+.hero-memberships{grid-column:1/-1;grid-row:1;justify-content:flex-end;padding-right:48px;z-index:2;margin-top:-18px;position:relative}
 .private-site .cinema-hero:has(.hero-memberships){row-gap:16px}
-.hero-memberships>span svg{width:14px;height:14px;vertical-align:middle}
+.hero-memberships>span .detail-card-icon{width:14px;height:14px;vertical-align:middle;position:static;color:inherit}
 .private-site .detail-card:has(>.detail-card-icon){position:relative}
 .detail-card-icon{position:absolute;top:22px;right:22px;color:var(--screen-muted)}
 .private-site .detail-card:has(>.detail-card-icon)>.detail-kicker{padding-right:28px}

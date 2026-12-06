@@ -6,7 +6,7 @@ type Result={scope:object|null;signature:string;index:Map<string,readonly string
 // Four workers share the artwork request limiter. Cancel on navigation/account change.
 export function useTagGenres(scope:object|null,signature:string,enabled:boolean){
  const [result,setResult]=useState<Result|null>(null),[retry,setRetry]=useState(0);
- const keys=signature?signature.split(','):[];
+ const total=signature?signature.split(',').length:0;
  useEffect(()=>{
   if(!scope||!enabled||!signature){setResult(null);return;}
   const controller=new AbortController(),signal=controller.signal,ids=signature.split(',');
@@ -25,5 +25,5 @@ export function useTagGenres(scope:object|null,signature:string,enabled:boolean)
   return()=>controller.abort();
  },[scope,signature,enabled,retry]);
  const current=enabled&&scope&&result?.scope===scope&&result.signature===signature?result:null;
- return {index:current?.index,checking:!!(enabled&&scope&&keys.length&&(current?.checked??0)<keys.length),failed:current?.failed??0,retry:()=>setRetry(n=>n+1)};
+ return {index:current?.index,checking:!!(enabled&&scope&&total&&(current?.checked??0)<total),failed:current?.failed??0,retry:()=>setRetry(n=>n+1)};
 }
