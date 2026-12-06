@@ -35,3 +35,5 @@ Route regression coverage: all section paths, kind-separated stable IDs, encoded
 Returning from a title restores the originating shelf's in-memory filters for the current tab. Metadata reload regressions verify the same title URL, a newly fetched description and unchanged saved metadata (no additional record writes).
 
 Personal organisation tests cover optional tag field and old-record compatibility, duplicate/invalid tag rejection, backup round trip, scoped links, cross-kind exact tag filtering, create collection with first title, existing membership, reload and mobile bounds. Real owner data is not used.
+
+Live-only genre regression checks a film and series whose saved genre arrays are empty, linked from the card and banner, matched after reload without writes, desktop collection alignment, card icons and mobile overflow. Existing tag and collection tests remain.

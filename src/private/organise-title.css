@@ -1,5 +1,13 @@
 /* Novel Library-inspired organisation cards and hero actions. */
-.hero-memberships,.hero-tag-links{display:flex;align-items:center;flex-wrap:wrap;gap:7px;max-width:100%;min-width:0}
+.hero-memberships,.hero-tag-links ul{display:flex;align-items:center;flex-wrap:wrap;gap:7px;max-width:100%;min-width:0}
+.hero-tag-links ul{list-style:none;margin:0;padding:0}
+.hero-memberships{grid-column:1/-1;grid-row:1;justify-content:flex-end;padding-right:48px;z-index:2;margin-top:-18px}
+.private-site .cinema-hero:has(.hero-memberships){row-gap:16px}
+.hero-memberships>span svg{width:14px;height:14px;vertical-align:middle}
+.private-site .detail-card:has(>.detail-card-icon){position:relative}
+.detail-card-icon{position:absolute;top:22px;right:22px;color:var(--screen-muted)}
+.private-site .detail-card:has(>.detail-card-icon)>.detail-kicker{padding-right:28px}
+.private-site .detail-card:has(>.detail-card-icon)>h3{padding-right:24px}
 .hero-memberships>span{font-size:10px;font-weight:750;letter-spacing:.1em;padding:6px 8px;background:#101928dc;color:#fff;border-radius:5px}
 .private-site :is(.hero-tag-links,.hero-memberships) a{display:inline-flex;max-width:100%;overflow-wrap:anywhere;color:white;text-decoration:none;font-size:12px;padding:6px 10px;background:#101928df;border:1px solid #ffffff9c;border-radius:6px}
 .private-site :is(.hero-tag-links,.hero-memberships) a:hover{text-decoration:underline;background:#364356}
@@ -33,4 +41,4 @@
 .collection-picker .picker-collections{max-height:220px;overflow:auto;display:grid;gap:8px;margin:16px 0}
 .picker-collections>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px;border:1px solid var(--screen-border);border-radius:8px}
 .picker-collections>div span{overflow-wrap:anywhere;min-width:0}
-@media(max-width:540px){.hero-memberships,.hero-tag-links{gap:5px}.collection-create-first{width:100%}.collection-create-first .field{max-width:none}.tag-add-form button{flex-shrink:0}}
+@media(max-width:540px){.hero-memberships,.hero-tag-links ul{gap:5px}.hero-memberships{padding-right:0;margin-top:0}.detail-card-icon{top:18px;right:18px}.collection-create-first{width:100%}.collection-create-first .field{max-width:none}.tag-add-form button{flex-shrink:0}}
