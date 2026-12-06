@@ -19,7 +19,7 @@
 .private-site .organise-chips>a{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;padding:8px 10px;font-size:12px;color:var(--screen-text);text-decoration:none;overflow-wrap:anywhere;background:var(--screen-pale);border:1px solid var(--screen-border);border-radius:7px}
 .organise-tag svg{flex:none}
 .private-site .organise-chips>a:hover{background:var(--screen-surface);text-decoration:underline}
-.tag-editor .tag-add-form>input{flex:1 1 140px;width:0;min-width:0}
+.private-site .tag-editor .tag-add-form>input{flex:1 1 140px;width:0;min-width:0;box-sizing:border-box;border:1px solid var(--screen-control);border-radius:9px;padding:12px 14px;background:var(--screen-bg);color:var(--screen-text);font-family:inherit;font-size:13px;line-height:1.4}
 .tag-editor .tag-add-form{align-items:stretch}
 .tag-add-form{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-top:6px}
 .tag-add-form .field{flex:1 1 140px;min-width:0}
