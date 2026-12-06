@@ -22,6 +22,12 @@ async function check(){
   assert.match(response.headers.get('cache-control')??'',/no-store/);
   assert.equal((await response.json()).error,'Sign-in required');
  }
- console.log('Live release entry, root/legacy and deep-link shells, headers and seven anonymous API denials verified. No owner data accessed.');
+ // Empty unauthenticated mutation requests cannot modify records or revoke sessions.
+ for(const path of ['/api/private/records','/api/private/logout','/api/private/logout-all']){
+  const response=await fetch(origin+path,{method:'POST',headers:{Origin:origin,'X-Taiyou-Request':'1','Content-Type':'application/json'},body:'{}',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+  assert.equal(response.status,401,'Anonymous mutation must be denied: '+path);assert.match(response.headers.get('cache-control')??'',/no-store/);await response.body?.cancel();
+ }
+ const invalid=await fetch(origin+'/api/private/callback?state=invalid&code=invalid',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});assert.equal(invalid.status,400);await invalid.body?.cancel();
+ console.log('Live release shell, security headers, seven anonymous read denials, three mutation denials and invalid OAuth callback verified. No owner data accessed.');
 }
 for(let attempt=1;attempt<=10;attempt++){try{await check();break;}catch(error){if(attempt===10)throw error;console.log('Release check '+attempt+': '+error.message);await new Promise(resolve=>setTimeout(resolve,15000));}}

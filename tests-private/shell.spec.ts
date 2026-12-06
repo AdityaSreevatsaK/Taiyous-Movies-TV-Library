@@ -63,7 +63,7 @@ test('a changed owner session cannot enable further edits',async({page})=>{
  await page.goto('/');await expect(page.getByRole('heading',{name:'Fictional screening'})).toBeVisible();
  owner='different-owner';await syncCloud(page);
  await expect(page.getByRole('button',{name:'Session expired'})).toBeVisible();
- await expect(page.getByRole('button',{name:'Add titles'})).toBeDisabled();expect(writes).toBe(0);
+ await expect(page.getByRole('heading',{name:'Library locked'})).toBeVisible();await expect(page.getByRole('heading',{name:'Fictional screening'})).toHaveCount(0);await expect(page.getByRole('button',{name:'Add titles'})).toHaveCount(0);expect(writes).toBe(0);owner='synthetic-owner';await page.getByRole('button',{name:'Unlock library'}).click();await expect(page.getByRole('heading',{name:'Fictional screening'})).toBeVisible();
 });
 
 test('palette contrast and control boundaries meet targeted contrast thresholds',async({page})=>{

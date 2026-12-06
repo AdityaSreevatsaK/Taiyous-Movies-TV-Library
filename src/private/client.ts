@@ -22,11 +22,12 @@ async function call(route:string,init?:RequestInit):Promise<Response>{
   }
   return response;
 }
-export async function getOwner():Promise<string>{
-  const data=await (await call('session')).json() as {owner?:unknown};
-  if(typeof data.owner!=='string'||!data.owner||data.owner.length>200)throw new Error('Invalid session');
-  return data.owner;
+export async function getSession():Promise<{owner:string;expiresAt?:number}>{
+  const data=await (await call('session')).json() as {owner?:unknown;expiresAt?:unknown};
+  if(typeof data.owner!=='string'||!data.owner||data.owner.length>200||data.expiresAt!==undefined&&(typeof data.expiresAt!=='number'||!Number.isSafeInteger(data.expiresAt)))throw new Error('Invalid session');
+  return {owner:data.owner,expiresAt:data.expiresAt as number|undefined};
 }
+export async function getOwner():Promise<string>{return (await getSession()).owner;}
 export async function pull(receive:(record:RemoteRecord)=>Promise<unknown>):Promise<void>{
   let cursor:string|null='';
   let pages=0;
@@ -46,7 +47,7 @@ export async function write(op:WriteOperation):Promise<WriteResult>{
   if(data.status!==(response.status===409?'conflict':'applied'))throw new Error('Invalid sync response');
   return {status:data.status,remote:parseRemote(data.remote)};
 }
-export async function logout(){await call('logout',{method:'POST',headers});}
+export async function logout(all=false){await call(all?'logout-all':'logout',{method:'POST',headers});}
 
 export async function metadata(kind:'movie'|'tv',query:string,signal?:AbortSignal):Promise<import('./tmdb').MetadataCandidate[]> {
   const response=await call('metadata?'+new URLSearchParams({kind,q:query}),{signal});
