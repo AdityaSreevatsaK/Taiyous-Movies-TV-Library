@@ -31,3 +31,8 @@ export class AuthThrottle {
   bucket.count++;return true;
  }
 }
+
+// Authenticate session cookie format and lifetime before spending any D1 read.
+export const SESSION_AGE=8*60*60;
+export async function issueSession(c:OAuthContext,now:number){const nonce=hex(crypto.getRandomValues(new Uint8Array(32))),expiry=now+SESSION_AGE;return {token:nonce+'.'+expiry+'.'+await mac(c,'session',nonce,expiry),expiry};}
+export async function validSession(c:OAuthContext,token:string,now:number){const m=/^([a-f0-9]{64})\.(\d{1,12})\.([a-f0-9]{64})$/.exec(token);if(!m)return false;const expiry=Number(m[2]);if(!Number.isSafeInteger(expiry)||expiry<=now||expiry>now+SESSION_AGE)return false;return crypto.subtle.verify('HMAC',await key(c),unhex(m[3]!),payload(c,'session',m[1]!,expiry));}

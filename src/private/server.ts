@@ -1,5 +1,5 @@
 import {readBoundedJson} from './bounded-json';
-import {issueOAuth,validateOAuth,AuthThrottle} from './auth-state';
+import {issueOAuth,validateOAuth,AuthThrottle,issueSession,validSession,SESSION_AGE} from './auth-state';
 import { D1Records, type PrivateDatabase } from './d1';
 import {searchMetadata,MetadataProviderError} from './tmdb';
 import {getDetails,getSeason,validPoster} from './enrichment';
@@ -19,7 +19,6 @@ type Config = {origin:string; clientId:string; secret:string; owner:string; db:P
 const sessionCookie = '__Host-taiyou-screen-session';
 const stateCookie = '__Host-taiyou-screen-oauth';
 const now = () => Math.floor(Date.now()/1000);
-const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
 async function digest(s:string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
 }
@@ -28,7 +27,6 @@ async function challenge(s:string) {return btoa(String.fromCharCode(...await dig
 const tokenPattern = /^[a-f0-9]{64}$/;
 const authThrottle=new AuthThrottle();
 const sessionHash=(token:string)=>hash('taiyou-session-v2:'+token);
-const sessionAge=8*60*60;
 function allowAuth(req:Request,c:Config,path:string){const ip=req.headers.get('CF-Connecting-IP');return authThrottle.allow(c.origin+':'+path+':'+(ip&&ip.length<=64?ip:'unknown'),now());}
 function cookie(req:Request,name:string):string {
   return (req.headers.get('Cookie')??'').split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='))?.slice(name.length+1)??'';
@@ -58,7 +56,7 @@ function config(env:PrivateEnv,url:URL):Config|null {
 }
 async function session(req:Request,c:Config):Promise<{expires:number}|null> {
   const t=cookie(req,sessionCookie);
-  if(!tokenPattern.test(t)) return null;
+  if(!await validSession(c,t,now())) return null;
   const row=await c.db.prepare('SELECT owner_subject, expires FROM private_sessions WHERE token_hash = ? AND expires > ?').bind(await sessionHash(t),now()).first<{owner_subject:string;expires:number}>();
   return row?.owner_subject===c.owner?{expires:row.expires}:null;
 }
@@ -89,11 +87,11 @@ async function callback(req:Request,url:URL,c:Config,request:typeof fetch):Promi
   const consumed=await c.db.prepare('INSERT INTO oauth_attempts (state_hash,verifier,expires) VALUES (?,?,?) ON CONFLICT(state_hash) DO NOTHING RETURNING state_hash').bind(stateHash,'',attempt.expiry).first();
   if(!consumed)return respond({error:'Expired or consumed login attempt'},400);
   const prior=cookie(req,sessionCookie);
-  if(tokenPattern.test(prior)) await c.db.prepare('DELETE FROM private_sessions WHERE token_hash = ? RETURNING token_hash').bind(await sessionHash(prior)).first();
-  const t=random(), age=sessionAge;
+  if(await validSession(c,prior,now())) await c.db.prepare('DELETE FROM private_sessions WHERE token_hash = ? RETURNING token_hash').bind(await sessionHash(prior)).first();
+  const {token:t,expiry}=await issueSession(c,now());
   await c.db.prepare('DELETE FROM private_sessions WHERE expires <= ? RETURNING token_hash').bind(now()).first();
-  await c.db.prepare('INSERT INTO private_sessions (token_hash,owner_subject,expires) VALUES (?,?,?) RETURNING token_hash').bind(await sessionHash(t),c.owner,now()+age).first();
-  return redirect('/private',[setCookie(sessionCookie,t,age),setCookie(stateCookie,'',0)]);
+  await c.db.prepare('INSERT INTO private_sessions (token_hash,owner_subject,expires) VALUES (?,?,?) RETURNING token_hash').bind(await sessionHash(t),c.owner,expiry).first();
+  return redirect('/private',[setCookie(sessionCookie,t,SESSION_AGE),setCookie(stateCookie,'',0)]);
 }
 async function body(req:Request):Promise<unknown> {
   if(req.headers.get('Content-Type')?.toLowerCase().split(';')[0]?.trim()!=='application/json') throw new Error('JSON required');

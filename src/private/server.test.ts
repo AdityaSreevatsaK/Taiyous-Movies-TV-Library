@@ -21,3 +21,5 @@ describe('private HTTP boundary',()=>{
     expect(outbound).not.toHaveBeenCalled();
   });
 });
+
+it('rejects fabricated session cookies without D1 or provider calls',async()=>{const outbound=vi.fn<typeof fetch>();const fake='a'.repeat(64)+'.'+(Math.floor(Date.now()/1000)+600)+'.'+'b'.repeat(64);for(const token of ['a'.repeat(64),fake]){const result=await privateApi(req('/api/private/records',{headers:{Cookie:'__Host-taiyou-screen-session='+token}}),config,outbound);expect(result.status).toBe(401);}expect(db.prepare).not.toHaveBeenCalled();expect(outbound).not.toHaveBeenCalled();});

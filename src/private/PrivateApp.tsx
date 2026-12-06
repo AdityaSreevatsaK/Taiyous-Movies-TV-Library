@@ -238,9 +238,10 @@ export default function PrivateApp(){
     if(!db)return;
     try{
       if(running.current){setNotice('Synchronisation is running; try sign-out after it finishes.');return;}
-      if((await db.list()).some(dirty)){setNotice('Resolve and synchronise all pending changes before signing out. Export a backup if needed.');return;}
-      if(all&&!window.confirm('Sign out all devices? You will need to sign in again.'))return;
-      running.current=true;setBusy(true);try{await logout(all);}finally{running.current=false;setBusy(false);}shelfReturn.current=null;db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setExpiresAt(undefined);setAuth('Signed out');setAuthMissing(true);setCloudError(false);navigate('library');setPreview(null);clearMetadataSearch();setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice(all?'Signed out on all devices':'Signed out');
+      const pending=(await db.list()).some(dirty);
+      if(pending&&!all){setNotice('Resolve and synchronise all pending changes before signing out. Export a backup if needed.');return;}
+      if(all&&!window.confirm(pending?'Sign out all devices? Unsaved changes will be locked in this tab until you sign in again. Do not close this tab.':'Sign out all devices? You will need to sign in again.'))return;
+      running.current=true;setBusy(true);try{await logout(all);}finally{running.current=false;setBusy(false);}if(all&&pending){setExpiresAt(undefined);setAuth('Session expired');setSuccess(null);setNotice('');return;}shelfReturn.current=null;db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setExpiresAt(undefined);setAuth('Signed out');setAuthMissing(true);setCloudError(false);navigate('library');setPreview(null);clearMetadataSearch();setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice(all?'Signed out on all devices':'Signed out');
     }catch(error){setNotice(message(error));}
   }
   const genreSignature=useMemo(()=>[...new Set(records.map(genreIdentity).filter((key):key is string=>!!key&&/^(movie|tv):[1-9]\d{0,14}$/.test(key)))].sort().join(','),[records]);
