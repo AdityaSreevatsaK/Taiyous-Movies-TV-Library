@@ -19,6 +19,7 @@ describe('OAuth and private HTTP integration (mock provider, local SQLite)',()=>
     try{
       const login=await privateApi(make('login'),env,provider);
       expect(login.status).toBe(303);
+      expect(sqlite.prepare('SELECT COUNT(*) AS count FROM oauth_attempts').get().count).toBe(0);
       const auth=new URL(login.headers.get('Location'));
       const state=auth.searchParams.get('state');
       expect(auth.searchParams.get('code_challenge_method')).toBe('S256');
@@ -32,7 +33,8 @@ describe('OAuth and private HTTP integration (mock provider, local SQLite)',()=>
       expect(provider).toHaveBeenCalledTimes(2);
       const session=getCookie(accepted,'__Host-taiyou-screen-session');
       const headers={Cookie:session};
-      expect(await (await privateApi(make('session',{headers}),env)).json()).toEqual({owner:'owner-123'});
+      expect(await (await privateApi(make('session',{headers}),env)).json()).toMatchObject({owner:'owner-123',expiresAt:expect.any(Number)});
+      expect(accepted.headers.getSetCookie().join(';')).toContain('Max-Age=28800');
       expect(await (await privateApi(make('records',{headers}),env)).json()).toEqual({records:[],next:null});
       expect((await privateApi(make('logout',{method:'POST',headers:{...headers,Origin:'https://other.example','X-Taiyou-Request':'1'}}),env)).status).toBe(403);
       expect((await privateApi(make('logout',{method:'POST',headers:{...headers,Origin:origin,'X-Taiyou-Request':'1'}}),env)).status).toBe(200);
@@ -141,4 +143,11 @@ describe('login initiation browser boundary',()=>{
       expect(accepted.status).toBe(303);expect(provider).not.toHaveBeenCalled();
     }finally{sqlite.close();}
   });
+});
+
+it('does not allocate DB rows before verified ownership, rejects tampered state and revokes all sessions',async()=>{
+ const {sqlite,db}=database();const env={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db};const provider=vi.fn(async url=>String(url).endsWith('/token')?Response.json({access_token:'synthetic-token'}):Response.json({sub:'owner-123'}));
+ try{async function begin(){const login=await privateApi(make('login', {headers:{'CF-Connecting-IP':'192.0.2.123'}}),env,provider);return {state:new URL(login.headers.get('Location')).searchParams.get('state'),cookie:getCookie(login,'__Host-taiyou-screen-oauth')};}async function finish(a){return privateApi(make('callback?code=synthetic-code&state='+a.state,{headers:{Cookie:a.cookie,'CF-Connecting-IP':'192.0.2.123'}}),env,provider);}
+ const a=await begin();expect(sqlite.prepare('SELECT COUNT(*) AS count FROM oauth_attempts').get().count).toBe(0);const bad={...a,cookie:a.cookie.slice(0,-1)+(a.cookie.endsWith('a')?'b':'a')};expect((await finish(bad)).status).toBe(400);expect(provider).not.toHaveBeenCalled();const one=getCookie(await finish(a),'__Host-taiyou-screen-session');const two=getCookie(await finish(await begin()),'__Host-taiyou-screen-session');expect(one).not.toBe(two);expect(sqlite.prepare('SELECT COUNT(*) AS count FROM private_sessions').get().count).toBe(2);const req=(cookie,originValue)=>make('logout-all',{method:'POST',headers:{Cookie:cookie,Origin:originValue,'X-Taiyou-Request':'1'}});expect((await privateApi(req(one,'https://other.example'),env)).status).toBe(403);expect((await privateApi(req(one,origin),env)).status).toBe(200);for(const Cookie of [one,two])expect((await privateApi(make('records',{headers:{Cookie}}),env)).status).toBe(401);expect(sqlite.prepare('SELECT COUNT(*) AS count FROM private_sessions').get().count).toBe(0);
+ }finally{sqlite.close();}
 });

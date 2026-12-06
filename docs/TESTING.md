@@ -37,3 +37,5 @@ Returning from a title restores the originating shelf's in-memory filters for th
 Personal organisation tests cover optional tag field and old-record compatibility, duplicate/invalid tag rejection, backup round trip, scoped links, cross-kind exact tag filtering, create collection with first title, existing membership, reload and mobile bounds. Real owner data is not used.
 
 Live-only genre regression checks a film and series whose saved genre arrays are empty, linked from the card and banner, matched after reload without writes, desktop collection alignment, card icons and mobile overflow. Existing tag and collection tests remain.
+
+Security tests cover signed state binding/expiry, tamper rejection, zero login-start database allocation, verified state consumption and replay, eight-hour sessions, owner-wide revocation, cross-origin denial and client privacy lock/recovery. Live smoke includes anonymous mutation denial and invalid callback without owner data. Redacted full reachable Git history scanning and pinned workflow actions are mandatory. No load testing against production.
