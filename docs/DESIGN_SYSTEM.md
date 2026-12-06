@@ -1,22 +1,19 @@
-# Visual, Interaction and Accessibility Guidelines
+# Visual, interaction and accessibility guidelines
 
-## North star
-A polished, warm editorial personal library. Prefer restrained surfaces, strong media cover art, generous spacing and consistent hierarchy over dashboards filled with controls. The existing Novel Library is inspiration only; do not copy its full implementation wholesale.
+## Approved direction
 
-## Starter tokens
-The PR #2 `src/styles.css` uses an editorial dark background (#0d151c), card surfaces (#17252d), light text and muted gold (#e8c994). All poster surfaces are purely synthetic CSS artwork, not licensed film stills or downloaded covers. These are **starter tokens**, not a final universal theme API. Future themes (sepia, light, dark, plum) require semantic CSS variables, contrast checks and explicit owner approval.
+Novel Library-inspired cinematic, restrained editorial layout, without importing a sibling runtime or changing its code. Four production palettes only: Charcoal default, Plum, Sage, Sepia. Semantic tokens and local theme handling live in [themes.css](../src/private/themes.css) and [themes.ts](../src/private/themes.ts). Preserve exact approved Sun assets and provenance in [BRANDING.md](BRANDING.md).
 
-## Layout and responsiveness
-Build mobile first: 320px, 375px, 390px phones; 768px tablet; 1280/1440/1920 desktop. Maintain touch targets of about 44 CSS pixels where practical. Avoid horizontal scrolling, fixed-width modal overflow, clipped tooltips, cramped shelf layouts and controls stacked beside long titles. Preserve aspect ratios of legitimate covers. Use scrollable dialogs with a visible Close action and escape/focus management.
+- Poster-first catalogue with responsive six/five/four/three/two-column rhythm. Title pages have near-full-width scenic background (not cropped actor stills), narrow gutters, original image brightness, local translucent title/facts panels and real poster.
+- Upper-right heart and collection links, readable status/rating controls, one alphabetical linked tag list. Personal tags and genres share identical chips; removal lives in Metadata and notes.
+- Below hero, left information/tags/collections/management/notes cards with outline info/tag/star icons; right synopsis, cast, season counts and history, plus film viewing log where applicable. Do not restore episode tracking UI unless explicitly requested.
+- Icon-only cloud disclosure with truthful status dot and refresh inside. No redundant breadcrumbs, zero-count banner or routine saved-to-cloud banner. Fixed top-right translucent confirmations only on actual save acknowledgement; dismissible notices, no layout movement.
+- Accessible compact add-title and collection native dialogs, Escape, focus restoration, no write before confirmation. Native anchors for navigation and filmography links; stable routes. TMDB notice and logo in About & credits, not repeated in footer.
 
-## Behaviour
-A visible control must perform the stated action. Do not render inactive search, settings, import, sync or playback buttons. Empty state must explicitly say no data is connected. Explain ratings 1–10 with the existing novel scale when adopted; don't assume zero means unrated.
+## Responsive and accessible
 
-## Accessibility
-Semantic landmarks, labelled inputs, consistent focus rings, keyboard navigation, reduced-motion support, readable high-contrast text, aria-current for the sole selected navigation item, and meaningful text alternatives for covers. Do not depend on colour alone for connected/disconnected state.
-
-## Domain notes
-Movies and TV series are discriminated domain types. Movies have watched/unwatched and optional watch dates; TV series have seasons/episodes, specials, uneven release orders and watched episode IDs.
+Check 320/375/390/768/1280px, larger desktop as appropriate; no horizontal overflow, touching buttons, clipped titles or hidden controls. Maintain about 44px targets where practical, semantic landmarks, labelled inputs, aria-current, keyboard focus, readable contrast, reduced motion and clear empty/loading/offline/error states. Never depend on colour alone. Existing automated contrast tests are not WCAG certification.
 
 ## Performance
-Use responsive images, lazy decoding, bounded preloading and virtualised large lists. Avoid shipping unnecessary media assets in the frontend bundle. Measure improvements instead of guessing. Never introduce client-side code that repeatedly fetches private data on every keystroke or navigation event.
+
+Keep JS <=400000 and CSS <=70000 bytes; remove unused styles instead of raising limits by default. Responsive images and lazy loading, shared four-request limiter, cancellation, page 24 titles, no durable provider cache or excessive background requests. See [testing](TESTING.md) and [catalogue guide](PRIVATE_CATALOGUE.md).

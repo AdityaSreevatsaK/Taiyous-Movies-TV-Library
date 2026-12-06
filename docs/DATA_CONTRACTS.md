@@ -1,33 +1,52 @@
-# Movies & TV Data Contracts, Identity and Migration
+# Data contracts, identity and migration
 
-**Current PR #2 implementation:** `src/domain/types.ts`, `src/domain/validation.ts` and `src/domain/progress.ts`. The v1 contract is implemented as an in-memory parse/serialise boundary with strict tests. **There is no deployed persisted schema, user data or migration yet.**
+## Authoritative schema
 
-## Core entities
-MovieEntry, TelevisionEntry, VideoEntry, MovieProgress, TelevisionProgress
-Movies and TV series are discriminated domain types. Movies have watched/unwatched and optional watch dates; TV series have seasons/episodes, specials, uneven release orders and watched episode IDs.
+Production persists `PersonalRecord` v2, defined in [records.ts](../src/private/records.ts). Nested entries and progress use the strict v1 domain validators in [validation.ts](../src/domain/validation.ts) and [types.ts](../src/domain/types.ts). V1 standalone catalogue/progress documents remain supported domain shapes, not the production backup format.
 
-## Stable identity
-Use immutable opaque IDs scoped to this media kind; never use mutable titles, list positions or episode labels as keys. Keep external provider IDs in optional source/provenance records rather than replacing local IDs. Preserve aliases, rename history and canonical IDs when imports change.
+| Field | Contract |
+| --- | --- |
+| schemaVersion | 2 |
+| entry | movie or tv; opaque local id, title, aliases, saved genres; optional releaseYear, synopsis, sourceIds, artwork provenance; movie runtimeMinutes or TV seasons/episodes |
+| progress | kind and mediaId must match entry; explicit status and updatedAt; film watched and optional watchDates; TV watchedEpisodeIds |
+| annotations | rating integer 1–10 or null, favourite boolean, notes up to 10000 characters, seasonRatings up to 100 (TV only), optional collections and personalTags |
+| history | Up to 10000 distinct viewing events, each opaque id and civil date YYYY-MM-DD or null; optional episodeId for TV only |
 
-## Ownership of fields
-- **Public descriptive metadata:** title, alternative names, genres, release information and licensed artwork references; verify provenance and terms.
-- **Private personal data:** ratings (integer 1–10; absent means unrated), annotations, tags, watch/read state, custom collections and updated timestamps. This must never be published to static bundles.
-- **Protected asset references:** images or files, manifests, checksums, rights/provenance; do not use arbitrary remote URLs as trusted assets.
-- **Sync metadata:** opaque revision, updatedAt, tombstones, origin/device identifier if required and conflict records, separate from display data.
+Movie statuses: planned, completed, dropped. TV statuses: planned, watching, completed, paused, dropped. New records are planned/unrated, not favourite, empty notes/history; explicit completed film sets watched true. No inferred date or episode events. Legacy season ratings, slots and checked IDs are preserved even if absent from live provider results. Current UI does not expose episode tracking edits.
 
-## Versioning and validation
-The proposed v1 **catalogue document** is `{schemaVersion: 1, entries: VideoEntry[]}` and the proposed independent **progress document** is `{schemaVersion: 1, progress: VideoProgress[]}`. Every entry/progress record has its own `kind: 'movie' | 'tv'` discriminator; identity is namespaced `kind:localId`, not title/provider ID. `MovieProgress` has `watched`, `status`, optional ISO watch dates and `updatedAt`; `TelevisionProgress` has `watchedEpisodeIds`, explicit status and `updatedAt`. Source metadata IDs and artwork provenance are separate fields and must not replace local IDs. The runtime parser rejects unknown fields and future schemas, invalid types/dates/IDs, duplicate movie/TV identities, duplicate season IDs and duplicate episode IDs across a series. `serialize*Document` validates first. Unknown watched IDs from a changed provider catalogue are retained but **not counted as known watched episodes**. Future private persistence must add server-side revisions, version-to-version migrations, approved backups, access control and tested restores; it does not exist today.
+Local record key is `kind:id` (ID 2–100 allowed characters per validator). Provider IDs are references, not keys. Reject unknown fields, invalid versions, duplicate IDs, invalid dates and mismatched progress. Do not modify saved personal information on metadata browsing. Live TMDB descriptive fields are transient, not persisted on provider linking; manual fields are supported. See [ADR-010](adr/010-transient-provider-metadata.md).
 
-## Progress and edge cases
-A film is watched as one work; TV progress is a set of watched episode IDs. A shared 'last position' field cannot represent both correctly.
-Maintain atomic record-level updates when multiple devices edit; compare remote version before write. Support 'unrated', unknown episode count, missing chapters, deleted records, stale local caches, out-of-order updates and offline divergence. Do not infer an irreversible completion event from a title match.
+Personal tags: optional array up to 50, each up to 45 characters, normalised NFKC/case/whitespace uniqueness; no slashes or control characters. Collections: optional up to 30 names per title, each up to 80 characters, case-insensitive NFKC uniqueness; new UI-created names also validate route-safe labels. Old records can omit both arrays. Collections have no independent row, empty standalone collection or hierarchy. Removing membership does not remove a title.
 
-## Storage contract
-Keep private viewing history distinct from public metadata; record source and attribution for imported metadata/artwork.
-Shared Core's `MediaIdentity` is a potential exchange boundary, not a replacement for this repository's current types. Do not import the Novel Library's 24-character EPUB hashes into movies & tv as a universal ID format.
+## D1 and synchronisation
 
-## Privacy and deletion
-Distinguish reversible removal from a shelf, clearing an offline cache, soft-deleting personal metadata and permanent deletion of originals. Permanent deletion requires explicit owner action, confirmation of affected objects, backups and a tested recovery path. Never cascade across other media repos.
+[migrations/0001_private_records.sql](../migrations/0001_private_records.sql) and [0002_private_auth.sql](../migrations/0002_private_auth.sql) define existing tables:
+- private_records: owner_subject + media_key primary key, revision, value_json (null tombstone), last_operation.
+- oauth_attempts: state_hash, verifier (legacy column; now blank for consumed verified owner state), expiry.
+- private_sessions: token_hash, owner_subject, expiry; indexed expiry.
 
-## Next schema work
-Proposed runtime parsers, fixtures and negative tests now exist in PR #2. Next: approve ADR-006, design authenticated per-record revision-guarded storage and provider attribution/licensing; add controlled version migration with immutable backup/restore tests, intentional offline policy and error handling. This branch renders fictional fixtures only; no private data is connected.
+The owner is supplied by verified server config/session, never request body. Record values capped at 500000 UTF-8 bytes. GET records is cursor-paginated at 20 rows. Write operation includes id, key, baseRevision, value (record or null). Base revision 0 inserts only absent row; CAS updates the expected revision. Same last operation and value can acknowledge a lost response; otherwise return conflict with current remote. Retain tombstones and both conflict versions; never silently overwrite. Global duplicate prevention across concurrent distinct IDs is not guaranteed. See [sync.ts](../src/private/sync.ts), [d1.ts](../src/private/d1.ts).
+
+## API boundary
+
+All routes below use /api/private prefix. Enabled owner session required except readiness/login/callback. Mutations require POST, exact same Origin and X-Taiyou-Request: 1. Record body is bounded JSON. Read responses and provider images are no-store.
+
+| Method and path | Purpose |
+| --- | --- |
+| GET /readiness | Disabled-only configuration/schema probe, special request header |
+| GET /login, /callback | Owner OAuth navigation; signed state, PKCE and one-time verified owner consumption |
+| GET /session | Owner and expiry |
+| GET /records?after=… | Paginated remote records |
+| POST /records | Revision-guarded operation and applied/conflict result |
+| POST /logout, /logout-all | Revoke current or all owner sessions |
+| GET /metadata | kind + q search |
+| GET /metadata/details | kind + id, optional include=cast |
+| GET /metadata/season | provider id + season number |
+| GET /metadata/poster | validated path, optional backdrop size |
+| GET /metadata/logo | fixed provider attribution asset |
+
+See [server.ts](../src/private/server.ts) for exact parsing/statuses. Auth failure 401; forbidden 403; disabled service 503; auth throttling 429. No public records endpoint.
+
+## Import and export
+
+JSON backup is `{schemaVersion: 2, records: PersonalRecord[]}` (up to 10000 records and 20 million input characters). Export is plaintext; keep private. Import preview merges only new records, checks local identity, normalized kind/title/year and provider identity; tombstones reserve IDs and differences are skipped, not automatically merged. CSV headers require title, kind (movie/tv), optional year, rating, status, watch_date, notes. XLSX first worksheet uses the same contract; formulas, unsafe archives/relationships and legacy XLS rejected. See [csv.ts](../src/private/csv.ts), [xlsx.ts](../src/private/xlsx.ts), [import-merge.ts](../src/private/import-merge.ts). No production migration in latest release. Schema changes require reviewed ADR, compatibility tests, backup and isolated restore; do not reapply initial SQL to existing database.

@@ -1,14 +1,13 @@
-# Repository Metadata and Owner Settings
+# Repository metadata and owner settings
 
-**Repository:** https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library  
-**Recommended description:** Personal movies and TV series tracker with watchlists, seasons, episodes and progress.  
-**Visibility:** **Public (observed via GitHub API on 18 November 2026)**. It was private on creation, but later visibility was changed outside this PR. This session has not changed visibility or edited repository settings. Owner should confirm whether public is intentional before connecting any private data.  
-**Default branch:** master.  
-**Topics:** movies, tv-series, watchlist, react, typescript, personal-library.  
-**Homepage URL:** use `https://taiyous-movies-tv-library.pages.dev/` **only after Cloudflare confirms a successful deployment**. Otherwise leave blank.
+Verified via GitHub API on 6 December 2026: repository public, default master, description and homepage unset, topics empty. Production shell verified; repository visibility does not grant access to private D1 records. No settings changed by this documentation work.
 
-These metadata values are proposed here because the connected GitHub integration cannot edit repository settings/descriptions directly. The owner can paste them in **GitHub → Repository → Settings → General → Description / Website / Topics**.
+Suggested GitHub About values (owner can edit via repository About gear):
 
-Recommended protections: require PR before merging when appropriate; require passing typecheck/test/build once CI is green; disable unreviewed force-push and branch deletion; use least-privilege `GITHUB_TOKEN`; keep secret scanning and dependency alerts enabled. Do not disable protections to mask regressions.
+- Description: Private personal movie and TV library with watchlists, ratings, tags, collections and cloud synchronisation.
+- Website: https://taiyous-movies-tv-library.pages.dev/
+- Topics: movies, tv-series, watchlist, personal-library, react, typescript, cloudflare-pages, cloudflare-d1.
 
-PR #2 was merged with a reviewed npm lockfile, `npm ci`, unit/browser/build checks and a production-dependency audit. Owner-approved **Cloudflare Pages public synthetic demo** uses Git-linked automatic deployment from `master`; this is not an approved real-data release. No paid API tokens or private production data are configured.
+The available GitHub connector can read but does not expose an edit-repository-metadata action. Do not claim these values are applied. Public visibility remains unchanged; making a repo private does not protect already-public deployments.
+
+Recommended: require PR and passing quality/secrets/browser gates, restrict force-push/deletion, least-privilege token, secret scanning and dependency alerts. Verify account MFA and branch protection in the dashboard. Cloudflare Access and preview inventory are separate operator settings. See [operations](OPERATIONS.md), [security](SECURITY.md) and [release evidence](RELEASE_CANDIDATE.md).

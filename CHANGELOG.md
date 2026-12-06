@@ -1,0 +1,26 @@
+# Changelog
+
+This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
+
+## 6 December 2026: documentation reconciliation (unreleased until PR merged)
+
+Refresh active documentation and agent/contributor guidance against production security baseline; distinguish historical setup, current release evidence and open operator checks.
+
+## 6 December 2026: security hardening
+
+- [#26](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/pull/26): signed state and session cookies, no login-start DB writes, verified state replay marker, bounded local auth throttle, eight-hour expiry, revoke all, privacy lock with draft preservation, immutable CI pins, redacted history scan, expanded anonymous smoke. Merged e001831e; [master CI](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/actions/runs/47666211246) and [live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/actions/runs/47666211229) passed. Two legacy probes failed; see [release evidence](docs/RELEASE_CANDIDATE.md). One-time sign-in required; no migration.
+- [#25](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/pull/25): identical alphabetical tag chips and separate personal-tag removal.
+- [#24](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/pull/24): live genre navigation, collection strip and card icons.
+- [#23](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/pull/23): personal tags, collection picker and create-with-first-title flow.
+
+## Earlier December 2026: editorial tracker
+
+- [#22](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/pull/22): stable URLs, native links, browser history, refresh and sign-in return.
+- [#21](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/pull/21): floating action notifications, no layout shifts.
+- [#20](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/pull/20): optional add-title details dialog, full-width scenic hero, favourite top right, actor links and cloud icon parity.
+- [#19](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/pull/19): genre completeness and banner controls/visibility.
+- Earlier redesign and foundation PRs: cloud-only D1 tracking, independent HF OAuth, transient TMDB, private shell, four themes, guided matching, responsive detail UI and read-only season summary. See [decision register](docs/DECISIONS.md) and Git history.
+
+## November 2026: foundation
+
+Initial fictional tracker, distinct movie/TV domain contracts and synthetic checks. Historical [implementation](docs/IMPLEMENTATION_STATUS_2026-11-18.md) and [validation](docs/VALIDATION_STATUS_2026-11-18.md) reports are retained.

@@ -1,28 +1,16 @@
-# Contributing and AI Agent Collaboration
+# Contributing and AI agent collaboration
 
-## Project scope
-This repository owns movie/series domain, local search and initial UI. Refer to `AGENTS.md` and all `docs/*.md` before editing. Other Taiyou repositories have independent owners and release processes.
+Follow [AGENTS.md](AGENTS.md) and the [documentation index](docs/README.md). This repository owns its production tracker, Cloudflare Functions, data contracts, authentication, metadata integration and tests; not sibling libraries or account administration.
 
-## Starting a task
-1. Inspect latest `master`, branches, open PRs and CI; identify whether a previous session is already modifying these files.
-2. Read `README.md`, `AGENTS.md`, architecture, data contracts, security, roadmap and the dedicated session handover.
-3. Reproduce the real issue, write precise acceptance criteria, estimate data/privacy/performance effects and identify affected users.
-4. Create a short-lived branch from latest master. Keep the diff focused.
-5. Implement with unit tests and appropriate browser/integration evidence; update docs as source contracts evolve.
-6. Open a PR explaining problem, approach, tests, compatibility, security impact and rollback. Never claim unrun tests passed.
-7. Merge only when acceptable under current owner policy and after correctly assessing CI outcomes. Record actual merge SHA and deployment separately.
+## Workflow
 
-## Local validation
-Node 22+, use the committed lockfile: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, `npm run check:bundle`; install Chromium with `npx playwright install chromium` and run `npm run test:e2e`. Refresh `package-lock.json` with `npm install` only when intentionally changing reviewed dependencies. CI additionally audits production dependencies.
+1. Inspect live master, issues, open PRs, active work and evidence. Use a short-lived isolated branch and specify acceptance conditions.
+2. Keep changes focused, preserve existing personal data and use strict TypeScript, runtime validation, accessible React components and bounded network calls.
+3. Run the commands in [README.md](README.md) and all relevant gates in [TESTING.md](docs/TESTING.md). Node 22+, npm ci; change the lockfile only for intentional reviewed dependency updates. CI includes full and production npm audits and a redacted reachable-history secret scan.
+4. Update the canonical affected docs, ADRs for contract/security decisions and [CHANGELOG.md](CHANGELOG.md). Record compatibility, actual checks, risk, rollback and any operator action.
+5. Open a PR using the template; review exact combined head and synthetic screenshots for UI work. Merge only with passing required checks and owner-authorised scope. Verify master CI and live smoke after merge.
+6. State what remains unverified. Actual authenticated acceptance is not implied by an anonymous check.
 
-## Security and data
-No private media, real personal records, credentials, OAuth tokens or owner passphrases in Git, log files, PR descriptions, screenshots or client-exposed environment variables. Don't bypass access restrictions. Destructive data operations require explicit owner approval and verified backup/revision protection.
+## Boundaries
 
-## User experience
-Mobile-first responsive layouts; correct keyboard focus, screen reader labels, legible contrast, meaningful empty/offline/error states and no fake functional controls. Preserve existing working application semantics. Benchmark potential bundle/network regressions.
-
-## Cross-repo changes
-Propose interfaces to the owning repo instead of editing sibling repos. Shared Core packages are currently experimental and not published. Keep all applications usable if the Personal Hub is offline.
-
-## Reporting
-Always distinguish scaffold from implemented product, unverified from tested, committed from merged, merged from deployed, and manual settings from programmatically applied settings. Include exact PR/workflow links and unaddressed issues.
+Use fictional fixtures and disposable adapters only; no real personal records, credentials, backups, owner account identifiers or paid provider requests in CI. No destructive migration, cross-repo edits, force-push, external settings changes or authentication weakening without explicit owner approval. Preserve the existing four themes, clear focus, readable contrast and truthful status. No protected-video scraping or playback. Refer to [security](docs/SECURITY.md), [data contracts](docs/DATA_CONTRACTS.md) and [design guidelines](docs/DESIGN_SYSTEM.md).
