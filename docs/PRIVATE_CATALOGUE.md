@@ -62,3 +62,7 @@ Optional personalTags (up to 50 validated labels) are separate from saved genres
 ### Live genre navigation and detail parity
 
 All valid live TMDB genres, saved genres and personal tags appear once in the hero and tag card, with links to the same shelf. Opening a tag shelf checks linked provider identities using four cancellable workers sharing the artwork limiter; results are transient in memory, progress and partial failures are explicit, and unlinked records continue to match saved labels. No provider metadata is persisted. Collection membership is positioned upper right, and information, tags and comments cards use outline icons. Existing saved tags are suggested even before typing.
+
+### Uniform tag presentation
+
+Following Novel Library alphabeticalBookTags and details-tag styling, saved genres, transient provider genres and personal tags share identical hash-icon anchor chips in natural alphabetical order. Source labels win case-equivalent duplicates; only display order changes, not stored annotations or imported metadata. Personal-tag removal is available in the existing Metadata and notes disclosure (the local equivalent of Novel Library Master Controls), not on browse chips. Add tag retains immediate revision-safe cloud saving and existing suggestions rather than introducing a draft workflow. No schema or API changes.

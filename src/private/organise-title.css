@@ -16,11 +16,11 @@
 .private-site .tag-editor h3,.private-site .collection-info h3{margin:0}
 .tag-editor p,.collection-info p{margin:0;font-size:13px;line-height:1.6}
 .organise-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
-.organise-tag{display:inline-flex;align-items:center;gap:3px;max-width:100%;border:1px solid var(--screen-border);border-radius:7px;background:var(--screen-pale)}
-.private-site .organise-chips a{color:var(--screen-text);padding:7px 10px;font-size:12px;text-decoration:none;overflow-wrap:anywhere;min-width:0}
-.private-site .organise-chips>a{background:var(--screen-pale);border:1px solid var(--screen-border);border-radius:7px}
-.private-site .organise-chips a:hover{text-decoration:underline;color:var(--screen-accent)}
-.private-site .organise-tag button{background:none;border:0;padding:5px 8px;color:var(--screen-muted);font-size:18px}
+.private-site .organise-chips>a{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;padding:8px 10px;font-size:12px;color:var(--screen-text);text-decoration:none;overflow-wrap:anywhere;background:var(--screen-pale);border:1px solid var(--screen-border);border-radius:7px}
+.organise-tag svg{flex:none}
+.private-site .organise-chips>a:hover{background:var(--screen-surface);text-decoration:underline}
+.private-site .tag-editor .tag-add-form>input{flex:1 1 140px;width:0;min-width:0;box-sizing:border-box;border:1px solid var(--screen-control);border-radius:9px;padding:12px 14px;background:var(--screen-bg);color:var(--screen-text);font-family:inherit;font-size:13px;line-height:1.4}
+.tag-editor .tag-add-form{align-items:stretch}
 .tag-add-form{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-top:6px}
 .tag-add-form .field{flex:1 1 140px;min-width:0}
 .private-site .tag-add-form button{min-height:42px}
