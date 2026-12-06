@@ -1,45 +1,29 @@
 # AI Agent Working Agreement: Taiyou's Movies & TV Library
 
-**Applies to every directory in this repository.** The owner is directing parallel sessions across five GitHub repositories. Your session owns **only** Taiyous-Movies-TV-Library; treat other repositories as external integration partners.
+Applies throughout this repository. Own only `AdityaSreevatsaK/Taiyous-Movies-TV-Library`, default branch `master`. Other Taiyou repositories are independent; read them only as needed for coordination or design reference. The production site is https://taiyous-movies-tv-library.pages.dev/.
 
-## Agent mission
-Build a secure, maintainable, privacy-respecting movies & tv application to manage movies and television in one app while keeping film and episodic progress distinct. Review the actual current source and issue/PR state on every visit. Do not assume README statements are always current.
+## Start every task
 
-## Mandatory start sequence
-1. Inspect `master`, active branches, pull requests, workflow results and actual package versions.
-2. Read `README.md`, this `AGENTS.md` and **all** `docs/*.md`, especially the repository-specific handover.
-3. Run or review `npm run typecheck`, `npm test`, `npm run build`. If dependency lock is absent, run `npm install` first.
-4. Prepare a brief implementation plan with acceptance conditions and files that will change.
-5. Implement only the current agreed scope on a short-lived feature branch.
-6. Add tests, update docs, run CI, review the PR diff and verify the merge state before claiming completion.
-7. Do not merge changes that break the typecheck, unit tests, build, privacy rules or user-visible core functionality.
-8. A **public static Cloudflare demo with fictional fixtures** is owner-approved; do not deploy private production data, server secrets or new sensitive services without separate explicit approval.
+1. Check current master SHA, open PRs, relevant issues, overlapping branches and exact CI/deployment evidence. Do not rely on dated handovers.
+2. Read [README.md](README.md), [documentation index](docs/README.md), [architecture](docs/ARCHITECTURE.md), [data contracts](docs/DATA_CONTRACTS.md), [security](docs/SECURITY.md), [operations](docs/OPERATIONS.md), [testing](docs/TESTING.md) and the task-specific source/tests/ADRs. Consult the Engineering Control Centre for routing and coordination, not permission to modify siblings.
+3. Define acceptance criteria, privacy/data compatibility and rollback. Use an isolated short-lived branch and focused meaningful commits.
+4. Implement and test the agreed scope, update affected documentation and changelog, review the PR diff and synthetic evidence. Owner-authorised routine changes can be merged without another routine approval when the exact combined head passes required checks. Do not infer authority for unrelated or destructive changes.
+5. Verify the merged SHA, master CI and live smoke separately. Report failures and operator-only requirements; never claim unexecuted checks passed.
 
-## Source of truth and boundaries
-- This repository owns its domain types and implementation. Shared Core's v0 contracts are **proposals**, not a migration mandate.
-- Do not edit the Novel Library or other media repos from this session.
-- Use stable opaque IDs, not titles, indexes, or provider-specific season labels as primary keys.
-- Separate imported source metadata, private personal annotations, files and sync metadata.
-- Domain complexity: Movies and TV series are discriminated domain types. Movies have watched/unwatched and optional watch dates; TV series have seasons/episodes, specials, uneven release orders and watched episode IDs.
-- Model types: MovieEntry, TelevisionEntry, VideoEntry, MovieProgress, TelevisionProgress. See `src/domain/types.ts` and `docs/DATA_CONTRACTS.md`.
-- Shared code is extracted only after a second consuming app demonstrates genuine reuse. Do not create runtime coupling to the hub.
+## Current product and invariants
 
-## Safety and owner approvals
-No secrets or sensitive content in commit history, tests, screenshots, logs, `.env.example` or `VITE_*` variables. Private media must be served through authorised private storage; do not assume that making a repository private protects public deployments. Do not bypass authentication, paywalls, DRM or third-party restrictions. Never delete private originals or rewrite large catalogues without explicit consent, dry-run, verified backup and revision check. Reject unsafe imports and untrusted URLs. Treat user-authored tags/comments as untrusted strings and never inject into the DOM as HTML.
+- Owner-authenticated cloud-only tracker at / and /private; /__demo is development-only, excluded from production. No video storage, streaming or public catalogue.
+- Independent Hugging Face OAuth, D1 TV_DB, signed expiring and revocable sessions. Never weaken owner checks, CSRF, origin restrictions, request bounds, secret scanning or CSP.
+- D1 v2 records with v1 nested entry/progress validators. Stable kind:id identity, separate movie/TV progress, revision CAS, tombstones and explicit conflict resolution. Preserve existing annotations, history, unknown watched IDs and legacy fields; never infer completion, viewing dates or episode history.
+- TMDB only, transient descriptions/artwork/genres/cast. Preserve manual overrides and provider references. Do not scrape or introduce other providers without approval. Respect terms and required About & credits attribution.
+- Four themes only: Charcoal, Plum, Sage, Sepia. Use Novel Library-style editorial presentation, narrow hero margins, scenic backgrounds, icon-only cloud disclosure, fixed top-right toasts, accessible native links and dialogs. Read [design system](docs/DESIGN_SYSTEM.md) and [user guide](docs/PRIVATE_CATALOGUE.md).
+- Personal tags separate from source genres, unified alphabetical links; personal removal in Metadata and notes. Collection membership remains per title (no empty/nested collections). Read-only season summary, no episode checklist in production UI.
+- No durable client catalogue, no new offline vault or service worker. Keep pending operations only in the current tab; preserve recovery and privacy-lock semantics. Only local palette and short-lived return route are routine browser storage.
 
-## Engineering standards
-Use TypeScript strict mode, pure domain helpers, explicit discriminated models, short independent modules, keyboard-accessible React components and responsive CSS. Make loading, empty, offline and error states truthful. Avoid unbounded in-memory media blobs or unnecessary network calls. Document performance budgets and measure when possible. UI controls must have useful actions, not decorative placeholders. Add accessible labels and test at 320/375/390/768/1280px when layout changes.
+## Security and scope
 
-## Tests and quality gates
-Unit tests cover edge cases, identity, ordering, partial data, malformed imports and regressions. Integration tests use a disposable private dataset or mocked adapter only. Browser tests should cover mobile/desktop, offline entry, keyboard navigation, privacy boundaries and failure behaviour. No paid external API calls from CI. A passing CI is necessary but not sufficient for user acceptance. Update `docs/TESTING.md` with new gates.
+Never include real personal records, credentials, cookies, provider tokens, private backups or owner identifiers in code, Git, logs, screenshots, fixtures, client variables or handovers. Treat input as untrusted. Use fixed provider destinations and bounded parsers; retain no-referrer and no-store protections. Never access real owner records for tests. Do not modify sibling repos, force-push, delete private data, reapply production migrations, change external account settings or add infrastructure/dependencies outside agreed scope. Explicit consent, verified backup and revision check are required for destructive data operations. Stop if authentication weakening, secrets, data loss or an unapproved migration is involved.
 
-## Collaboration and reporting
-Propose schema changes as versioned, backwards-compatible ADRs. Never silently modify Shared Core public exports or other repos. State what is implemented, tested, still planned, blocked and deployed. Document affected APIs, migration, rollback and any tests not run. Keep secrets and real personal media out of AI handovers. Preserve owner preference for an independent, aesthetically refined personal library without unnecessary architectural overhead.
+## Validation and reporting
 
-## Hard stop conditions
-Stop a destructive operation, forced push, production data migration, deletion of source files, disclosure of private media, unsanctioned external scraping, or authentication weakening pending explicit approval. Stop and ask for the specific required consent rather than guessing it.
-
-## Milestone state (18 November 2026)
-PR #2 is merged to `master`. The first domain and catalogue milestone includes: seven clearly synthetic works, `kind`-discriminated schemas, strict v1 runtime validation, separate movie/TV progress, filters, detailed film/season/episode UI, Node 22 locked CI and Chromium browser smoke tests. See `docs/IMPLEMENTATION_STATUS_2026-11-18.md`. The owner has authorised a **Cloudflare Pages synthetic public preview**, configured by Git integration to deploy from `master` once connected; it is **not** live private tracking, production storage or video playback. The prior GitHub Pages workflow was removed. See `docs/DEMO_PREVIEW.md`.
-
-**Next milestones:** review the visual/device and accessibility evidence; follow the documented dev-tool security advisory (#3); obtain owner approval on ADR-006 before private persistence, metadata, artwork, auth, offline cache or private production deployment. Do not change another repository.
+Use Node 22+, committed lockfile, npm ci, typecheck, unit/integration tests, build, bundle and static Cloudflare checks; both Chromium suites; dependency audits and redacted history scan. Keep current JS 400000-byte and CSS 70000-byte limits unless explicitly approved. Test keyboard/focus, reduced motion and 320/375/390/768/1280px layout where relevant. Actual owner authentication, real D1 restore, TMDB and Cloudflare settings remain separate from synthetic evidence. Read [release evidence](docs/RELEASE_CANDIDATE.md) and [roadmap](docs/ROADMAP.md) for open verification. Keep historical docs clearly labelled; code and current tests prevail over outdated notes.

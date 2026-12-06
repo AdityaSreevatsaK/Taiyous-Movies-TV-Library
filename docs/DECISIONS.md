@@ -1,30 +1,19 @@
-# Architecture Decision Records
+# Decision register
 
-## ADR-001: Independent media repositories
-**Status: accepted for scaffolding.** Five repos: Shared Core/hub, existing Novels, Manga, Anime and Movies & TV. Each app owns its data and deployments. The shared hub only provides navigation. This avoids an early shared-backend single point of failure.
+| ADR | Status / current effect |
+| --- | --- |
+| 001 | Accepted: independent repositories, hub navigation only |
+| 002 | Accepted: independent storage and OAuth; no copied Novel backend |
+| 003 | Implemented: distinct movie/TV progress, explicit completion |
+| 004 | Accepted: Shared Core opt-in/versioned, no runtime dependency |
+| 005 | Accepted: no fake functionality or private records in public bundles |
+| [006](adr/006-private-media-data-provider-and-sync.md) | Historical proposal, superseded by approved direction below |
+| 007 | Historical: fictional public demo, superseded by authenticated production shell and dev-only fixture |
+| [008](adr/008-personal-tracker-foundation.md) | Historical accepted tracker direction; offline and provider retention superseded |
+| [009](adr/009-cloud-only-library.md) | Accepted: D1 sole durable personal store, legacy vault export only |
+| [010](adr/010-transient-provider-metadata.md) | Accepted: transient TMDB, durable owner fields and references |
+| [011](adr/011-session-and-auth-hardening.md) | Implemented: signed OAuth/session, revocation, bounded abuse defence and release gates |
 
-## ADR-002: No copied novel storage/auth implementation
-**Status: accepted.** The live EPUB app is not a universal media backend. Its private HF data schema and same-origin OAuth session are novel-specific. Evaluate storage options separately and record owner approval.
+Product decisions through PRs #19–25: four themes, scenic hero, read-only TV season counts, linked external cast, native routes, transient live genre navigation, unified personal tags, per-title collections, fixed toasts. See [catalogue guide](PRIVATE_CATALOGUE.md) and [changelog](../CHANGELOG.md). Optional personalTags extends v2 without SQL migration; older clients must refresh. Regional provider expansion deferred.
 
-## ADR-003: Domain-specific progress
-**Status: implemented in merged PR #2; no private-data deployment.** A film is watched as one work; TV progress is a set of immutable episode IDs, including specials. Series completion is never inferred merely because all listed episodes have been checked. A shared 'last position' field cannot represent both correctly. Cross-media contracts must not erase these semantics.
-
-## ADR-004: Shared Core adoption is opt-in and versioned
-**Status: accepted.** Shared code starts experimental and private; do not install mutable local imports from other repositories or deploy runtime Shared Core dependencies.
-
-## ADR-005: Never fake shipped functionality
-**Status: accepted.** Unconfigured storage and playback are visibly labelled planned; no fake demo results in production; CI runs without secrets and no automatic private-data release.
-
-## ADR-007: Separate public synthetic demo via Cloudflare Pages
-**Status: owner-approved for fictional fixtures only (18 November 2026).** Host this React/Vite app using a separate Cloudflare Pages Git-connected project on `master`, under the expected `taiyous-movies-tv-library.pages.dev` origin. The public app contains no real personal information, login or videos; watch changes are memory-only. Git pushes to `master` auto-deploy when connected. Do not confuse this with authorisation for private production data or a signed-off ADR-006. Retire the unused GitHub Pages workflow. The exact owner setup and rollback are in `docs/DEMO_PREVIEW.md`.
-
-## Open decisions
-- D-01: approved private storage provider, data sizes and cost/retention.
-- D-02: per-app auth now versus explicitly designed central SSO later.
-- D-03: data schema version, backup/restore and offline cache policy.
-- D-04: provider metadata rights, rate limits, attribution and artwork handling.
-- D-05: when to consume a pinned Shared Core release.
-- D-06: controlled **private-data** staging/deployment domain, release gating and rollback (static fictional Cloudflare demo separately approved).
-
-### ADR template
-Create `docs/adr/NNN-title.md` with: Status; Date; Problem; Options and cost; Decision; Rationale; Data/security impact; Compatibility/migration; Rollback; Tests; Owner approval. Never silently re-decide an accepted ADR.
+Open: real owner acceptance, edge abuse protection, preview inventory, backup/restore verification, repository settings and future cross-media adoption. No automatic migrations or central SSO. New decisions should include status/date, problem, decision/rationale, privacy/compatibility, migration/rollback, tests and owner approval.

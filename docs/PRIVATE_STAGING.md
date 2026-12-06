@@ -1,5 +1,8 @@
 # Private staging configuration (not yet deployed)
 
+> **Historical initial setup and decisions.** The production tracker is now deployed; these chronological notes include superseded 24-hour sessions, offline vault, initial provider retention and disabled-only checks. Use [current operations](OPERATIONS.md), [data contracts](DATA_CONTRACTS.md), [security](SECURITY.md) and [release evidence](RELEASE_CANDIDATE.md) instead. Never reapply initial SQL to the existing production D1 or disable production for a legacy probe.
+
+
 Use a separate Cloudflare Pages staging project and disposable D1 database. The existing synthetic preview must not have private bindings or PRIVATE_ENABLED=true. Apply migrations 0001 and 0002 to the disposable database only. Configure the Pages Functions binding TV_DB, PRIVATE_ENABLED=true, PRIVATE_ORIGIN (exact HTTPS origin), HF_CLIENT_ID, HF_CLIENT_SECRET (secret), HF_OWNER_SUBJECT (immutable Hugging Face OpenID subject, not display name). Register a confidential OAuth app with callback PRIVATE_ORIGIN/api/private/callback; request only openid profile. No dataset scopes. Verify the subject through the provider before entering it; never log tokens. The callback consumes a single-use state with PKCE and browser-bound cookie, fetches userinfo, and issues a hashed server session with 24-hour expiry. Mutations require exact same-origin and X-Taiyou-Request: 1. No private data is cached by HTTP. Functions are scoped to /api/private/*; the default public site is disabled by configuration.
 
 Official documentation: https://huggingface.co/docs/hub/en/oauth and https://developers.cloudflare.com/pages/functions/bindings/.

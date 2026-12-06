@@ -1,5 +1,8 @@
 # Movies & TV implementation status
 
+> **Historical snapshot.** Preserved as original implementation evidence, not current instructions. See [current release evidence](RELEASE_CANDIDATE.md) and [documentation index](README.md).
+
+
 **Date:** 18 November 2026. **Branch:** `feature/film-tv-catalogue-progress-v1`, PR #2. `master` remains separate until reviewed.
 
 ## Implemented on PR branch

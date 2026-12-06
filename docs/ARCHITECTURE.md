@@ -1,20 +1,29 @@
-# Architecture and Ownership Boundaries
+# Architecture and ownership boundaries
 
-## Current architecture
-Independent React 18/TypeScript/Vite frontend on Cloudflare Pages. Root and legacy /private render the same owner-authenticated personal tracker. Local development-only /__demo contains seven fictional records. The hub is navigation only; no sibling runtime or shared-session dependency.
+## Current production
+
+React 18/TypeScript/Vite on Cloudflare Pages, with same-origin Functions. Root and legacy /private serve the authenticated shell; stable deep links are handled by the SPA. The seven fictional works are dev-only at /__demo. The shared Hub is navigation only, not a backend or identity dependency.
 
 ```text
-Browser (in-memory records, local palette preference)
-  -> same-origin Pages Functions
-     -> Hugging Face OAuth (owner subject, PKCE, one-time state)
-     -> Cloudflare D1 TV_DB (private records, revision CAS, hashed sessions)
-     -> TMDB (authenticated transient search/details/poster proxy)
+Browser: authenticated in-memory catalogue, revision-aware drafts
+  -> /api/private/* (Pages Functions)
+     -> Hugging Face OAuth: independent owner identity, state/PKCE
+     -> Cloudflare D1 TV_DB: private records, consumed state, hashed sessions
+     -> TMDB: on-demand search, details, credits and restricted artwork
+Browser: allowlisted scenic images (Unsplash), no referrer or title sent
 ```
 
-Personal records v2 combine a stable local identity, distinct movie/TV progress, owner annotations and viewing history. Provider IDs are references only. Metadata and artwork are fetched on demand, not durably cached. No streaming or playback. See ADR-008/009/010 and DATA_CONTRACTS.md. Revision conflicts preserve both versions; explicit completion is separate from episode progress. Owner-controlled import and export preserve existing local records and tombstones.
+## Modules and contracts
 
-## Boundaries and performance
-Server-side origin and owner checks, Secure HttpOnly cookies, CSRF checks on writes, bounded input and upstream payloads, safe fixed provider routes, no secrets in browser builds. Catalogue pages hold 24 cards, artwork requests are viewport-adjacent and capped at four concurrent metadata calls. Memoised selectors, one read-only catalogue pull per refresh and explicit write reconciliation reduce repeated work. No global atomic uniqueness guarantee for concurrent independent title IDs. No durable offline data.
+- `src/main.tsx`, `src/private/PrivateApp.tsx`, `library-routes.ts`: shell, pages, safe return route and navigation.
+- `src/domain/`, `src/private/records.ts`, `csv.ts`, `xlsx.ts`, `import-merge.ts`: validated record identity, imports/exports and duplicate checks.
+- `src/private/cloud.ts`, `sync.ts`, `d1.ts`, `client.ts`: in-memory drafts, idempotent retry of latest operation, CAS and conflict reconciliation. No durable local records. D1 lists 20 rows per page, UI displays 24 titles per shelf page.
+- `functions/api/private/[[route]].ts`, `src/private/server.ts`, `auth-state.ts`: owner-only server boundary, signed eight-hour session plus hashed D1 lookup, one-time verified owner state, bounded auth throttle, origin and mutation headers.
+- `tmdb.ts`, `enrichment.ts`, `Artwork.tsx`, `use-tag-genres.ts`: transient provider lookup, fixed destinations, cancellation and shared four-request limiter. Live tag shelves scan linked identities progressively; no persistent provider metadata index.
+- `OrganiseTitle.tsx`, `AddTitleDialog.tsx`, `LibraryHeader.tsx`, `LibraryToast.tsx`, `themes.ts` and scoped CSS: Novel-inspired presentation.
 
-## Deployment and release
-Cloudflare Git integration deploys master. GitHub CI runs locked install, audits, build/budget and synthetic tests; anonymous live smoke checks release fingerprint and authentication boundaries. Actual owner session and real provider delivery remain acceptance gates. See OPERATIONS.md and RELEASE_CANDIDATE.md. Historical prototype architecture is retained in dated implementation status and Git history; do not treat that as the current release.
+See [data contracts](DATA_CONTRACTS.md) for fields and endpoints, [security](SECURITY.md) for trust boundaries and [operations](OPERATIONS.md) for configuration. No streaming, shared runtime, cross-repo auth, durable offline editing or global atomic title uniqueness across concurrent independent IDs. Legacy episode data remains but the detail UI displays season counts only.
+
+## Release boundary
+
+Git-connected master deploys to Cloudflare independently of CI. Required checks include locked dependencies, two audits, redacted secret scan, build and asset budgets, synthetic unit/integration/Chromium tests. Anonymous production smoke verifies entry fingerprint, shell headers, read and mutation denials and invalid callback. Actual owner sign-in, real provider responses and restore remain operator acceptance.

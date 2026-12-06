@@ -1,10 +1,10 @@
 # Integration with Taiyou's Shared Core and Other Libraries
 
 ## Contract: independence first
-Every app must start, browse locally and display a meaningful empty/error state without Shared Core online. A parent hub navigation link is not an internal service dependency. The parent hub initially lives in `Taiyous-Shared-Core/apps/hub`. Taiyous-Movies-TV-Library remains a distinct deployment with its own permissions and data model.
+Every app must start independently and display a meaningful empty/error state without Shared Core online. Normal Movies & TV browsing requires its own authenticated cloud service. A parent hub navigation link is not an internal service dependency. The parent hub initially lives in `Taiyous-Shared-Core/apps/hub`. Taiyous-Movies-TV-Library remains a distinct deployment with its own permissions and data model.
 
 ## Current (implemented) integration
-**None.** This scaffold imports no packages from Shared Core, contacts no Novel Library endpoints, and assumes no shared auth. Its optional `VITE_HUB_URL` is reserved for a later approved public navigation URL. No fake link should be rendered until configured and verified.
+The production tracker imports no packages from Shared Core, contacts no Novel Library endpoints and assumes no shared auth. The Hub may link to the verified production URL; it is not a runtime service. Visual reference and approved copied branding/scenery are not shared storage or authentication. Do not introduce a fake link or dependency.
 
 ## Planned integration points
 1. `@taiyou/contracts`: experimental namespaced media identity and personal rating semantics. Requires version stability, compile-time type checks AND runtime schema validation before use.

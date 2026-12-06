@@ -1,5 +1,8 @@
 # ADR-006: Private records, provider rights, authentication and recovery
 
+> **Historical proposal, superseded.** The approved implementation is described by [ADR-008](008-personal-tracker-foundation.md), [ADR-009](009-cloud-only-library.md), [ADR-010](010-transient-provider-metadata.md) and [ADR-011](011-session-and-auth-hardening.md). See [current contracts](../DATA_CONTRACTS.md). Preserve the original proposal for traceability.
+
+
 - **Status:** Proposed, not approved or implemented
 - **Date:** 2026-11-18
 - **Owner:** Movies & TV application; approval required before choosing a live provider

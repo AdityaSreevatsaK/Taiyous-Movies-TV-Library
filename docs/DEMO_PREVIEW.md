@@ -1,5 +1,8 @@
 # Cloudflare Pages browser demo (fictional fixtures only)
 
+> **Historical setup (18 November 2026).** This original fictional public demo was superseded by the live owner-authenticated tracker. Fictional fixtures are now dev-only at `/__demo`; do not follow the old deployment/acceptance instructions. See [current operations](OPERATIONS.md) and [release evidence](RELEASE_CANDIDATE.md).
+
+
 ## Scope and expected site
 **Project:** `taiyous-movies-tv-library` on Cloudflare Pages
 **Expected origin:** https://taiyous-movies-tv-library.pages.dev/

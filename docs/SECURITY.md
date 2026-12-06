@@ -5,7 +5,7 @@ Assets: private catalogues, personal viewing/reading history, owner credentials,
 
 ## Trust boundaries
 1. Public browser code is **not secret**, even if the GitHub repo is private. No tokens in Vite `VITE_*`, JavaScript bundles, localStorage, screenshots, source maps or CI logs.
-2. Any future serverless backend is a separate trust boundary; session validation, owner checks and input validation must occur server-side.
+2. The deployed Pages Functions API is a separate trust boundary. Session validation, owner checks and input validation occur server-side; the public SPA is not an access gate.
 3. Private cloud storage must enforce both access and object-level authorisation. The Novel Library's Hugging Face OAuth session is for its own origin and MUST NOT be assumed to provide shared SSO.
 4. Importers treat all files, tags, titles and provider responses as untrusted.
 5. Offline caches are accessible to browser users on that device; do not claim device encryption unless implemented.
@@ -14,7 +14,7 @@ Assets: private catalogues, personal viewing/reading history, owner credentials,
 No embedded or proxied untrusted video by default, no DRM circumvention, and no unverified artwork hotlinks or secret-bearing streaming URLs. Respect metadata provider terms.
 Films and TV must not share an ambiguous progress format. No scraping protected video services or claiming licensed playback before integrating authorised sources.
 
-## Mandatory controls before writing private data
+## Mandatory controls for private data
 - An approved session design with CSRF protection on mutations, Secure HttpOnly cookie where appropriate, server-side owner revalidation and per-app scope.
 - Schema validation, max object/payload sizes, allowlisted content types, rate/size/concurrency limits and strict path handling.
 - Revision-guarded writes, non-destructive reconciliation, tombstones, backup/restore and two-device collision tests.
@@ -34,7 +34,7 @@ Unit tests for malicious strings, invalid IDs, malformed manifests and boundary 
 
 ## Resolved development-tooling advisory (29 November 2026)
 
-[GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) was withdrawn on 18 November 2026 because the reported behaviour was determined not to be a security issue. The locked dependency tree has not been downgraded or modified to suppress the audit. Both production and full dependency audits reported zero vulnerabilities in [PR #6 run 46182906590](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/actions/runs/46182906590). Full npm audit is now a required CI step. Continue to avoid exposing Vite to untrusted networks and recheck advisories before release. Issue #3 is tracked until merge evidence is available.
+[GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) was withdrawn on 18 November 2026 because the reported behaviour was determined not to be a security issue. The locked dependency tree has not been downgraded or modified to suppress the audit. Both production and full dependency audits reported zero vulnerabilities in [PR #6 run 46182906590](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/actions/runs/46182906590). Full npm audit is now a required CI step. Continue to avoid exposing Vite to untrusted networks and recheck advisories before release. This is historical advisory evidence; see RELEASE_CANDIDATE.md for the current release and outstanding checks.
 
 ## Login initiation hardening
 
@@ -49,3 +49,7 @@ OAuth JSON reads are capped at 64 KiB; TMDB search at 1 MB and details/seasons a
 OAuth login initiation is stateless: HMAC-signed ten-minute HttpOnly state and a domain-separated PKCE verifier bound to origin, client, owner and nonce; no D1 allocation before owner verification. Provider codes are single-use, and the existing OAuth table atomically records consumed verified owner states, without retaining the verifier. A bounded isolate-local auth throttle is best-effort, not a distributed or DDoS guarantee. Cloudflare Access for production and preview hostnames is still recommended; monitor quota and use edge rate limiting where supported. No schema migration. Session hashes are versioned, invalidating old sessions on release; new sessions expire after eight hours. Owner-only POST logout-all revokes all owner sessions; CSRF checks still apply. Known expiry and server rejection hide the private UI, with unsaved edits retained only in the tab for recovery after same-owner reauthentication. Offline revocation cannot be detected before reconnection or known expiry. GitHub workflow actions pinned to immutable SHAs, and redacted Gitleaks history scan gates browser CI. No findings are to be printed unredacted, suppressed indiscriminately, or committed. Historical deployment review, provider account MFA, Cloudflare Access and recovery remain operator actions. Personal tag and collection URLs still appear in browser history and possibly platform logs; avoid sensitive labels. Referrer policy prevents forwarding paths to external sites.
 
 Session cookies additionally carry a domain-separated HMAC and expiry. Fabricated or expired cookies are rejected before any database read, while valid cookies still require a matching hashed D1 session. Revocation with pending edits locks the tab rather than preventing emergency revocation or discarding drafts.
+
+## Current verified evidence and residual exposure
+
+See [ADR-011](adr/011-session-and-auth-hardening.md) and [release evidence](RELEASE_CANDIDATE.md). PR #26 is deployed according to the canonical anonymous live smoke and master CI. Initial disabled readiness and legacy activation probes failed; real owner sign-in after deployment is unverified. Do not equate a passed anonymous smoke, redacted reachable-history scan or dependency audit with a penetration test, proof of no historical credential exposure or complete security. Public source/SPA, route names and external scenic asset requests are not private record storage. Tag/collection labels are present in user-selected URLs and the temporary return route; avoid sensitive labels. Fixed scenery URLs carry no title or local ID and use no-referrer; the CDN can still observe ordinary network request metadata. Actual account protection, Cloudflare edge limits/Access, old deployment visibility and isolated restore require operator verification.
