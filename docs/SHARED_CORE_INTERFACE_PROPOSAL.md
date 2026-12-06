@@ -1,5 +1,8 @@
 # Shared Core interface proposal: Movies & TV
 
+> **Unimplemented historical proposal.** No shared runtime dependency or shared authentication is approved. See [current integration boundaries](INTEGRATION.md).
+
+
 **Status:** Proposal for Session 1. No cross-repository code was changed; no package dependency was added.
 
 ## Candidate reusable UI primitives

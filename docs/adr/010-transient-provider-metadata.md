@@ -5,3 +5,5 @@ Owner approved 2 December 2026. Provider descriptions, artwork paths, genres, ru
 The explicit Add selected title action accepts the displayed candidate title as the owner's chosen identifying label; optional year remains owner-entered. Backdrops, synopsis, runtime and provider counts are transient. Artwork proxy permits only fixed w342 poster or w1280 backdrop sizes, with bounded authenticated responses. No automatically persisted descriptive provider data or matching.
 
 Cast is appended only for opened title details (TMDB credits, bounded to 24 validated names/roles and profile paths); catalogue artwork lookups omit credits. Portraits use the existing fixed authenticated image proxy and remain transient. Season data remains read-only for display; legacy personal tracking is retained unchanged.
+
+The current title hero uses fixed allowlisted scenic images instead of TMDB backdrops; title posters and cast photos still use the restricted authenticated proxy. Live genre tag shelves are read-only transient lookups. See [catalogue guide](../PRIVATE_CATALOGUE.md). Regional provider expansion is deferred.

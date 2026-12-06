@@ -1,5 +1,8 @@
 # ADR-008: Approved tracker direction and implementation boundary
 
+> **Historical approved direction.** Subsequent owner-approved ADRs [009](009-cloud-only-library.md), [010](010-transient-provider-metadata.md) and [011](011-session-and-auth-hardening.md) supersede offline storage, durable provider descriptions and session details. The production app is now deployed. See [current release evidence](../RELEASE_CANDIDATE.md); do not treat the original implementation status below as current.
+
+
 Status: owner-approved product direction, implementation in progress; no production deployment approval.
 Date: 29 November 2026.
 
