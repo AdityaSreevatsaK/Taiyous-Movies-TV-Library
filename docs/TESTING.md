@@ -41,3 +41,5 @@ Live-only genre regression checks a film and series whose saved genre arrays are
 Security tests cover signed state binding/expiry, tamper rejection, zero login-start database allocation, verified state consumption and replay, eight-hour sessions, owner-wide revocation, cross-origin denial and client privacy lock/recovery. Live smoke includes anonymous mutation denial and invalid callback without owner data. Redacted full reachable Git history scanning and pinned workflow actions are mandatory. No load testing against production.
 
 Session HMAC regression verifies fabricated/expired signatures are rejected, including a forged well-shaped cookie at the HTTP boundary without a database or outbound request.
+
+Uniform tag regression verifies natural A–Z order, source-label precedence without mutating stored order, identical computed chip styling, navigation links, no inline removal, personal-only removal through metadata management, reload persistence and responsive widths 320/375/390/768/1280px. Capture tag card screenshots on mobile and desktop.
