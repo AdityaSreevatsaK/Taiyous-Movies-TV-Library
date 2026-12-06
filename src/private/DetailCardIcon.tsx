@@ -1,0 +1,3 @@
+export function DetailCardIcon({kind}:{kind:'info'|'tag'|'star'|'collections'}){
+ return <svg className="detail-card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{kind==='info'?<><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></>:kind==='tag'?<><path d="M20.5 13.5 13.5 20.5a2 2 0 0 1-2.8 0L3 12.8V3h9.8l7.7 7.7a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.1"/></>:kind==='star'?<path d="m12 2 3.1 6.3 7 .9-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-.9Z"/>:<><path d="M4 5v14M8 5v14m4-14 5 14m-1-14 5 14"/></>}</svg>;
+}
