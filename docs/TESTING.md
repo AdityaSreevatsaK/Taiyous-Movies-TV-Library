@@ -37,3 +37,5 @@ Returning from a title restores the originating shelf's in-memory filters for th
 Personal organisation tests cover optional tag field and old-record compatibility, duplicate/invalid tag rejection, backup round trip, scoped links, cross-kind exact tag filtering, create collection with first title, existing membership, reload and mobile bounds. Real owner data is not used.
 
 Live-only genre regression checks a film and series whose saved genre arrays are empty, linked from the card and banner, matched after reload without writes, desktop collection alignment, card icons and mobile overflow. Existing tag and collection tests remain.
+
+Uniform tag regression verifies natural A–Z order, source-label precedence without mutating stored order, identical computed chip styling, navigation links, no inline removal, personal-only removal through metadata management, reload persistence and responsive widths 320/375/390/768/1280px. Capture tag card screenshots on mobile and desktop.
