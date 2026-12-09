@@ -122,3 +122,10 @@ test('explicit sign out suppresses automatic login after reload',async({page})=>
  await page.route('**/api/private/**',r=>{const path=new URL(r.request().url()).pathname;if(path.endsWith('/login')){logins++;return r.fulfill({status:303,headers:{location:'/private'},body:''});}if(path.endsWith('/logout')){signedIn=false;return r.fulfill({json:{ok:true}});}if(!signedIn)return r.fulfill({status:401,json:{error:'Sign-in required'}});if(path.endsWith('/session'))return r.fulfill({json:{owner:'synthetic-owner'}});return r.fulfill({json:{records:[],next:null}});});
  await page.goto('/settings');await page.getByRole('button',{name:'Sign out',exact:true}).click();await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();await page.reload();await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();expect(logins).toBe(0);
 });
+
+test('blocked browser storage falls back to explicit sign-in and never loops',async({page})=>{
+ let logins=0;
+ await page.addInitScript(()=>{Object.defineProperty(window,'sessionStorage',{get(){throw new DOMException('Storage blocked','SecurityError');}});});
+ await page.route('**/api/private/**',r=>{if(new URL(r.request().url()).pathname.endsWith('/login'))logins++;return r.fulfill({status:401,json:{error:'Sign-in required'}});});
+ await page.goto('/');await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();await expect(page.locator('.library-bootstrap')).toHaveCount(0);expect(logins).toBe(0);
+});

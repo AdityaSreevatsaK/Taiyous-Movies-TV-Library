@@ -26,3 +26,5 @@ node scripts/prepare-bulk-import.mjs manifest.json output
 ```
 
 Optionally supply TMDB_READ_TOKEN through the local environment, without persisting it in Git or shell history. ChatGPT can also prepare the validated JSON backup directly from a researched list without GitHub. The script writes library-import.json and review-report.json. Inspect both, correct unresolved candidates and rerun if needed. Download the import JSON and use the authenticated application's existing import preview and confirm. No direct GitHub-to-D1 write credential or new server endpoint.
+
+The workflow prepares identifying facts (title, kind, year and verified/reviewed TMDB reference), not a durable copy of provider synopsis, cast, images or episode descriptions. Linked titles enrich live in the app; unlinked regional titles may need owner-entered metadata. No actual title batch has been imported by creating the workflow.
