@@ -5,7 +5,7 @@ html[data-screen-theme="sage"]{--screen-control:#6d826c;--screen-bg:#dce7d7;--sc
 .private-site{background:var(--screen-bg,#111214);color:var(--screen-text,#f7f3eb);--gold:var(--screen-accent)}
 .private-site .private-header,.private-site .private-navigation{background:var(--screen-surface);border-color:var(--screen-border)}
 .private-site .private-main{max-width:none;padding-inline:clamp(14px,3vw,54px)}
-.private-site .private-navigation{width:100%;padding:0 clamp(14px,3vw,54px);min-height:49px;gap:clamp(3px,.7vw,12px);border-bottom:1px solid var(--screen-border);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--screen-border) transparent}
+.private-site .private-navigation{width:100%;padding:0 clamp(14px,3vw,54px);min-height:49px;gap:clamp(3px,.7vw,12px);border-bottom:1px solid var(--screen-border);flex-wrap:nowrap;overflow-x:auto}
 .private-site .private-navigation a{flex:none;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--screen-muted);min-height:48px;padding:10px 12px;white-space:nowrap;background:none}
 .private-site .private-navigation a:hover,.private-site .private-navigation a[aria-current=page]{color:var(--screen-text);background:transparent;border-color:var(--screen-accent)}
 .private-site :is(h1,h2,h3,h4,.tile-caption h2,.metadata-match h4){color:var(--screen-text)}

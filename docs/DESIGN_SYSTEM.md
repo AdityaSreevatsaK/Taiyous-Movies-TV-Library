@@ -14,6 +14,10 @@ Novel Library-inspired cinematic, restrained editorial layout, without importing
 
 Check 320/375/390/768/1280px, larger desktop as appropriate; no horizontal overflow, touching buttons, clipped titles or hidden controls. Maintain about 44px targets where practical, semantic landmarks, labelled inputs, aria-current, keyboard focus, readable contrast, reduced motion and clear empty/loading/offline/error states. Never depend on colour alone. Existing automated contrast tests are not WCAG certification.
 
+## Native glowing scroll spine
+
+Adapted from [Novel Library PR #157](https://github.com/AdityaSreevatsaK/Taiyous-Novel-Library/pull/157), using the existing root theme attribute and four palettes: Charcoal gold, Plum mauve, Sage green and Sepia muted violet. [scroll-spine.css](../src/scroll-spine.css) styles all native scroll containers globally (page, horizontal navigation, dialogs, nested lists and text areas). Fine-pointer Chromium/WebKit use an 18px page track, 10px internal track, rounded static gradient and inset glow intensified on hover/drag. Standard scrollbar colours are the fallback (Firefox); system scrollbars are retained in forced-colour mode, with no desktop geometry imposed on touch devices. OS overlay visibility and native select popups remain browser-controlled. No animation, custom scroll handlers, layout/overflow changes or new reader/player. Native input, wheel, keyboard and touch scrolling remain in control.
+
 ## Performance
 
 Keep JS <=400000 and CSS <=70000 bytes; remove unused styles instead of raising limits by default. Responsive images and lazy loading, shared four-request limiter, cancellation, page 24 titles, no durable provider cache or excessive background requests. See [testing](TESTING.md) and [catalogue guide](PRIVATE_CATALOGUE.md).

@@ -1,0 +1,67 @@
+/* Native scroll spine, adapted from Taiyou's Novel Library PR #157.
+   Styling only: no overlay, listener, animation or overflow changes. */
+html {
+  --library-scroll-track: #111214;
+  --library-scroll-thumb: #b68c45;
+  --library-scroll-hover: #e3bd76;
+  --library-scroll-glow: #f3d79d;
+}
+html[data-screen-theme="plum"] {
+  --library-scroll-track: #211b2a;
+  --library-scroll-thumb: #b480b6;
+  --library-scroll-hover: #e2b3df;
+  --library-scroll-glow: #f1bdf0;
+}
+html[data-screen-theme="sage"] {
+  --library-scroll-track: #dce7d7;
+  --library-scroll-thumb: #527958;
+  --library-scroll-hover: #345c3d;
+  --library-scroll-glow: #a0c99b;
+}
+html[data-screen-theme="sepia"] {
+  --library-scroll-track: #f1e9db;
+  --library-scroll-thumb: #77698a;
+  --library-scroll-hover: #554968;
+  --library-scroll-glow: #b8a7cb;
+}
+
+/* Global coverage includes future native scroll containers, horizontal rails,
+   text areas and dialogs. Unsupported standard properties are ignored. */
+html, body, body * {
+  scrollbar-color: var(--library-scroll-thumb) var(--library-scroll-track);
+  scrollbar-width: auto;
+}
+
+/* Do not impose desktop scrollbar geometry on touch/overlay devices. */
+@media (hover: hover) and (pointer: fine) {
+  body, body * { scrollbar-width: thin; }
+  @media not (forced-colors: active) {
+    @supports selector(::-webkit-scrollbar) {
+      /* Non-auto standard properties otherwise override the richer pseudo styles. */
+      html, body, body * { scrollbar-color: auto; scrollbar-width: auto; }
+      html::-webkit-scrollbar { width: 18px; height: 11px; }
+      body::-webkit-scrollbar, body *::-webkit-scrollbar { width: 10px; height: 10px; }
+      :is(html, body, body *)::-webkit-scrollbar-track {
+        background: var(--library-scroll-track);
+      }
+      :is(html, body, body *)::-webkit-scrollbar-thumb {
+        border: 2px solid var(--library-scroll-track);
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--library-scroll-thumb), var(--library-scroll-hover) 50%, var(--library-scroll-thumb));
+        background-clip: padding-box;
+        box-shadow: inset 0 0 4px 1px var(--library-scroll-glow);
+      }
+      :is(html, body, body *)::-webkit-scrollbar-thumb:horizontal {
+        background-image: linear-gradient(0deg, var(--library-scroll-thumb), var(--library-scroll-hover) 50%, var(--library-scroll-thumb));
+      }
+      :is(html, body, body *)::-webkit-scrollbar-thumb:hover,
+      :is(html, body, body *)::-webkit-scrollbar-thumb:active {
+        box-shadow: inset 0 0 5px 2px var(--library-scroll-glow);
+      }
+      :is(html, body, body *)::-webkit-scrollbar-corner { background: var(--library-scroll-track); }
+    }
+  }
+}
+@media (forced-colors: active) {
+  html, body, body * { scrollbar-color: auto; scrollbar-width: auto; }
+}

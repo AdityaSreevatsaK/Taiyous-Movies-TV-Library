@@ -1,6 +1,7 @@
 import React, {Suspense,lazy} from 'react';
 import {createRoot} from 'react-dom/client';
 import './styles.css';
+import './scroll-spine.css';
 import {applyTheme,readTheme} from './private/themes';
 import {LibraryBootstrap} from './private/LibraryBootstrap';
 const PrivateApp=lazy(()=>import('./private/PrivateApp'));

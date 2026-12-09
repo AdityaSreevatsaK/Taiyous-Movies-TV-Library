@@ -55,14 +55,16 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
-      - name: Install Chromium for browser smoke tests
-        run: npx playwright install --with-deps chromium
+      - name: Install browsers for smoke and scroll-spine tests
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Exercise narrow-screen, keyboard and film/TV behaviour
         run: npm run test:e2e
       - name: Build private cloud application for browser acceptance
         run: npm run build
       - name: Exercise private cloud library
         run: npx playwright test --config=playwright.private.config.ts
+      - name: Verify native scroll spine in Firefox and WebKit
+        run: npx playwright test --config=playwright.scroll-spine.config.ts
       - name: Attach synthetic layout previews
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -80,5 +82,6 @@ jobs:
           path: |
             test-results/
             test-results-private/
+            test-results-scroll-spine/
             playwright-report/
           if-no-files-found: ignore
