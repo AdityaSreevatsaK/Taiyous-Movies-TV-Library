@@ -1,0 +1,7 @@
+.library-bootstrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;background:#111214;color:#f7f3eb;text-align:center;z-index:100}
+html[data-screen-theme=plum] .library-bootstrap{background:#211b2a;color:#f4eaf4}
+html[data-screen-theme=sage] .library-bootstrap{background:#dce7d7;color:#263d30}
+html[data-screen-theme=sepia] .library-bootstrap{background:#f1e9db;color:#403529}
+.library-bootstrap-mark{font-size:48px;line-height:1;opacity:.8}
+.library-bootstrap strong{font:500 clamp(27px,3.3vw,43px)/1.18 Georgia,"Times New Roman",serif}
+.library-bootstrap span{font-size:14px;opacity:.85}

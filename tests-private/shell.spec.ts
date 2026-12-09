@@ -2,7 +2,7 @@ import {openCloud,syncCloud,expectSyncEnabled} from './cloud-control';
 import {test,expect} from '@playwright/test';
 const record={schemaVersion:2,entry:{id:'synthetic-shell',kind:'movie',title:'Fictional screening',aliases:[],genres:[]},progress:{kind:'movie',mediaId:'synthetic-shell',status:'planned',watched:false,updatedAt:'2026-11-29T00:00:00.000Z'},annotations:{rating:8,notes:'',seasonRatings:[],favourite:false},history:[]};
 test('root and legacy URL are the same authenticated library; development demo is not public',async({page})=>{
- await page.route('**/api/private/**',route=>route.fulfill({status:401,json:{error:'Sign-in required'}}));
+ await page.addInitScript(()=>sessionStorage.setItem('taiyou-screen-auto-login-attempted','1'));await page.route('**/api/private/**',route=>route.fulfill({status:401,json:{error:'Sign-in required'}}));
  for(const path of ['/','/private','/__demo']){
   await page.goto(path);await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Not connected'})).toBeVisible();await expect(page.getByText('Public demo',{exact:true})).toHaveCount(0);
@@ -39,7 +39,7 @@ test('all four themes persist, brand follows palette and cloud status is truthfu
 });
 
 test('keyboard skip and cloud disclosure dismissal return focus',async({page})=>{
- await page.route('**/api/private/**',route=>route.fulfill({status:401,json:{error:'Sign-in required'}}));
+ await page.addInitScript(()=>sessionStorage.setItem('taiyou-screen-auto-login-attempted','1'));await page.route('**/api/private/**',route=>route.fulfill({status:401,json:{error:'Sign-in required'}}));
  await page.goto('/');await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();
  await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to library'})).toBeFocused();
  await page.keyboard.press('Enter');await expect(page.locator('#private-content')).toBeFocused();
@@ -67,7 +67,7 @@ test('a changed owner session cannot enable further edits',async({page})=>{
 });
 
 test('palette contrast and control boundaries meet targeted contrast thresholds',async({page})=>{
- await page.route('**/api/private/**',route=>route.fulfill({status:401,json:{error:'Sign-in required'}}));
+ await page.addInitScript(()=>sessionStorage.setItem('taiyou-screen-auto-login-attempted','1'));await page.route('**/api/private/**',route=>route.fulfill({status:401,json:{error:'Sign-in required'}}));
  await page.goto('/');await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();
  for(const id of ['dark','plum','sepia','sage']){
   await page.getByLabel('Colour theme').selectOption(id);
@@ -100,7 +100,25 @@ test('read-only synchronisation performs one catalogue pull, not two',async({pag
 });
 
 test('Novel-style cloud control is a single square icon with a status dot',async({page})=>{
- await page.route('**/api/private/**',route=>route.fulfill({status:401,json:{error:'Sign-in required'}}));await page.goto('/');const toggle=page.getByRole('button',{name:'Not connected'});await expect(toggle).toBeVisible();const box=await toggle.boundingBox();expect(box?.width).toBe(42);expect(box?.height).toBe(42);await expect(toggle.locator('.cloud-status-dot')).toBeVisible();await expect(toggle).toHaveText('');
+ await page.addInitScript(()=>sessionStorage.setItem('taiyou-screen-auto-login-attempted','1'));await page.route('**/api/private/**',route=>route.fulfill({status:401,json:{error:'Sign-in required'}}));await page.goto('/');const toggle=page.getByRole('button',{name:'Not connected'});await expect(toggle).toBeVisible();const box=await toggle.boundingBox();expect(box?.width).toBe(42);expect(box?.height).toBe(42);await expect(toggle.locator('.cloud-status-dot')).toBeVisible();await expect(toggle).toHaveText('');
 });
 
-test('cloud outline uses the same Lucide path and dot geometry as Novel Library',async({page})=>{await page.route('**/api/private/**',r=>r.fulfill({status:401,json:{error:'Sign-in required'}}));await page.goto('/');const toggle=page.locator('.cloud-status-toggle');await expect(toggle.locator('svg path')).toHaveAttribute('d','M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9');await expect(toggle.locator('.cloud-status-dot')).toHaveClass(/is-disconnected/);for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:900});const bounds=await toggle.boundingBox();expect(bounds?.width).toBe(42);expect(bounds?.height).toBe(42);}});
+test('cloud outline uses the same Lucide path and dot geometry as Novel Library',async({page})=>{await page.addInitScript(()=>sessionStorage.setItem('taiyou-screen-auto-login-attempted','1'));await page.route('**/api/private/**',r=>r.fulfill({status:401,json:{error:'Sign-in required'}}));await page.goto('/');const toggle=page.locator('.cloud-status-toggle');await expect(toggle.locator('svg path')).toHaveAttribute('d','M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9');await expect(toggle.locator('.cloud-status-dot')).toHaveClass(/is-disconnected/);for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:900});const bounds=await toggle.boundingBox();expect(bounds?.width).toBe(42);expect(bounds?.height).toBe(42);}});
+
+test('startup is theme-aware and hides private content until session and catalogue resolve',async({page})=>{
+ let release!:()=>void;const gate=new Promise<void>(r=>release=r);
+ await page.addInitScript(()=>localStorage.setItem('taiyou.screen.theme.v1','sage'));
+ await page.route('**/api/private/**',async r=>{const path=new URL(r.request().url()).pathname;if(path.endsWith('/session'))return r.fulfill({json:{owner:'synthetic-owner'}});if(path.endsWith('/records')){await gate;return r.fulfill({json:{records:[{key:'movie:synthetic-shell',revision:1,value:record}],next:null}});}return r.fulfill({status:404});});
+ await page.goto('/');const splash=page.locator('.library-bootstrap');await expect(splash).toBeVisible();await expect(splash).toContainText('Checking your private catalogue');await expect(splash).toHaveCSS('background-color','rgb(220, 231, 215)');await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toHaveCount(0);await expect(page.getByRole('heading',{name:'Fictional screening'})).toHaveCount(0);
+ await page.screenshot({path:'test-results-private/screenshots/startup-sage.png',animations:'disabled'});release();await expect(page.getByRole('heading',{name:'Fictional screening'})).toBeVisible();await expect(splash).toHaveCount(0);
+});
+test('automatic login attempts once and falls back without a redirect loop',async({page})=>{
+ let logins=0;
+ await page.route('**/api/private/**',r=>{const path=new URL(r.request().url()).pathname;if(path.endsWith('/login')){logins++;return r.fulfill({status:303,headers:{location:'/private'},body:''});}return r.fulfill({status:401,json:{error:'Sign-in required'}});});
+ await page.goto('/');await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();expect(logins).toBe(1);await page.reload();await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();expect(logins).toBe(1);
+});
+test('explicit sign out suppresses automatic login after reload',async({page})=>{
+ let signedIn=true,logins=0;
+ await page.route('**/api/private/**',r=>{const path=new URL(r.request().url()).pathname;if(path.endsWith('/login')){logins++;return r.fulfill({status:303,headers:{location:'/private'},body:''});}if(path.endsWith('/logout')){signedIn=false;return r.fulfill({json:{ok:true}});}if(!signedIn)return r.fulfill({status:401,json:{error:'Sign-in required'}});if(path.endsWith('/session'))return r.fulfill({json:{owner:'synthetic-owner'}});return r.fulfill({json:{records:[],next:null}});});
+ await page.goto('/settings');await page.getByRole('button',{name:'Sign out',exact:true}).click();await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();await page.reload();await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();expect(logins).toBe(0);
+});

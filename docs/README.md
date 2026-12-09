@@ -18,3 +18,5 @@ Last reconciled with implementation at master `e001831ea89994fc907739078dd166f53
 ## Historical and planning references
 
 [Initial implementation](IMPLEMENTATION_STATUS_2026-11-18.md), [initial validation](VALIDATION_STATUS_2026-11-18.md), [original demo](DEMO_PREVIEW.md), [initial staging](PRIVATE_STAGING.md), [shared-core proposal](SHARED_CORE_INTERFACE_PROPOSAL.md), [ADR-006](adr/006-private-media-data-provider-and-sync.md) and [ADR-008](adr/008-personal-tracker-foundation.md) are historical or proposed. [ADR-009](adr/009-cloud-only-library.md), [ADR-010](adr/010-transient-provider-metadata.md) and [ADR-011](adr/011-session-and-auth-hardening.md) record current approved constraints. Never rerun initial setup or migrations against live records based on an old snapshot.
+
+[Bulk metadata research and import](BULK_IMPORT.md): public workflow, local preparation, review and authenticated import.

@@ -1,0 +1,28 @@
+# Bulk title import
+
+The public repository's **Prepare bulk library import** manual GitHub Actions workflow produces a schema-v2 import file and a separate research review report. It never accesses D1, deploys code, creates an app session or writes personal records. The owner uploads the file via Settings > Import and reviews the preview before applying. The existing app rechecks duplicates against current cloud state, preserves existing entries and uses revision-guarded writes. A partially interrupted upload retains pending edits in the tab.
+
+## Input
+
+Supply a JSON array of 1–500 public metadata candidates (1 MB maximum; split large lists to suit GitHub dispatch limits). Each row requires title, kind (movie or tv), and release/first-air year. Optional tmdbId is a string of digits. Optional sourceUrl is an HTTPS research citation without queries, fragments or credentials.
+
+```json
+[
+  {"title":"Fictional screening","kind":"movie","year":2025,"tmdbId":"12345","sourceUrl":"https://www.themoviedb.org/movie/12345"},
+  {"title":"Fictional series","kind":"tv","year":2024,"sourceUrl":"https://example.org/series"}
+]
+```
+
+The above examples are synthetic, not researched titles. ChatGPT or the owner should research actual titles, resolve remakes/alternate names and supply source links. Do not copy copyrighted descriptions/artwork. TMDB remains the app's only live metadata provider.
+
+If a GitHub Actions secret named TMDB_READ_TOKEN is configured, the runner verifies explicit IDs or searches for a unique exact title/original-title and year match, using fixed TMDB endpoints and bounded requests. Never paste the token into the manifest. Ambiguous, invalid or unavailable results are marked needs-review, not guessed. Without a token, a manually researched matching TMDB URL can supply an ID; the report explicitly labels it not API-verified. Other research links support manual unlinked entries, and are not fetched by the runner. Source links are review evidence, not arbitrary fetch targets. App metadata remains transient. Generated records default to Planned/unrated/not favourite/no notes or history.
+
+## Privacy and execution
+
+This repository is public: dispatch inputs, logs and artefacts may be visible to others. Use Actions only for intentionally public metadata lists. The explicit public_metadata_only confirmation is mandatory, not a privacy guarantee. Artefacts expire after one day. Never send actual private viewing lists, ratings, notes, owner IDs or credentials through Actions. For a private list, prepare the same manifest locally:
+
+```bash
+node scripts/prepare-bulk-import.mjs manifest.json output
+```
+
+Optionally supply TMDB_READ_TOKEN through the local environment, without persisting it in Git or shell history. ChatGPT can also prepare the validated JSON backup directly from a researched list without GitHub. The script writes library-import.json and review-report.json. Inspect both, correct unresolved candidates and rerun if needed. Download the import JSON and use the authenticated application's existing import preview and confirm. No direct GitHub-to-D1 write credential or new server endpoint.

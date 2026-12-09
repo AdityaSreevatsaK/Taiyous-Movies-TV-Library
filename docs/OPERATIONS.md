@@ -42,3 +42,5 @@ Sign out all devices is under Settings > Data and account. Session expiry locks 
 ## Operator actions outstanding
 
 Cloudflare Access for production/preview, edge rate limiting and quota monitoring, historical deployment inventory, account MFA, GitHub branch protection, isolated actual D1 restore and private backup retention remain unverified. Do not change account settings without authorisation. If Access is enabled, intentionally adapt live smoke to the edge challenge rather than weaken access. Refer to [security](SECURITY.md) and [release evidence](RELEASE_CANDIDATE.md).
+
+Bulk metadata preparation is documented in [BULK_IMPORT.md](BULK_IMPORT.md). It does not require D1 credentials; an optional separate GitHub TMDB_READ_TOKEN secret enables API confirmation. The app retains the same OAuth/CAS import boundary. Startup auto-login uses ordinary browser navigation, one attempt per tab, and respects explicit sign-out; owner/provider consent is still required when HF asks.
