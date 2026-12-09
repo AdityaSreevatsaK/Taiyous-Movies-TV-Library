@@ -32,6 +32,8 @@ import {TagEditor,CollectionPicker} from './OrganiseTitle';
 import './organise-title.css';
 import {useTagGenres} from './use-tag-genres';
 import {DetailCardIcon} from './DetailCardIcon';
+import {LibraryBootstrap} from './LibraryBootstrap';
+import {beginAutoSignIn,markManualSignIn,markSignedOut,clearSignInAttempt} from './auto-sign-in';
 
 function followLink(event:React.MouseEvent<HTMLAnchorElement>,action:()=>void){if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();action();}
 const navigation: {id:View;label:string}[]=[{id:'overview',label:'Overview'},{id:'library',label:'My Library'},{id:'movies',label:'Movies'},{id:'tv',label:'TV Series'},{id:'watchlist',label:'Watchlist'},{id:'history',label:'Viewing History'},{id:'collections',label:'Collections'},{id:'stats',label:'Statistics'},{id:'settings',label:'Settings'}];
@@ -48,7 +50,7 @@ function download(records:PersonalRecord[]){
 }
 export default function PrivateApp(){
   const [,setOwner]=useState<string|null>(null),[auth,setAuth]=useState('Checking private service…');
-  const [loading,setLoading]=useState(true),[online,setOnline]=useState(navigator.onLine),[expiresAt,setExpiresAt]=useState<number|undefined>();
+  const [loading,setLoading]=useState(true),[checkingCatalogue,setCheckingCatalogue]=useState(false),[online,setOnline]=useState(navigator.onLine),[expiresAt,setExpiresAt]=useState<number|undefined>();
   const locked=auth==='Session expired';
   const [theme,setTheme]=useState<Theme>(readTheme),[cloudError,setCloudError]=useState(false),[authMissing,setAuthMissing]=useState(false);
   useEffect(()=>applyTheme(theme),[theme]);
@@ -82,15 +84,17 @@ export default function PrivateApp(){
       void indexedDB.databases().then(dbs=>{if(active)setLegacyAvailable(dbs.some(d=>d.name==='taiyou-screen-encrypted-v1'));}).catch(()=>{if(active)setLegacyAvailable(true);});
     }else if(typeof indexedDB!=='undefined')setLegacyAvailable(true);
     async function initialise(){
+      let redirecting=false;
       try{
         const session=await getSession(),value=session.owner;
+        if(!active)return;setCheckingCatalogue(true);
         const store=new CloudLibrary(value);
         await pull(remote=>store.receive(remote));
         if(!active){store.close();return;}
-        storeRef.current=store;setExpiresAt(session.expiresAt);setRows(await store.list());setOwner(value);setAuth('Signed in');setAuthMissing(false);setCloudError(false);setDb(store);
+        storeRef.current=store;try{clearSignInAttempt(window.sessionStorage);}catch{/* blocked storage does not block access */}setExpiresAt(session.expiresAt);setRows(await store.list());setOwner(value);setAuth('Signed in');setAuthMissing(false);setCloudError(false);setDb(store);
         const returnUrl=consumeSignInRoute(window.location.pathname);if(returnUrl){history.replaceState(null,'',returnUrl);applyRoute(parseRoute(window.location.pathname,window.location.search));}
-      }catch(error){if(active){const missing=error instanceof ApiError&&error.status===401;setAuthMissing(missing);setCloudError(!missing);setAuth(missing?'Sign in to open your private library':message(error));}}
-      finally{if(active)setLoading(false);}
+      }catch(error){if(active){const missing=error instanceof ApiError&&error.status===401;if(missing&&navigator.onLine){try{if(beginAutoSignIn(window.sessionStorage,window.localStorage)){rememberSignInRoute(parseRoute(window.location.pathname,window.location.search));window.location.replace('/api/private/login');redirecting=true;return;}}catch{/* unavailable storage or navigation: show manual fallback */}}setAuthMissing(missing);setCloudError(!missing);setAuth(missing?'Sign in to open your private library':message(error));}}
+      finally{if(active&&!redirecting)setLoading(false);}
     }
     void initialise();
     return()=>{active=false;storeRef.current?.close();storeRef.current=null;};
@@ -241,7 +245,7 @@ export default function PrivateApp(){
       const pending=(await db.list()).some(dirty);
       if(pending&&!all){setNotice('Resolve and synchronise all pending changes before signing out. Export a backup if needed.');return;}
       if(all&&!window.confirm(pending?'Sign out all devices? Unsaved changes will be locked in this tab until you sign in again. Do not close this tab.':'Sign out all devices? You will need to sign in again.'))return;
-      running.current=true;setBusy(true);try{await logout(all);}finally{running.current=false;setBusy(false);}if(all&&pending){setExpiresAt(undefined);setAuth('Session expired');setSuccess(null);setNotice('');return;}shelfReturn.current=null;db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setExpiresAt(undefined);setAuth('Signed out');setAuthMissing(true);setCloudError(false);navigate('library');setPreview(null);clearMetadataSearch();setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice(all?'Signed out on all devices':'Signed out');
+      running.current=true;setBusy(true);try{await logout(all);try{markSignedOut(window.sessionStorage,window.localStorage);}catch{/* successful logout still clears the local library */}}finally{running.current=false;setBusy(false);}if(all&&pending){setExpiresAt(undefined);setAuth('Session expired');setSuccess(null);setNotice('');return;}shelfReturn.current=null;db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setExpiresAt(undefined);setAuth('Signed out');setAuthMissing(true);setCloudError(false);navigate('library');setPreview(null);clearMetadataSearch();setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice(all?'Signed out on all devices':'Signed out');
     }catch(error){setNotice(message(error));}
   }
   const genreSignature=useMemo(()=>[...new Set(records.map(genreIdentity).filter((key):key is string=>!!key&&/^(movie|tv):[1-9]\d{0,14}$/.test(key)))].sort().join(','),[records]);
@@ -267,7 +271,8 @@ export default function PrivateApp(){
   const pendingCount=rows.filter(dirty).length,conflictCount=rows.filter(r=>r.conflict).length;
   const connection:ConnectionState=locked?'expired':!online?'offline':loading?'checking':busy?'syncing':cloudError?'error':!db?'signed-out':conflictCount?'conflict':pendingCount?'pending':'connected';
   const connectionDetail=connection==='connected'?'Your private library is connected. Records synchronise across your devices.':connection==='offline'?'No network connection. Editing requires an online session.':connection==='error'?(notice||auth):connection==='expired'?'Your session expired. Sign in in a separate tab, then unlock this library.':connection==='conflict'?'Both versions are preserved. Review the conflict in your library.':connection==='pending'?'Unsaved edits are held in this tab. Synchronise before closing.':connection==='syncing'||connection==='checking'?'Checking the private cloud service.':authMissing?'Sign in to access your personal library.':auth;
-  return <div className="private-site" onClickCapture={e=>{if(e.target instanceof Element&&e.target.closest('a[href="/api/private/login"]:not([target="_blank"])')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey)rememberSignInRoute(route);}}><a className="private-skip-link" href="#private-content">Skip to library</a><LibraryHeader theme={theme} onTheme={changeTheme} state={connection} details={connectionDetail+((pendingCount||conflictCount)?' '+pendingCount+' pending · '+conflictCount+' conflicts.':'')} hasLibrary={!!db} canSync={!!db&&online&&!busy} onSync={()=>{if(db)void sync(db);}} onHome={()=>navigate('library')} onSettings={()=>navigate('settings')}/>
+  if(loading)return <LibraryBootstrap checking={checkingCatalogue}/>;
+  return <div className="private-site" onClickCapture={e=>{if(e.target instanceof Element&&e.target.closest('a[href="/api/private/login"]')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){try{markManualSignIn(window.sessionStorage,window.localStorage);}catch{/* ordinary manual navigation still works */}if(!e.target.closest('a[target="_blank"]'))rememberSignInRoute(route);}}}><a className="private-skip-link" href="#private-content">Skip to library</a><LibraryHeader theme={theme} onTheme={changeTheme} state={connection} details={connectionDetail+((pendingCount||conflictCount)?' '+pendingCount+' pending · '+conflictCount+' conflicts.':'')} hasLibrary={!!db} canSync={!!db&&online&&!busy} onSync={()=>{if(db)void sync(db);}} onHome={()=>navigate('library')} onSettings={()=>navigate('settings')}/>
     {db&&!locked&&<nav className="private-navigation" aria-label="Library sections">{navigation.map(item=><a href={shelfUrl(item.id)} key={item.id} aria-current={view===item.id?'page':undefined} onClick={e=>followLink(e,()=>navigate(item.id))}>{item.label}</a>)}</nav>}
     <main className="private-main" id="private-content" tabIndex={-1}>
     {db&&locked?<section className="private-panel sign-in-panel"><h1>Library locked</h1><p>Your session expired or changed. Your titles are hidden. Unsaved edits remain in this tab; do not close it until you reconnect.</p><a className="primary" href="/api/private/login" target="_blank" rel="noopener noreferrer">Sign in again in a new tab</a> <button className="secondary" disabled={!online||busy} onClick={()=>void sync(db)}>Unlock library</button></section>:!db?<section className="private-panel sign-in-panel"><p className="eyebrow">YOUR PERSONAL SCREEN COLLECTION</p><h1>Every story.<br/><em>One private shelf.</em></h1><p>{auth}</p>{!loading&&<><a className="primary" href="/api/private/login">Sign in with Hugging Face</a> <button className="secondary" onClick={()=>window.location.reload()}>Retry</button></>}</section>:routeUnavailable?<section className="private-panel"><h1>Title or page not found</h1><p>This link does not identify a title available in your private library.</p><a className="primary" href={shelfUrl('library')} onClick={e=>followLink(e,()=>navigate('library'))}>Open my library</a></section>:<>

@@ -36,3 +36,7 @@ Settings includes export backup, import preview (JSON/CSV/XLSX), guided matching
 ## Metadata limitations
 
 TMDB is the only provider. Regional coverage can be incomplete; use manual entries and explicit matching. Alternate providers were discussed but deferred. Live metadata/credits and artwork are fetched on demand, not stored; source identifiers and chosen title/year are retained. Required TMDB attribution is in Settings About & credits, accessible via the footer. Scenic image provenance is in [scenic-backdrop.ts](../src/private/scenic-backdrop.ts) and [branding](BRANDING.md). No title or local ID is sent to the scenery CDN. Actual provider availability and authenticated acceptance depend on owner configuration.
+
+## Bulk research and startup
+
+Use the [bulk-import guide](BULK_IMPORT.md) to prepare researched title batches, then review and apply via the authenticated import preview. Public workflow inputs are not private; use local preparation for personal lists. On startup a full-screen palette-aware symbol/title screen covers session discovery and initial catalogue loading. If the session is absent, one automatic top-level HF OAuth navigation is attempted per tab; existing provider login may make it seamless, but HF may require sign-in or consent. Explicit sign-out opts out until manual sign-in. A failed attempt shows the manual fallback. No authentication checks or session expiry were relaxed.

@@ -42,3 +42,5 @@ Verify Movies and TV must pass at exact combined PR head (quality, secrets and b
 ## Limitations
 
 Synthetic tests do not certify real OAuth callback, TMDB delivery, real D1 restore, live device timing, full accessibility or complete security. Actual owner sign-in, two-device sync and edge controls remain acceptance actions. Preserve exact run evidence in release documentation; no suppression or invented tests. Historical validation details are available in Git and the dated reports.
+
+Bulk preparation tests cover exact matching, unresolved IDs, duplicates, research-only sources, schema validation and unsafe input. Startup tests cover theme-aware blocking splash, one-attempt fallback, deep-link resumption and explicit sign-out. Synthetic tests do not prove real HF consent-free login.

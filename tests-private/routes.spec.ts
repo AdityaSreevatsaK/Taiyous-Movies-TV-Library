@@ -29,8 +29,7 @@ test('overview filtered links retain their intended shelf after refresh',async({
 });
 test('unauthenticated deep link resumes after same-tab owner sign-in',async({page})=>{
  const writes=await mock(page,false);await page.goto('/tv-series/series-route');
- await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();await expect(page.getByRole('heading',{name:'Fictional route series'})).toHaveCount(0);
- await page.getByRole('link',{name:'Sign in with Hugging Face'}).click();
+ // The initial unauthenticated session triggers one top-level login automatically.
  await expect(page).toHaveURL(/\/tv-series\/series-route$/);await expect(page.getByRole('heading',{name:'Fictional route series',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>sessionStorage.getItem('taiyou-screen-return-route'))).toBeNull();expect(writes()).toBe(0);
 });

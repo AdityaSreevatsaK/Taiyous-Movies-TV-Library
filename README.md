@@ -57,3 +57,5 @@ Production: Cloudflare Pages Git integration, `master`, Node 22, `npm run build`
 ## Status
 
 The security release [PR #26](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/pull/26) is merged and the current master CI and anonymous production security smoke passed. Actual owner sign-in after session invalidation, real provider delivery, edge-level protection and isolated backup recovery remain to be verified. No v1.0 final certification is claimed. See [release evidence](docs/RELEASE_CANDIDATE.md) and [changelog](CHANGELOG.md).
+
+For large title lists, see [bulk research and import](docs/BULK_IMPORT.md). The manual workflow prepares a reviewable file, not a direct database write. Startup reuses the active owner session or attempts HF OAuth once, with a themed loading screen and manual fallback.

@@ -24,3 +24,7 @@ Refresh active documentation and agent/contributor guidance against production s
 ## November 2026: foundation
 
 Initial fictional tracker, distinct movie/TV domain contracts and synthetic checks. Historical [implementation](docs/IMPLEMENTATION_STATUS_2026-11-18.md) and [validation](docs/VALIDATION_STATUS_2026-11-18.md) reports are retained.
+
+## Bulk import and startup (pending release)
+
+Reviewable bulk metadata preparation, owner-confirmed existing app import, themed bootstrap and bounded automatic HF login. No D1 credentials in Actions or change to server authentication.
