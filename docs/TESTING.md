@@ -11,9 +11,10 @@ npm test
 npm run build
 npm run check:bundle
 node scripts/check-cloudflare-build.mjs
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm run test:e2e
 npx playwright test --config=playwright.private.config.ts
+npx playwright test --config=playwright.scroll-spine.config.ts
 npm audit --omit=dev --audit-level=high
 npm audit
 ```
@@ -44,3 +45,7 @@ Verify Movies and TV must pass at exact combined PR head (quality, secrets and b
 Synthetic tests do not certify real OAuth callback, TMDB delivery, real D1 restore, live device timing, full accessibility or complete security. Actual owner sign-in, two-device sync and edge controls remain acceptance actions. Preserve exact run evidence in release documentation; no suppression or invented tests. Historical validation details are available in Git and the dated reports.
 
 Bulk preparation tests cover exact matching, unresolved IDs, duplicates, research-only sources, schema validation and unsafe input. Startup tests cover theme-aware blocking splash, one-attempt fallback, deep-link resumption and explicit sign-out. Synthetic tests do not prove real HF consent-free login.
+
+## Scroll spine regression
+
+The private Chromium suite and dedicated Firefox/WebKit suite run `tests-private/scroll-spine.spec.ts` against the production build with synthetic API responses. Check all four theme tokens, thumb/track contrast, Chromium gradient/glow and dimensions, standard-colour fallback where supported, nested/horizontal and keyboard scrolling, forced colours and touch-emulated native overflow. WebKit is an engine proxy, not physical Safari or iOS acceptance; native overlay visibility and visual hover/drag appearance remain device-dependent.

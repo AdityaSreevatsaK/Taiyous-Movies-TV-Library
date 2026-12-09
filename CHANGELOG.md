@@ -2,6 +2,10 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
+## Unreleased: theme-aware scroll spine
+
+- Port the Novel Library native CSS scroll spine to all four Movies & TV palettes, with static gradient and hover/drag glow, standard browser fallback, forced-colour and touch-safe behaviour. Add Chromium, Firefox and WebKit regression checks. No runtime JavaScript, authentication or data changes.
+
 ## 6 December 2026: documentation reconciliation (unreleased until PR merged)
 
 Refresh active documentation and agent/contributor guidance against production security baseline; distinguish historical setup, current release evidence and open operator checks.

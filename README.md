@@ -10,7 +10,7 @@ A private, personal film and television tracker with a cinematic, responsive cat
 - TMDB discovery across movies and series, manual additions and explicit linking of existing titles. A confirmation dialog accepts status, rating (1–10), favourite and notes; Skip & add uses defaults.
 - Full-width scenic title banners, synopsis, runtime, cast links to external TMDB filmographies, and read-only season/episode counts. Existing legacy episode tracking data remains preserved, not exposed as an episode checklist.
 - Personal tags and genres in one alphabetical linked list; collection creation with a first title, searchable membership picker and linked collection shelves.
-- Stable direct URLs, browser history, refresh and same-tab sign-in return; four themes: Charcoal (default), Plum, Sage and Sepia.
+- Stable direct URLs, browser history, refresh and same-tab sign-in return; four themes: Charcoal (default), Plum, Sage and Sepia, with a theme-aware native glowing scroll spine.
 - Revision-guarded cloud synchronisation, floating confirmations, conflict review, CSV/XLSX and JSON import preview, backup export and optional legacy vault recovery.
 - Independent Hugging Face owner authentication, signed eight-hour sessions, all-device revocation and security-checked releases.
 
@@ -29,9 +29,10 @@ npm test
 npm run build
 npm run check:bundle
 node scripts/check-cloudflare-build.mjs
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm run test:e2e
 npx playwright test --config=playwright.private.config.ts
+npx playwright test --config=playwright.scroll-spine.config.ts
 npm run dev
 ```
 

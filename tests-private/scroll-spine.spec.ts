@@ -1,0 +1,105 @@
+import {test,expect,type Page} from '@playwright/test';
+
+const palettes = {
+  dark:['#111214','#b68c45','#e3bd76','#f3d79d'],
+  plum:['#211b2a','#b480b6','#e2b3df','#f1bdf0'],
+  sage:['#dce7d7','#527958','#345c3d','#a0c99b'],
+  sepia:['#f1e9db','#77698a','#554968','#b8a7cb'],
+} as const;
+
+async function openLibrary(page:Page){
+  await page.route('**/api/private/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path.endsWith('/session'))return route.fulfill({json:{owner:'synthetic-owner'}});
+    if(path.endsWith('/records'))return route.fulfill({json:{records:[],next:null}});
+    return route.fulfill({status:404});
+  });
+  await page.goto('/');
+  await expect(page.locator('.private-navigation')).toBeVisible();
+  // Test-only generic overflow panel: future panels must inherit the same CSS.
+  await page.evaluate(()=>{
+    const panel=document.createElement('div');
+    panel.id='scroll-spine-probe';panel.tabIndex=0;
+    panel.style.cssText='width:180px;height:120px;overflow:auto;margin:12px;';
+    const child=document.createElement('div');child.style.cssText='width:400px;height:800px';
+    child.textContent='Synthetic overflow probe';panel.append(child);
+    const spacer=document.createElement('div');spacer.style.height='1000px';
+    document.querySelector('.private-main')!.append(panel,spacer);
+  });
+}
+
+async function inspect(page:Page){
+  return page.evaluate(()=>{
+    const root=document.documentElement;
+    const elements=[root,document.querySelector('.private-navigation')!,document.querySelector('#scroll-spine-probe')!];
+    return {
+      rich:matchMedia('(hover: hover) and (pointer: fine)').matches&&CSS.supports('selector(::-webkit-scrollbar)')&&!matchMedia('(forced-colors: active)').matches,
+      standard:CSS.supports('scrollbar-color','red blue'),
+      states:elements.map(el=>{
+        const css=getComputedStyle(el),thumb=getComputedStyle(el,'::-webkit-scrollbar-thumb');
+        return {tokens:['track','thumb','hover','glow'].map(k=>css.getPropertyValue('--library-scroll-'+k).trim()),
+          width:css.getPropertyValue('scrollbar-width'),color:css.getPropertyValue('scrollbar-color'),
+          trackWidth:getComputedStyle(el,'::-webkit-scrollbar').width,gradient:thumb.backgroundImage,glow:thumb.boxShadow,radius:thumb.borderRadius};
+      })
+    };
+  });
+}
+
+test('all four themes style root, navigation and new scroll panels without replacing native scrolling',async({page,browserName})=>{
+  await page.setViewportSize({width:390,height:650});
+  await openLibrary(page);
+  for(const [theme,colors] of Object.entries(palettes)){
+    await page.getByLabel('Colour theme').selectOption(theme);
+    await expect(page.locator('html')).toHaveAttribute('data-screen-theme',theme);
+    const result=await inspect(page);
+    for(const [i,state] of result.states.entries()){
+      expect(state.tokens,theme).toEqual([...colors]);
+      if(result.rich){
+        if(result.standard)expect(state.color).toBe('auto');
+        // WebKit does not consistently expose scrollbar pseudo computed styles.
+        if(browserName==='chromium'){
+          expect(state.trackWidth).toBe(i===0?'18px':'10px');
+          expect(state.gradient).toContain('linear-gradient');
+          expect(state.glow).toContain('inset');
+          expect(state.radius).toBe('999px');
+        }
+      }else if(result.standard){
+        const rgb=(hex:string)=>'rgb('+[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')';
+        expect(state.color).toBe(rgb(colors[1])+' '+rgb(colors[0]));
+      }
+    }
+    const luminance=(hex:string)=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+    const contrast=(a:string,b:string)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+    expect(contrast(colors[0],colors[1])).toBeGreaterThanOrEqual(3);
+    expect(contrast(colors[0],colors[2])).toBeGreaterThanOrEqual(3);
+  }
+  const nav=page.locator('.private-navigation');
+  await nav.evaluate(el=>{el.scrollLeft=el.scrollWidth;});
+  await expect.poll(()=>nav.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+  const panel=page.locator('#scroll-spine-probe');
+  await panel.focus();await page.keyboard.press('End');
+  await expect.poll(()=>panel.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
+  if(browserName==='chromium'){
+    await page.emulateMedia({forcedColors:'active'});
+    const forced=await inspect(page);
+    for(const state of forced.states){expect(state.color).toBe('auto');expect(state.width).toBe('auto');}
+    await page.emulateMedia({forcedColors:'none',reducedMotion:'reduce'});
+    const reduced=await inspect(page);
+    expect(reduced.states[0].tokens).toEqual([...palettes.sepia]);
+  }
+});
+
+test.describe('touch input',()=>{
+  test.use({hasTouch:true,viewport:{width:390,height:650}});
+  test('native overflow remains scrollable without desktop scrollbar sizing',async({page})=>{
+    await openLibrary(page);
+    const result=await inspect(page);
+    if(!result.rich)for(const state of result.states)if(state.width)expect(state.width).toBe('auto');
+    const panel=page.locator('#scroll-spine-probe');
+    await panel.evaluate(el=>el.scrollTo(100,200));
+    await expect.poll(()=>panel.evaluate(el=>el.scrollTop)).toBe(200);
+    await expect.poll(()=>panel.evaluate(el=>el.scrollLeft)).toBe(100);
+  });
+});
