@@ -33,13 +33,14 @@ async function inspect(page:Page){
     const root=document.documentElement;
     const elements=[root,document.querySelector('.private-navigation')!,document.querySelector('#scroll-spine-probe')!];
     return {
+      fine:matchMedia('(hover: hover) and (pointer: fine)').matches,
       rich:matchMedia('(hover: hover) and (pointer: fine)').matches&&CSS.supports('selector(::-webkit-scrollbar)')&&!matchMedia('(forced-colors: active)').matches,
       standard:CSS.supports('scrollbar-color','red blue'),
       states:elements.map(el=>{
-        const css=getComputedStyle(el),thumb=getComputedStyle(el,'::-webkit-scrollbar-thumb');
+        const css=getComputedStyle(el),thumb=CSS.supports('selector(::-webkit-scrollbar)')?getComputedStyle(el,'::-webkit-scrollbar-thumb'):null;
         return {tokens:['track','thumb','hover','glow'].map(k=>css.getPropertyValue('--library-scroll-'+k).trim()),
           width:css.getPropertyValue('scrollbar-width'),color:css.getPropertyValue('scrollbar-color'),
-          trackWidth:getComputedStyle(el,'::-webkit-scrollbar').width,gradient:thumb.backgroundImage,glow:thumb.boxShadow,radius:thumb.borderRadius};
+          trackWidth:thumb?getComputedStyle(el,'::-webkit-scrollbar').width:'',gradient:thumb?.backgroundImage??'',glow:thumb?.boxShadow??'',radius:thumb?.borderRadius??''};
       })
     };
   });
@@ -52,6 +53,7 @@ test('all four themes style root, navigation and new scroll panels without repla
     await page.getByLabel('Colour theme').selectOption(theme);
     await expect(page.locator('html')).toHaveAttribute('data-screen-theme',theme);
     const result=await inspect(page);
+    if(browserName==='chromium')expect(result.rich).toBe(true);
     for(const [i,state] of result.states.entries()){
       expect(state.tokens,theme).toEqual([...colors]);
       if(result.rich){
@@ -82,6 +84,15 @@ test('all four themes style root, navigation and new scroll panels without repla
   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
   await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
   if(browserName==='chromium'){
+    // Assert the static hover/active rule keeps the gradient and increases only the inset glow.
+    const rules=await page.evaluate(()=>{
+      const flatten=(list:CSSRuleList):CSSStyleRule[]=>Array.from(list).flatMap(rule=>rule instanceof CSSStyleRule?[rule]:'cssRules' in rule?flatten((rule as CSSGroupingRule).cssRules):[]);
+      return Array.from(document.styleSheets).flatMap(sheet=>flatten(sheet.cssRules)).filter(rule=>rule.selectorText.includes('::-webkit-scrollbar-thumb')).map(rule=>({selector:rule.selectorText,shadow:rule.style.boxShadow,animation:rule.style.animation,transition:rule.style.transition}));
+    });
+    const interaction=rules.find(rule=>rule.selector.includes(':hover')&&rule.selector.includes(':active'));
+    expect(interaction?.shadow).toContain('5px 2px');
+    expect(interaction?.animation).toBe('');
+    expect(interaction?.transition).toBe('');
     await page.emulateMedia({forcedColors:'active'});
     const forced=await inspect(page);
     for(const state of forced.states){expect(state.color).toBe('auto');expect(state.width).toBe('auto');}
@@ -96,7 +107,7 @@ test.describe('touch input',()=>{
   test('native overflow remains scrollable without desktop scrollbar sizing',async({page})=>{
     await openLibrary(page);
     const result=await inspect(page);
-    if(!result.rich)for(const state of result.states)if(state.width)expect(state.width).toBe('auto');
+    if(!result.fine)for(const state of result.states)if(state.width)expect(state.width).toBe('auto');
     const panel=page.locator('#scroll-spine-probe');
     await panel.evaluate(el=>el.scrollTo(100,200));
     await expect.poll(()=>panel.evaluate(el=>el.scrollTop)).toBe(200);

@@ -49,3 +49,5 @@ Bulk preparation tests cover exact matching, unresolved IDs, duplicates, researc
 ## Scroll spine regression
 
 The private Chromium suite and dedicated Firefox/WebKit suite run `tests-private/scroll-spine.spec.ts` against the production build with synthetic API responses. Check all four theme tokens, thumb/track contrast, Chromium gradient/glow and dimensions, standard-colour fallback where supported, nested/horizontal and keyboard scrolling, forced colours and touch-emulated native overflow. WebKit is an engine proxy, not physical Safari or iOS acceptance; native overlay visibility and visual hover/drag appearance remain device-dependent.
+
+Development-only poster and responsive CSS is loaded by the fictional demo chunk, not by the production shell, to keep the existing 70,000-byte CSS budget intact. The existing demo browser suite guards its layout.

@@ -43,25 +43,6 @@ h2{font-size:clamp(28px,3.2vw,41px);margin:0;letter-spacing:-.035em;font-weight:
 .field input::placeholder{color:#9eacb1}
 .search-field{flex:1 1 320px}
 .filter-controls .field:not(.search-field){flex:0 1 200px}
-.poster-grid{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin:0}
-.poster-card{background:#17252d;border:1px solid #35444b;border-radius:13px;overflow:hidden;display:flex;flex-direction:column;transition:transform .18s,border-color .18s,box-shadow .18s}
-.poster-card:hover{transform:translateY(-5px);border-color:#af926b;box-shadow:0 12px 32px #0005}
-.poster-open{border:0;padding:0;background:none;color:inherit;text-align:left;width:100%;display:flex;flex-direction:column;flex:1;min-width:0}
-.poster-art{aspect-ratio:2/2.65;position:relative;isolation:isolate;overflow:hidden;width:100%;display:flex;justify-content:center;align-items:center;background:#33434c}
-.poster-art:before,.poster-art:after{content:"";position:absolute;border:1px solid #ffffff27;z-index:-1}
-.poster-art:before{width:85%;aspect-ratio:1;border-radius:50%;transform:translate(22%,-12%)}
-.poster-art:after{width:55%;aspect-ratio:1;transform:rotate(45deg) translate(-10%,30%);background:#ffffff08}
-.art-0{background:linear-gradient(150deg,#775548,#273c49 65%,#172733)}
-.art-1{background:linear-gradient(140deg,#3e555e,#403c64 65%,#212735)}
-.art-2{background:linear-gradient(155deg,#82715d,#3e575e 55%,#1d303c)}
-.art-3{background:linear-gradient(140deg,#445c50,#61505e 70%,#272b37)}
-.art-4{background:linear-gradient(150deg,#756258,#384c69 55%,#273941)}
-.poster-sun{position:absolute;top:10%;font-size:36px;color:#e6d4b7;opacity:.75}
-.poster-monogram{font:400 clamp(62px,7vw,122px) Georgia,serif;letter-spacing:-.09em;color:#f2e5c8b8}
-.poster-art-caption{position:absolute;bottom:7%;font-size:9px;letter-spacing:.14em;color:#eee0c7b0;text-align:center;padding:0 8px}
-.poster-title{font:500 22px/1.3 Georgia,serif;letter-spacing:-.018em;padding:17px 17px 5px}
-.poster-meta{font-size:12px;color:#c2ced0;padding:0 17px 16px}
-.poster-footer{padding:13px 15px;border-top:1px solid #3a4a52;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:62px}
 .status-pill{padding:6px 9px;border:1px solid #6c7778;border-radius:20px;color:#deded7;font-size:11px}
 .state-completed{border-color:#9cae80;color:#d3ebb7}
 .state-watching{border-color:#d0b27a;color:#f4d89f}
@@ -103,12 +84,7 @@ h2{font-size:clamp(28px,3.2vw,41px);margin:0;letter-spacing:-.035em;font-weight:
 .footer{border-top:1px solid #34454d;padding:30px 0 45px;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
 .footer span{font-size:12px;letter-spacing:.12em;color:#dfc18b}
 .footer p{margin:0;color:#bac8cb;font-size:12px}
-@media(max-width:1100px){.poster-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{gap:30px}}
-@media(max-width:720px){.hero{grid-template-columns:1fr;gap:25px;padding:55px 0 44px}.hero-stats{max-width:460px}.poster-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.poster-title{font-size:19px;padding:13px 12px 4px}.poster-meta{padding:0 12px 14px}.poster-footer{padding:10px}.details-head{flex-direction:column}.topbar{padding-top:18px;padding-bottom:18px}.brand span:not(.brand-mark){font-size:9px}}
-@media(max-width:390px){.app{padding:0 14px}.topbar{padding-left:14px;padding-right:14px}.brand{gap:6px}.brand-mark{font-size:26px}.brand strong{font-size:12px}.brand span:not(.brand-mark){font-size:8px}.demo-indicator{padding:7px;font-size:10px}.poster-grid{gap:10px}.poster-title{font-size:17px}.poster-monogram{font-size:56px}.poster-art-caption{font-size:7px}.poster-footer{gap:4px}.status-pill,.small-action,.episode-stat{font-size:10px}.filter-controls .field:not(.search-field){flex:1 1 130px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
 
-/* Narrow phones: allow the brand and honest demo indicator to wrap instead of overflowing. */
-@media(max-width:390px){.topbar{gap:8px;flex-wrap:wrap}.demo-indicator{white-space:normal}}
 
 .brand img.brand-mark{width:40px;height:40px;object-fit:contain;flex:none}

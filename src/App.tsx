@@ -7,6 +7,7 @@ import {
 } from './domain/progress';
 import { mediaKey, type MovieProgress, type MovieStatus, type TelevisionProgress, type TelevisionStatus, type VideoEntry, type VideoProgress } from './domain/types';
 import './styles.css';
+import './demo.css';
 
 const movieStatuses: MovieStatus[] = ['planned', 'completed', 'dropped'];
 const tvStatuses: TelevisionStatus[] = ['planned', 'watching', 'completed', 'paused', 'dropped'];
