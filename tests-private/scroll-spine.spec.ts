@@ -107,7 +107,21 @@ test.describe('touch input',()=>{
   test('native overflow remains scrollable without desktop scrollbar sizing',async({page})=>{
     await openLibrary(page);
     const result=await inspect(page);
-    if(!result.fine)for(const state of result.states)if(state.width)expect(state.width).toBe('auto');
+    if(!result.fine){
+      // Firefox's touch emulation may force hidden overlay scrollbars. Compare
+      // with native controls in the same browser context, not desktop geometry.
+      const native=await page.context().newPage();
+      try{
+        await native.setContent('<style>html,body,div{scrollbar-width:auto}body{min-height:200vh}div{height:100px;width:100px;overflow:auto}span{display:block;width:300px;height:300px}</style><div><span></span></div>');
+        const widths=await native.evaluate(()=>[document.documentElement,document.querySelector('div')!].map(el=>getComputedStyle(el).getPropertyValue('scrollbar-width')));
+        for(const [i,state] of result.states.entries())expect(state.width).toBe(widths[i===0?0:1]);
+      }finally{await native.close();}
+      const hidesByAuthor=await page.evaluate(()=>{
+        const contains=(rules:CSSRuleList):boolean=>Array.from(rules).some(rule=>rule instanceof CSSStyleRule?rule.style.getPropertyValue('scrollbar-width')==='none':'cssRules' in rule&&contains((rule as CSSGroupingRule).cssRules));
+        return Array.from(document.styleSheets).some(sheet=>contains(sheet.cssRules));
+      });
+      expect(hidesByAuthor).toBe(false);
+    }
     const panel=page.locator('#scroll-spine-probe');
     await panel.evaluate(el=>el.scrollTo(100,200));
     await expect.poll(()=>panel.evaluate(el=>el.scrollTop)).toBe(200);
