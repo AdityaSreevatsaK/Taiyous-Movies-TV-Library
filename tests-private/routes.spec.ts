@@ -39,3 +39,13 @@ test('returning from a title restores the originating shelf filters without expo
  await page.getByRole('link',{name:'Open Fictional route film'}).click();await expect(page).toHaveURL(/\/movies\/film-route$/);await page.goBack();await expect(page).toHaveURL(/\/library$/);await expect(page.getByLabel('Search',{exact:true})).toHaveValue('Fictional route film');await expect(page.getByLabel('Watch status')).toHaveValue('completed');await expect(page.getByRole('link',{name:'Open Fictional route series'})).toHaveCount(0);
  await page.getByRole('link',{name:'Open Fictional route film'}).click();await page.getByRole('link',{name:'My Library',exact:true}).click();await expect(page.getByLabel('Search',{exact:true})).toHaveValue('Fictional route film');await expect(page.getByLabel('Watch status')).toHaveValue('completed');
 });
+
+
+test('Hub return is a native no-referrer footer link on catalogue, details and settings',async({page})=>{
+ const writes=await mock(page);await page.setViewportSize({width:320,height:640});await page.goto('/library');
+ const hub=page.getByRole('link',{name:'Back to Taiyou Hub',exact:true});
+ for(const path of ['/library','/movies/film-route','/settings']){
+  await page.goto(path);await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();await expect(hub).toHaveAttribute('href','https://taiyous-shared-core.pages.dev/');await expect(hub).toHaveAttribute('rel','noreferrer');await expect(hub).toHaveAttribute('referrerpolicy','no-referrer');await expect(hub.locator('svg')).toHaveCount(1);await hub.scrollIntoViewIfNeeded();await expect(hub).toBeInViewport();const box=await hub.boundingBox();expect(box!.height).toBeGreaterThanOrEqual(44);await hub.click({trial:true});
+ }
+ let referrer:string|undefined;await page.route('https://taiyous-shared-core.pages.dev/',r=>{referrer=r.request().headers()['referer'];return r.fulfill({contentType:'text/html',body:'Synthetic Hub'});});await hub.click();await expect(page).toHaveURL('https://taiyous-shared-core.pages.dev/');expect(referrer).toBeUndefined();expect(writes()).toBe(0);
+});

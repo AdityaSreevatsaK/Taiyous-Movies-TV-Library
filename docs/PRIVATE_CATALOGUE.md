@@ -13,6 +13,8 @@ The library is private after Hugging Face owner sign-in. It tracks personal view
 | Movie / series detail | /movies/{local-id}, /tv-series/{local-id} |
 | Tag / collection shelf | /tags/{encoded-label}, /collections/{encoded-label} |
 
+The top-right theme button displays the current palette. Open it, then explicitly select one of the four themes; Escape or an outside click dismisses it without changing the preference. The footer offers **Back to Taiyou Hub** on catalogue and detail pages, settings and signed-out states. The fixed public URL carries no private record or authentication information.
+
 Native links support open in new tab, bookmark, Back/Forward and refresh. Title IDs survive renaming. Overview metric tiles use validated filter presets (completed, watching, episodes, rated, favourites). Returning to the originating shelf restores its in-memory filters. Same-tab login resumes a validated route for ten minutes. Unknown titles show a generic unavailable page after authentication. Tag and collection names are visible in URLs/history; avoid sensitive labels.
 
 Search by title or alias, filter by kind, saved genre, viewing status, collection, rating and favourites, sort and page at 24 titles. Overview links to completed/rated/favourite shelves and continue watching. Add titles searches TMDB (movie, TV or both) with optional year; manually enter missing titles if needed. Choose Add selected title to open the personal details dialog: viewing status, 1–10 rating, favourite, optional notes. Skip & add uses Planned, unrated, not favourite and empty notes. Cancel/Escape writes nothing. Existing-title matches prevent duplicate additions; Settings offers guided explicit matching for unlinked titles.

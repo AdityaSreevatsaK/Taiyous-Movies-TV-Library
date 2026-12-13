@@ -31,3 +31,5 @@ Use Node 22+, committed lockfile, npm ci, typecheck, unit/integration tests, bui
 Bulk preparation uses [BULK_IMPORT.md](docs/BULK_IMPORT.md); public Actions never receive private viewing lists or database credentials. The startup sign-out preference and one-attempt marker are non-secret browser flags; do not weaken the existing server auth boundary.
 
 Keep native scrollbar styling in `src/scroll-spine.css`; preserve the four theme tokens, standard and forced-colour fallbacks, native touch/keyboard behaviour and CSS-only implementation. Run the dedicated Firefox/WebKit scroll-spine regression alongside the existing Chromium suites for related changes.
+
+Keep the shared header's compact theme disclosure and fixed public Hub footer accessible; use `tests-private/theme-control.ts` for explicit selection in tests. Do not regress viewport geometry or focus, change palette IDs/storage, or add a shared authentication/runtime dependency. Deployment remains Cloudflare Git integration; see Operations before altering build triggers.

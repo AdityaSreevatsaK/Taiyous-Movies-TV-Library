@@ -1,3 +1,4 @@
+import {selectTheme} from './theme-control';
 import {test,expect,type Page} from '@playwright/test';
 
 const palettes = {
@@ -50,7 +51,7 @@ test('all four themes style root, navigation and new scroll panels without repla
   await page.setViewportSize({width:390,height:650});
   await openLibrary(page);
   for(const [theme,colors] of Object.entries(palettes)){
-    await page.getByLabel('Colour theme').selectOption(theme);
+    await selectTheme(page,theme);
     await expect(page.locator('html')).toHaveAttribute('data-screen-theme',theme);
     const result=await inspect(page);
     if(browserName==='chromium')expect(result.rich).toBe(true);
