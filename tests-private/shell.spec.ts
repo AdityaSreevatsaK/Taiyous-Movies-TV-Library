@@ -1,3 +1,4 @@
+import {selectTheme,themeTrigger,themePalette} from './theme-control';
 import {openCloud,syncCloud,expectSyncEnabled} from './cloud-control';
 import {test,expect} from '@playwright/test';
 const record={schemaVersion:2,entry:{id:'synthetic-shell',kind:'movie',title:'Fictional screening',aliases:[],genres:[]},progress:{kind:'movie',mediaId:'synthetic-shell',status:'planned',watched:false,updatedAt:'2026-11-29T00:00:00.000Z'},annotations:{rating:8,notes:'',seasonRatings:[],favourite:false},history:[]};
@@ -18,9 +19,9 @@ test('all four themes persist, brand follows palette and cloud status is truthfu
  await page.setViewportSize({width:390,height:900});await page.goto('/');
  await expect(page.getByRole('heading',{name:'Fictional screening'})).toBeVisible();
  await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
- const picker=page.getByLabel('Colour theme');await expect(picker).toHaveValue('dark');await expect(picker.locator('option')).toHaveCount(4);
+ const picker=themeTrigger(page);await expect(picker).toHaveAccessibleName('Choose colour theme, currently Charcoal');await expect(picker).toHaveAttribute('aria-expanded','false');await expect(themePalette(page)).toHaveCount(0);await picker.click();await expect(themePalette(page).getByRole('button')).toHaveCount(4);await expect(themePalette(page).getByRole('button',{name:'Use Charcoal theme'})).toHaveAttribute('aria-pressed','true');await page.keyboard.press('Escape');await expect(picker).toBeFocused();
  for(const id of ['dark','plum','sepia','sage']){
-  await picker.selectOption(id);
+  await selectTheme(page,id);
   await expect(page.locator('html')).toHaveAttribute('data-screen-theme',id);
   const light=['sepia','sage'].includes(id);
   await expect(page.locator('.screen-brand img')).toHaveAttribute('src','/branding/sun-'+(light?'light':'dark')+'.webp');
@@ -28,10 +29,10 @@ test('all four themes persist, brand follows palette and cloud status is truthfu
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await page.screenshot({path:'test-results-private/screenshots/theme-'+id+'-390.png',animations:'disabled'});
  }
- await page.reload();await expect(picker).toHaveValue('sage');await expect(page.getByRole('heading',{name:'Fictional screening'})).toBeVisible();
+ await page.reload();await expect(picker).toHaveAccessibleName('Choose colour theme, currently Sage');await expect(page.getByRole('heading',{name:'Fictional screening'})).toBeVisible();
  expect(await page.evaluate(()=>Object.keys(localStorage))).toEqual(['taiyou.screen.theme.v1']);
- await page.setViewportSize({width:1280,height:900});await picker.selectOption('sepia');await page.screenshot({path:'test-results-private/screenshots/theme-sepia-1280.png',animations:'disabled'});
- await picker.selectOption('dark');await page.screenshot({path:'test-results-private/screenshots/theme-charcoal-1280.png',animations:'disabled'});
+ await page.setViewportSize({width:1280,height:900});await selectTheme(page,'sepia');await page.screenshot({path:'test-results-private/screenshots/theme-sepia-1280.png',animations:'disabled'});
+ await selectTheme(page,'dark');await page.screenshot({path:'test-results-private/screenshots/theme-charcoal-1280.png',animations:'disabled'});
  await page.getByRole('button',{name:'Cloud connected'}).click();await expect(page.getByText('Hugging Face sign-in · Cloudflare D1 storage')).toBeVisible();await page.getByRole('button',{name:'Cloud settings'}).click();await expect(page.getByRole('heading',{name:'Data and account'})).toBeVisible();
  await context.setOffline(true);await expect(page.getByRole('button',{name:'Offline',exact:true})).toBeVisible();await openCloud(page);await expect(page.getByRole('button',{name:'Synchronise',exact:true})).toBeDisabled();await page.locator('.cloud-status-toggle').click();
  failure=true;await context.setOffline(false);await expect(page.getByRole('button',{name:'Cloud unavailable'})).toBeVisible();
@@ -70,7 +71,7 @@ test('palette contrast and control boundaries meet targeted contrast thresholds'
  await page.addInitScript(()=>sessionStorage.setItem('taiyou-screen-auto-login-attempted','1'));await page.route('**/api/private/**',route=>route.fulfill({status:401,json:{error:'Sign-in required'}}));
  await page.goto('/');await expect(page.getByRole('link',{name:'Sign in with Hugging Face'})).toBeVisible();
  for(const id of ['dark','plum','sepia','sage']){
-  await page.getByLabel('Colour theme').selectOption(id);
+  await selectTheme(page,id);
   await expect(page.locator('html')).toHaveAttribute('data-screen-theme',id);
   const ratios=await page.evaluate(()=>{
    const css=getComputedStyle(document.documentElement);

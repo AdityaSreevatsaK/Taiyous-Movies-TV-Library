@@ -1,3 +1,4 @@
+import {selectTheme} from './theme-control';
 import {openCloud,syncCloud,expectSyncEnabled} from './cloud-control';
 import {test,expect,type Page} from '@playwright/test';
 const now='2026-11-29T00:00:00.000Z';
@@ -93,7 +94,7 @@ for(const width of [320,390,768,1280]){
   const field=await page.getByLabel('TMDB title search').boundingBox(),button=await page.getByRole('button',{name:'Find matching title'}).boundingBox();
   expect(field&&button).toBeTruthy();expect(Math.max(button!.x-(field!.x+field!.width),button!.y-(field!.y+field!.height))).toBeGreaterThanOrEqual(8);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-  if(width===390||width===1280){await page.getByLabel('Colour theme').selectOption('sage');await page.screenshot({path:'test-results-private/screenshots/refined-details-'+width+'.png',fullPage:true,animations:'disabled'});}
+  if(width===390||width===1280){await selectTheme(page,'sage');await page.screenshot({path:'test-results-private/screenshots/refined-details-'+width+'.png',fullPage:true,animations:'disabled'});}
   await page.getByRole('link',{name:'My Library',exact:true}).click();await expect(page.getByRole('link',{name:'Open Fictional Voyage'})).toBeFocused();
   await page.getByRole('button',{name:'About & credits'}).click();await expect(page.getByRole('heading',{name:'About & credits'})).toBeVisible();
   await expect(page.getByText('This product uses the TMDB API but is not endorsed or certified by TMDB.',{exact:true})).toBeVisible();
