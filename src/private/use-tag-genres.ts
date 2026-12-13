@@ -1,29 +1,36 @@
-import {useEffect,useState} from 'react';
-import {metadataDetails} from './client';
-import {scheduleArtwork} from './Artwork';
-type Result={scope:object|null;signature:string;index:Map<string,readonly string[]>;checked:number;failed:number};
-// Only scan linked identities on a tag shelf; no persistent provider cache or writes.
-// Four workers share the artwork request limiter. Cancel on navigation/account change.
-export function useTagGenres(scope:object|null,signature:string,enabled:boolean){
- const [result,setResult]=useState<Result|null>(null),[retry,setRetry]=useState(0);
- const total=signature?signature.split(',').length:0;
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {metadataSummaries} from './client';
+import {SUMMARY_BATCH,summaryKey,type CatalogueSummary} from './catalogue-metadata';
+
+type Index={scope:object|null;items:Map<string,CatalogueSummary>;failed:Set<string>};
+const empty=()=>({items:new Map<string,CatalogueSummary>(),failed:new Set<string>()});
+/** A single transient catalogue index per unlocked library; reuse on route/filter changes.
+ * Only the visible page is requested unless a genre shelf needs all linked identities. */
+export function useCatalogueMetadata(scope:object|null,signature:string,enabled:boolean){
+ const cache=useRef<Index>({scope:null,...empty()});
+ const [snapshot,setSnapshot]=useState<Index>(cache.current),[retry,setRetry]=useState(0);
  useEffect(()=>{
-  if(!scope||!enabled||!signature){setResult(null);return;}
-  const controller=new AbortController(),signal=controller.signal,ids=signature.split(',');
-  const index=new Map<string,readonly string[]>();let cursor=0,checked=0,failed=0;
-  const publish=()=>{if(!signal.aborted)setResult({scope,signature,index:new Map(index),checked,failed});};
-  publish();
-  async function worker(){
-   while(!signal.aborted&&cursor<ids.length){
-    const key=ids[cursor++]!,colon=key.indexOf(':'),kind=key.slice(0,colon) as 'movie'|'tv',id=key.slice(colon+1);
-    try{const value=await scheduleArtwork(()=>metadataDetails(kind,id,signal),signal);if(value.kind!==kind||value.id!==id)throw Error('Unexpected genre identity');if(!signal.aborted)index.set(key,value.genres);}
-    catch{if(!signal.aborted)failed++;}
-    if(!signal.aborted){checked++;publish();}
+  if(cache.current.scope!==scope){cache.current={scope,...empty()};setSnapshot(cache.current);}
+  if(!scope||!enabled||!signature)return;
+  const controller=new AbortController(),current=cache.current;
+  const publish=()=>{if(!controller.signal.aborted&&cache.current===current)setSnapshot({scope,items:new Map(current.items),failed:new Set(current.failed)});};
+  const keys=signature.split(',').filter(key=>!current.items.has(key)&&!current.failed.has(key));
+  async function load(){
+   for(let i=0;i<keys.length&&!controller.signal.aborted;i+=SUMMARY_BATCH){
+    const batch=keys.slice(i,i+SUMMARY_BATCH);
+    try{
+     const items=await metadataSummaries(batch,controller.signal);
+     if(controller.signal.aborted)return;
+     for(const item of items)current.items.set(summaryKey(item),item);
+    }catch{if(controller.signal.aborted)return;}
+    for(const key of batch)if(!current.items.has(key))current.failed.add(key);
+    publish();
    }
   }
-  void Promise.all(Array.from({length:Math.min(4,ids.length)},worker));
-  return()=>controller.abort();
+  void load();return()=>controller.abort();
  },[scope,signature,enabled,retry]);
- const current=enabled&&scope&&result?.scope===scope&&result.signature===signature?result:null;
- return {index:current?.index,checking:!!(enabled&&scope&&total&&(current?.checked??0)<total),failed:current?.failed??0,retry:()=>setRetry(n=>n+1)};
+ const current=scope&&snapshot.scope===scope?snapshot:null;
+ const keys=signature?signature.split(','):[];
+ const index=useMemo(()=>current?new Map([...current.items].map(([key,item])=>[key,item.genres] as const)):undefined,[current]);
+ return {index,items:current?.items,checking:!!(scope&&enabled&&keys.some(key=>!current?.items.has(key)&&!current?.failed.has(key))),failed:keys.filter(key=>current?.failed.has(key)).length,retry:()=>{cache.current.failed.clear();setSnapshot({...cache.current,failed:new Set()});setRetry(n=>n+1);}};
 }
