@@ -1,7 +1,7 @@
 /* Compact disclosure, adapted from Novel Library PR #163. */
 .private-site .theme-menu-root{position:relative;margin-left:auto;flex:none}
 .private-site :is(.theme-next-button,.theme-menu-choice){display:flex;align-items:center;gap:7px;min-height:44px;border:1px solid var(--screen-control);border-radius:9px;background:var(--screen-surface);color:var(--screen-text);font:650 12px system-ui;padding:7px 9px}
-.private-site :is(.theme-next-button,.theme-menu-choice):hover,.theme-menu-choice[aria-pressed=true]{border-color:var(--screen-accent);background:var(--screen-pale)}
+.private-site :is(.theme-next-button,.theme-menu-choice):hover,.private-site .theme-menu-choice[aria-pressed=true]{border-color:var(--screen-accent);background:var(--screen-pale)}
 .theme-menu-root button:focus-visible{outline:2px solid var(--screen-accent);outline-offset:2px}
 .theme-dot,.theme-menu-preview{display:grid;place-items:center;width:18px;height:18px;border:1px solid var(--screen-control);border-radius:50%;flex:none}
 .theme-menu-preview{width:24px;height:24px}
@@ -10,4 +10,4 @@
 .theme-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .private-site .theme-menu-choice{width:100%;min-width:0;text-align:left;padding:6px}
 .private-site .unified-header:has(.theme-menu-panel){z-index:20001}
-@media(max-width:440px){.private-site .unified-header{grid-template-columns:minmax(0,1fr) auto}.private-site .theme-menu-root{grid-column:1/-1;grid-row:2;justify-self:end}.private-site .novel-cloud .cloud-popover{top:116px}}
+@media(max-width:440px){.private-site .theme-menu-root{grid-column:1/-1;grid-row:2;justify-self:end}}

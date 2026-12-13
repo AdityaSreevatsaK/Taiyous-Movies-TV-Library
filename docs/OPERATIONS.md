@@ -4,6 +4,8 @@
 
 [Production library](https://taiyous-movies-tv-library.pages.dev/) (legacy /private supported). Cloudflare Pages Git integration uses master, Node 22, React/Vite, npm run build, output dist, repository root. GitHub CI is not a Cloudflare deployment barrier. Public shell, owner-only API.
 
+Deployment authority: Cloudflare Pages Git integration for project `taiyous-movies-tv-library`, hostname `taiyous-movies-tv-library.pages.dev`, production branch `master`. Actions build, test and verify the release; they do not upload a deployment. Keep Git-triggered production builds enabled and preview builds available for PR acceptance. Do not copy the Novel Library's Actions-only deployment settings here. In Cloudflare Dashboard → Workers & Pages → this project → Settings → Builds & deployments, verify the Git repository, branch, build command `npm run build`, output `dist`, root and Node 22. If a future migration introduces a verified Actions deployment, disable independent Git production and preview builds only after that path is proven. Inspect Cloudflare build logs separately from GitHub CI. Verify the exact deployed shell/asset using the live smoke workflow; a merged PR alone is not publication evidence.
+
 | Server configuration name | Purpose |
 | --- | --- |
 | TV_DB | D1 binding (existing production database) |

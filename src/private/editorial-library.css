@@ -52,7 +52,7 @@
 @media(min-width:701px) and (max-width:900px){.private-site .private-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:850px){.private-site .record-columns{gap:14px}.cast-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.private-site .private-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:23px 14px}.private-site .unified-header .header-identity{gap:10px}.private-site .screen-brand img{width:29px;height:29px}.private-site .tile-caption h2{font-size:15px}}
-@media(max-width:440px){.private-site .unified-header{grid-template-columns:minmax(0,1fr) auto auto}.private-site .screen-brand{grid-column:1;grid-row:1}.private-site .novel-cloud{grid-column:2;grid-row:1}.private-site .novel-cloud .cloud-popover{top:68px}.private-site .screen-brand small{font-size:7px;letter-spacing:.07em}.private-site .screen-brand strong{font-size:12px}.cast-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.private-site .unified-header{grid-template-columns:minmax(0,1fr) auto}.private-site .screen-brand{grid-column:1;grid-row:1}.private-site .novel-cloud{grid-column:2;grid-row:1}.private-site .novel-cloud .cloud-popover{top:116px}.private-site .screen-brand small{font-size:7px;letter-spacing:.07em}.private-site .screen-brand strong{font-size:12px}.cast-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.private-site .cloud-status-toggle,.private-site .poster-button{transition:none}.private-site .poster-button:hover,.private-site .poster-button:focus-visible{transform:none}}
 
 /* Compact title-level favourite toggle, noninteractive genre labels. */

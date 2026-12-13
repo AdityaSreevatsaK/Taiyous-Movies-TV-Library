@@ -2,7 +2,11 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: theme-aware scroll spine
+## Unreleased: unified UI refinements
+
+- Adapt Novel Library PRs #159 and #163: theme-aware Hub footer, compact two-column theme picker, keyboard and mobile geometry tests; preserve About & credits, four existing themes and private service boundaries. Keep Cloudflare Git integration as the sole deployment path.
+
+## 9 December 2026: theme-aware scroll spine (PR #29)
 
 - Port the Novel Library native CSS scroll spine to all four Movies & TV palettes, with static gradient and hover/drag glow, standard browser fallback, forced-colour and touch-safe behaviour. Add Chromium, Firefox and WebKit regression checks. No runtime JavaScript behaviour, authentication or data changes. Move development-only poster/responsive styles to the demo chunk to preserve the existing CSS budget.
 
