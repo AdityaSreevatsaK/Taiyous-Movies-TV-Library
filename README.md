@@ -16,7 +16,7 @@ A private, personal film and television tracker with a cinematic, responsive cat
 
 ## Architecture and privacy
 
-React 18, TypeScript and Vite on Cloudflare Pages; same-origin Pages Functions; Cloudflare D1 is the sole durable store for new personal records. TMDB metadata and artwork are transient; provider identifiers and owner-entered fields are retained. The browser keeps current records and unsaved edits in memory. The device-local theme and temporary same-tab return route are not catalogue storage. No video hosting, streaming, public catalogue, shared OAuth session or runtime dependency on sibling libraries. See [architecture](docs/ARCHITECTURE.md), [data contracts](docs/DATA_CONTRACTS.md), [security](docs/SECURITY.md) and [operations](docs/OPERATIONS.md).
+React 18, TypeScript and Vite on Cloudflare Pages; same-origin Pages Functions; Cloudflare D1 is the sole durable store for new personal records. TMDB metadata and artwork are transient; the catalogue loads compact poster/genre summaries in batches instead of per-card details, with short-lived isolate memory reuse; provider identifiers and owner-entered fields are retained. The browser keeps current records and unsaved edits in memory. The device-local theme and temporary same-tab return route are not catalogue storage. No video hosting, streaming, public catalogue, shared OAuth session or runtime dependency on sibling libraries. See [architecture](docs/ARCHITECTURE.md), [data contracts](docs/DATA_CONTRACTS.md), [security](docs/SECURITY.md) and [operations](docs/OPERATIONS.md).
 
 ## Local development
 

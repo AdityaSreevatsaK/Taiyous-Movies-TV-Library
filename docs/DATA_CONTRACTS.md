@@ -40,6 +40,7 @@ All routes below use /api/private prefix. Enabled owner session required except 
 | POST /records | Revision-guarded operation and applied/conflict result |
 | POST /logout, /logout-all | Revoke current or all owner sessions |
 | GET /metadata | kind + q search |
+| GET /metadata/catalogue | Up to 24 unique comma-separated `movie:id`/`tv:id` keys; partial `{items:[{kind,id,genres,poster?}]}`; owner-only, no-store, no writes |
 | GET /metadata/details | kind + id, optional include=cast |
 | GET /metadata/season | provider id + season number |
 | GET /metadata/poster | validated path, optional backdrop size |

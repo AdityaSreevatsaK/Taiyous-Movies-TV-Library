@@ -34,7 +34,7 @@ CI also performs a digest-pinned, redacted reachable-history Gitleaks scan; pinn
 | Routes | All sections, stable direct title and scoped tag/collection links, refresh/history, restored shelf filters, validated login return and unavailable titles |
 | Presentation | Four palettes, keyboard skip/focus, native dialogs, no horizontal overflow at 320/375/390/768/1280px, narrow-gutter scenic hero, top-right favourite/collections, icons, toast positioning/expiry and no layout movement |
 
-Targeted palette contrast tests require text and primary foreground/background >=4.5:1 and control boundaries >=3:1. This is not full WCAG certification. Shared four-request metadata limiter and cancellation, 24-title page; built JS <=400000 bytes and CSS <=70000 bytes. Do not increase budgets merely to pass CI. Inspect generated synthetic screenshots on UI changes.
+Targeted palette contrast tests require text and primary foreground/background >=4.5:1 and control boundaries >=3:1. This is not full WCAG certification. Four upstream summary requests per batch and cancellation of browser batch requests, 24-title page; built JS <=400000 bytes and CSS <=70000 bytes. Do not increase budgets merely to pass CI. Inspect generated synthetic screenshots on UI changes.
 
 ## Release gates
 
@@ -55,3 +55,7 @@ Development-only poster and responsive CSS is loaded by the fictional demo chunk
 ## Unified UI regressions
 
 `theme-control.ts` opens the compact disclosure and explicitly selects a theme; all former native select callers use it, retaining their existing assertions. `theme-menu.spec.ts` checks actual collapsed/expanded state, active checkmark, two-column geometry and viewport bounds at 320/375/390/768/1280px, each theme, text contrast, clickability, keyboard arrows, Escape/outside dismissal, focus restoration and reload persistence. Route tests verify the Hub footer on catalogue/details/settings, 44px target, actual intercepted same-tab navigation without referrer or mutation. Scroll-spine regression still runs across Chromium, Firefox and WebKit. Existing auth/offline/metadata tests stay enabled.
+
+## Catalogue request regression
+
+The 15-title synthetic catalogue must make one summary request, zero full detail requests and zero writes on the shelf; filtering and return navigation reuse the session index. Opening a title requests full details with cast once. Unit tests cover identity validation, partial failures, cache TTL, bounded concurrency and warm reuse. The live smoke checks anonymous denial for the new endpoint. Browser image loads are separate lazy requests, not metadata details. Cold worker isolates may need fresh upstream summaries.

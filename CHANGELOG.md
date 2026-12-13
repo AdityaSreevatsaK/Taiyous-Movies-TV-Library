@@ -2,7 +2,11 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: unified UI refinements
+## Unreleased: catalogue metadata request reduction
+
+- Replace per-card full detail requests with one bounded summary batch per 24 linked titles, in-tab index reuse and a short-lived provider-only isolate cache. Keep lazy image requests and on-open details, tag parity and all private records unchanged.
+
+## 13 December 2026: unified UI refinements (PR #30)
 
 - Adapt Novel Library PRs #159 and #163: theme-aware Hub footer, compact two-column theme picker, keyboard and mobile geometry tests; preserve About & credits, four existing themes and private service boundaries. Keep Cloudflare Git integration as the sole deployment path.
 

@@ -33,3 +33,5 @@ Bulk preparation uses [BULK_IMPORT.md](docs/BULK_IMPORT.md); public Actions neve
 Keep native scrollbar styling in `src/scroll-spine.css`; preserve the four theme tokens, standard and forced-colour fallbacks, native touch/keyboard behaviour and CSS-only implementation. Run the dedicated Firefox/WebKit scroll-spine regression alongside the existing Chromium suites for related changes.
 
 Keep the shared header's compact theme disclosure and fixed public Hub footer accessible; use `tests-private/theme-control.ts` for explicit selection in tests. Do not regress viewport geometry or focus, change palette IDs/storage, or add a shared authentication/runtime dependency. Deployment remains Cloudflare Git integration; see Operations before altering build triggers.
+
+Do not reintroduce per-tile metadata calls. Use the authenticated bounded catalogue summary index and keep full details/credits on explicit detail navigation. Provider-only summaries may be reused in bounded transient server memory; no durable provider cache, database migration or automatic personal writes.
