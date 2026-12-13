@@ -2,7 +2,7 @@ import {parseRemote,type RemoteRecord,type WriteOperation,type WriteResult} from
 const path='/api/private/';
 export class ApiError extends Error { constructor(public status:number,detail?:string){super(detail??(status===401?'Sign in again to synchronise':status===503?'Private service unavailable':'Private request failed'));} }
 async function call(route:string,init?:RequestInit):Promise<Response>{
-  const timeout=AbortSignal.timeout(25000);
+  const timeout=AbortSignal.timeout(route.startsWith('metadata/catalogue?')?70000:25000);
   const signal=init?.signal?AbortSignal.any([init.signal,timeout]):timeout;
   const response=await fetch(path+route,{...init,signal,credentials:'same-origin',cache:'no-store'});
   if(!response.ok&&!(response.status===409&&route==='records'&&init?.method==='POST')){
@@ -66,4 +66,11 @@ export async function metadataDetails(kind:'movie'|'tv',id:string,signal?:AbortS
 export async function metadataSeason(id:string,season:number){
  const {parseSeason}=await import('./enrichment');
  return parseSeason(await (await call('metadata/season?'+new URLSearchParams({id,season:String(season)}))).json());
+}
+
+export async function metadataSummaries(keys:string[],signal:AbortSignal){
+ const {parseSummaries,summaryKeys}=await import('./catalogue-metadata');
+ const checked=summaryKeys(keys.join(','));
+ const response=await call('metadata/catalogue?'+new URLSearchParams({ids:checked.join(',')}),{signal});
+ return parseSummaries(await response.json(),checked);
 }

@@ -3,6 +3,7 @@ import {issueOAuth,validateOAuth,AuthThrottle,issueSession,validSession,SESSION_
 import { D1Records, type PrivateDatabase } from './d1';
 import {searchMetadata,MetadataProviderError} from './tmdb';
 import {getDetails,getSeason,validPoster} from './enrichment';
+import {catalogueMetadata,summaryKeys} from './catalogue-metadata';
 import { checkedValue, parseRemote, type WriteOperation } from './sync';
 
 export interface PrivateEnv {
@@ -166,6 +167,12 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
       if((kind!=='movie'&&kind!=='tv')||query.length<2||query.length>150)return respond({error:'Invalid search'},400);
       try{return respond({results:await searchMetadata(kind,query,env.TMDB_READ_TOKEN.trim(),request)});}
       catch(error){return respond({error:'TMDB search unavailable',code:error instanceof MetadataProviderError?error.code:'TMDB_UNAVAILABLE'},502);}
+    }
+    if(req.method==='GET'&&path==='/api/private/metadata/catalogue'){
+      if(env.TMDB_TERMS_APPROVED!=='true')return respond({error:'Metadata provider not configured',code:'TMDB_TERMS_REQUIRED'},503);
+      if(!env.TMDB_READ_TOKEN?.trim())return respond({error:'Metadata provider not configured',code:'TMDB_TOKEN_MISSING'},503);
+      let keys:string[];try{keys=summaryKeys(url.searchParams.get('ids'));}catch{return respond({error:'Invalid catalogue metadata identities'},400);}
+      return respond(await catalogueMetadata(keys,env.TMDB_READ_TOKEN.trim(),request));
     }
     if(req.method==='GET'&&['/api/private/metadata/details','/api/private/metadata/season','/api/private/metadata/poster'].includes(path)){
       if(env.TMDB_TERMS_APPROVED!=='true')return respond({error:'Metadata provider not configured',code:'TMDB_TERMS_REQUIRED'},503);
