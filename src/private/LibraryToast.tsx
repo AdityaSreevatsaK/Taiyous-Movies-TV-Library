@@ -7,6 +7,7 @@ export function describeSave(next:PersonalRecord,previous:PersonalRecord|null):s
  if(!previous)return 'Added to your library';
  const a=next.annotations,b=previous.annotations;
  if(a.favourite!==b.favourite)return a.favourite?'Added to favourites':'Removed from favourites';
+ if(!!a.rewatch!==!!b.rewatch)return a.rewatch?'Marked worth a rewatch':'Rewatch flag removed';
  if(a.rating!==b.rating)return a.rating===null?'Rating cleared':'Rating saved';
  if(next.progress.status!==previous.progress.status)return 'Viewing status updated';
  if(!sameList(a.collections??[],b.collections??[]))return (a.collections??[]).length>(b.collections??[]).length?'Added to collection':'Removed from collection';
