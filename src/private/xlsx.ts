@@ -79,23 +79,25 @@ function excelDate(value:string,date1904:boolean):string{
   return new Date(base+n*86400000).toISOString().slice(0,10);
 }
 const csvCell=(s:string)=>'"'+s.replace(/"/g,'""')+'"';
-export async function xlsxToCsv(buffer:ArrayBuffer):Promise<string>{
+export type WorkbookSheet={name:string;rows:string[][];date1904:boolean};
+export async function readWorkbook(buffer:ArrayBuffer,firstOnly=false):Promise<WorkbookSheet[]>{
   const archive=zip(buffer);
   if(archive.has('xl/vbaProject.bin'))throw new Error('Macro-enabled workbooks are not accepted');
   const workbook=xml(await archive.read('xl/workbook.xml'));
-  const first=elements(workbook,'sheet')[0];
-  if(!first)throw new Error('Workbook contains no worksheets');
-  const relationship=first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')??first.getAttribute('r:id');
+  const sheets=elements(workbook,'sheet').filter(s=>!['hidden','veryHidden'].includes(s.getAttribute('state')??''));
+  if(!sheets.length||sheets.length>20)throw new Error('Unsupported worksheet count');
   const rels=xml(await archive.read('xl/_rels/workbook.xml.rels'));
-  const rel=elements(rels,'Relationship').find(x=>x.getAttribute('Id')===relationship);
-  if(!rel||rel.getAttribute('TargetMode')==='External'||!rel.getAttribute('Type')?.endsWith('/worksheet'))throw new Error('Invalid worksheet relationship');
-  const target=rel.getAttribute('Target');
-  if(!target)throw new Error('Missing worksheet path');
   const shared=archive.has('xl/sharedStrings.xml')?elements(xml(await archive.read('xl/sharedStrings.xml')),'si').map(x=>elements(x,'t').map(t=>t.textContent??'').join('')):[];
   if(shared.length>300000)throw new Error('Too many shared strings');
+  const result:WorkbookSheet[]=[];let totalRows=0;
+  for(const first of (firstOnly?sheets.slice(0,1):sheets)){
+  const relationship=first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')??first.getAttribute('r:id');
+  const rel=elements(rels,'Relationship').find(x=>x.getAttribute('Id')===relationship);
+  if(!rel||rel.getAttribute('TargetMode')==='External'||!rel.getAttribute('Type')?.endsWith('/worksheet'))throw new Error('Invalid worksheet relationship');
+  const target=rel.getAttribute('Target');if(!target)throw new Error('Missing worksheet path');
   const sheet=xml(await archive.read(sheetPath(target)));
   const source=elements(sheet,'row');
-  if(source.length>10001)throw new Error('Workbook contains too many rows');
+  totalRows+=source.length;if(totalRows>10001)throw new Error('Workbook contains too many rows');
   const rows:string[][]=[];
   const date1904=['1','true'].includes(elements(workbook,'workbookPr')[0]?.getAttribute('date1904')??'');
   for(const node of source){
@@ -118,6 +120,12 @@ export async function xlsxToCsv(buffer:ArrayBuffer):Promise<string>{
     }
     if(row.some(s=>s?.trim()))rows.push(Array.from({length:row.length},(_,i)=>row[i]??''));
   }
+  result.push({name:first.getAttribute('name')??'Worksheet',rows,date1904});
+  }
+  return result;
+}
+export function sheetToCsv(sheet:WorkbookSheet):string{
+  const {rows,date1904}=sheet;
   const header=rows[0];
   if(!header)throw new Error('Empty worksheet');
   const watch=header.findIndex(x=>x.trim().toLowerCase()==='watch_date');
@@ -130,3 +138,5 @@ export async function xlsxToCsv(buffer:ArrayBuffer):Promise<string>{
   }
   return output;
 }
+
+export async function xlsxToCsv(buffer:ArrayBuffer):Promise<string>{return sheetToCsv((await readWorkbook(buffer,true))[0]!);}

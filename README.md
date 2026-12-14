@@ -11,7 +11,7 @@ A private, personal film and television tracker with a cinematic, responsive cat
 - Full-width scenic title banners, synopsis, runtime, cast links to external TMDB filmographies, and read-only season/episode counts. Existing legacy episode tracking data remains preserved, not exposed as an episode checklist.
 - Personal tags and genres in one alphabetical linked list; collection creation with a first title, searchable membership picker and linked collection shelves.
 - Stable direct URLs, browser history, refresh and same-tab sign-in return; four themes: Charcoal (default), Plum, Sage and Sepia, with a compact two-click theme palette, theme-aware native glowing scroll spine and a no-referrer footer link back to Taiyou Hub.
-- Revision-guarded cloud synchronisation, floating confirmations, conflict review, CSV/XLSX and JSON import preview, backup export and optional legacy vault recovery.
+- Revision-guarded cloud synchronisation, floating confirmations, conflict review, CSV/XLSX and JSON import preview, guided multi-sheet legacy spreadsheet extraction and TMDB matching, backup export and optional legacy vault recovery.
 - Independent Hugging Face owner authentication, signed eight-hour sessions, all-device revocation and security-checked releases.
 
 ## Architecture and privacy

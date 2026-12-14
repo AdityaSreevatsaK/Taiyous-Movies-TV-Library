@@ -2,7 +2,11 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: catalogue metadata request reduction
+## Unreleased: Overview posters, credits and guided import
+
+- Reuse the batched catalogue summary index for Continue watching on Overview; retain lazy images and no per-title details. Add the Novel-style Created by Taiyou footer credit, with About & credits aligned to the far right. Extract legacy multi-sheet spreadsheets, review statuses and possible duplicates, check with TMDB and preview before revision-safe import.
+
+## Catalogue metadata request reduction (PR #31)
 
 - Replace per-card full detail requests with one bounded summary batch per 24 linked titles, in-tab index reuse and a short-lived provider-only isolate cache. Keep lazy image requests and on-open details, tag parity and all private records unchanged.
 
