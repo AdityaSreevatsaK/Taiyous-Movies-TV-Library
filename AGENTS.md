@@ -35,3 +35,5 @@ Keep native scrollbar styling in `src/scroll-spine.css`; preserve the four theme
 Keep the shared header's compact theme disclosure and fixed public Hub footer accessible; use `tests-private/theme-control.ts` for explicit selection in tests. Do not regress viewport geometry or focus, change palette IDs/storage, or add a shared authentication/runtime dependency. Deployment remains Cloudflare Git integration; see Operations before altering build triggers.
 
 Do not reintroduce per-tile metadata calls. Use the authenticated bounded catalogue summary index and keep full details/credits on explicit detail navigation. Provider-only summaries may be reused in bounded transient server memory; no durable provider cache, database migration or automatic personal writes.
+
+Guided workbook imports are owner-only, client-side extraction and review. Never include uploaded workbooks or real rows in GitHub. Preserve ambiguous status/year for review, external scores as source notes, and explicit final confirmation with fresh duplicate checks. Overview Continue watching must consume the shared summary index, not per-card details.

@@ -16,7 +16,7 @@ Browser: allowlisted scenic images (Unsplash), no referrer or title sent
 ## Modules and contracts
 
 - `src/main.tsx`, `src/private/PrivateApp.tsx`, `library-routes.ts`: shell, pages, safe return route and navigation.
-- `src/domain/`, `src/private/records.ts`, `csv.ts`, `xlsx.ts`, `import-merge.ts`: validated record identity, imports/exports and duplicate checks.
+- `src/domain/`, `src/private/records.ts`, `csv.ts`, `xlsx.ts`, `guided-import.ts`, `GuidedImport.tsx`, `import-merge.ts`: validated record identity, imports/exports and duplicate checks.
 - `src/private/cloud.ts`, `sync.ts`, `d1.ts`, `client.ts`: in-memory drafts, idempotent retry of latest operation, CAS and conflict reconciliation. No durable local records. D1 lists 20 rows per page, UI displays 24 titles per shelf page.
 - `functions/api/private/[[route]].ts`, `src/private/server.ts`, `auth-state.ts`: owner-only server boundary, signed eight-hour session plus hashed D1 lookup, one-time verified owner state, bounded auth throttle, origin and mutation headers.
 - `tmdb.ts`, `enrichment.ts`, `catalogue-metadata.ts`, `use-tag-genres.ts`: bounded transient catalogue index, 24 identities per authenticated summary request, up to four upstream lookups per batch, 15-minute/512-entry isolate memory cache of provider-only summaries. `Artwork.tsx` renders supplied poster paths and never fetches details. Tags reuse summaries; full details and cast only on title opening. No durable provider metadata index.

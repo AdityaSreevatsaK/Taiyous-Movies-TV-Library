@@ -59,3 +59,5 @@ Development-only poster and responsive CSS is loaded by the fictional demo chunk
 ## Catalogue request regression
 
 The 15-title synthetic catalogue must make one summary request, zero full detail requests and zero writes on the shelf; filtering and return navigation reuse the session index. Opening a title requests full details with cast once. Unit tests cover identity validation, partial failures, cache TTL, bounded concurrency and warm reuse. The live smoke checks anonymous denial for the new endpoint. Browser image loads are separate lazy requests, not metadata details. Cold worker isolates may need fresh upstream summaries.
+
+Regression: Overview continues watching with one summary batch and zero details requests, reuses artwork across navigation, and shows the creator credit. Legacy XLSX synthetic multi-sheet fixture verifies extraction, explicit blank-status policy, TMDB search, no write before confirmation and personal notes preservation; standard workbook/formula rejection remains covered.
