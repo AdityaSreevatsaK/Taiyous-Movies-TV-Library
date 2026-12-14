@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {parseRoute,shelfUrl,titleUrl,routeUrl,libraryPageTitle,type View} from './library-routes';
 describe('private library routes',()=>{
  it('round trips every section and preserves root and legacy aliases',()=>{
-  const views:View[]=['library','overview','movies','tv','watchlist','history','collections','stats','settings','add'];
+  const views:View[]=['library','overview','drama','movies','tv','watchlist','history','collections','stats','settings','add'];
   for(const view of views){expect(parseRoute(shelfUrl(view))).toMatchObject({view,selectedKey:null,unavailable:false});expect(parseRoute(shelfUrl(view)+'/')).toMatchObject({view,unavailable:false});}
   for(const path of ['/','/private','/private/'])expect(parseRoute(path).view).toBe('library');
  });
@@ -22,7 +22,9 @@ describe('private library routes',()=>{
 });
 
 it('uses concise tab labels for all routes without including private names or IDs',()=>{
- const labels:Record<string,string>={'/':'Home Page','/private':'Home Page','/library':'Home Page','/overview':'Overview','/movies':'Movies','/tv-series':'TV Series','/watchlist':'Watchlist','/viewing-history':'History','/collections':'Collections','/statistics':'Statistics','/settings':'Settings','/add':'Add Titles','/movies/synthetic-id':'Details','/tv-series/synthetic-id':'Details','/tags/private-label':'Tags','/collections/private-label':'Collections','/unknown':'Page Not Found'};
+ const labels:Record<string,string>={'/':'Home Page','/private':'Home Page','/library':'Home Page','/overview':'Overview','/drama':'Drama','/movies':'Movies','/tv-series':'TV Series','/watchlist':'Watchlist','/viewing-history':'History','/collections':'Collections','/statistics':'Statistics','/settings':'Settings','/add':'Add Titles','/movies/synthetic-id':'Details','/tv-series/synthetic-id':'Details','/tags/private-label':'Tags','/collections/private-label':'Collections','/unknown':'Page Not Found'};
  for(const [path,label] of Object.entries(labels))expect(libraryPageTitle(parseRoute(path))).toBe('TMTVL - '+label);
  expect(libraryPageTitle(parseRoute('/movies','?filter=completed'))).toBe('TMTVL - Movies');
 });
+
+it('supports Drama and aggregate series presets without changing TV detail identity',()=>{expect(shelfUrl('drama','completed')).toBe('/drama?filter=completed');expect(parseRoute('/drama','?filter=watching').preset).toBe('watching');expect(parseRoute('/library','?filter=series-completed').preset).toBe('series-completed');expect(titleUrl({kind:'tv',id:'series-01'})).toBe('/tv-series/series-01');});
