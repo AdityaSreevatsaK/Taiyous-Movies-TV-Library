@@ -4,6 +4,8 @@ This is a milestone ledger, not a claim of formal semantic releases. PRs and wor
 
 ## Unreleased: compact catalogue filters and drama statistics
 
+- Avoid full-catalogue downloads for clean existing personal edits; save directly with authenticated revision-checked acknowledgements. Make routine clean reads non-blocking, parallelise pending recovery writes and avoid redundant verification downloads for fully acknowledged initial imports.
+
 - Separate completed drama and TV-series counts on Overview and Statistics. Remove redundant category controls on dedicated shelves, show compact search/language/status controls, and group optional filters in their own responsive panel.
 
 ## Drama, languages and continuous shelves (PR #38)

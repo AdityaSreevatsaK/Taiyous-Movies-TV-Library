@@ -93,7 +93,7 @@ export default function PrivateApp(){
   const [importProgress,setImportProgress]=useState<ImportProgressState|null>(null);
   function publishImport(run:ImportRun){if(importRun.current===run)setImportProgress(run.snapshot());}
   function dismissImport(){importRun.current=null;setImportProgress(null);}
-  const running=useRef(false);
+  const running=useRef(false),polling=useRef(false),foregroundEpoch=useRef(0);
   const storeRef=useRef<CloudLibrary|null>(null);
   useEffect(()=>{
     let active=true;
@@ -121,7 +121,7 @@ export default function PrivateApp(){
   const refresh=async (store:CloudLibrary)=>{const values=await store.list();if(storeRef.current===store)setRows(previous=>previous.length===values.length&&previous.every((row,i)=>row===values[i])?previous:values);};
   async function sync(store:CloudLibrary,alreadyPulled=false){
     if(running.current||storeRef.current!==store)return false;
-    running.current=true;setBusy(true);let synced=false;
+    foregroundEpoch.current++;running.current=true;setBusy(true);let synced=false;
     const run=importRun.current?.targets.size&&importRun.current.phase!=='complete'?importRun.current:null;
     if(run){run.phase='saving';run.detail=undefined;publishImport(run);}
     try {
@@ -131,9 +131,10 @@ export default function PrivateApp(){
       if(!alreadyPulled)await pull(remote=>store.receive(remote));
       const before=await store.list(),pending=before.filter(row=>dirty(row)&&!row.conflict);
       if(run){for(const row of before)run.observe(row);publishImport(run);await flushImport(pending.filter(row=>run.targets.has(row.remote.key)).map(row=>row.remote.key),key=>store.flush(key,write),row=>{run.observe(row);publishImport(run);});}
-      for(const row of pending)if(!run?.targets.has(row.remote.key))await store.flush(row.remote.key,write);
+      await flushImport(pending.filter(row=>!run?.targets.has(row.remote.key)).map(row=>row.remote.key),key=>store.flush(key,write),()=>{});
       if(run){run.phase='verifying';publishImport(run);}
-      if(pending.length||run)await pull(remote=>store.receive(remote));
+      // Exact CAS acknowledgements already verify a freshly prepared import. Retry/reconciliation still pulls.
+      if((pending.length||run)&&!(alreadyPulled&&run&&run.saved===run.total&&!(await store.list()).some(dirty)))await pull(remote=>store.receive(remote));
       const after=await store.list(),remaining=after.filter(dirty).length;setCloudError(false);synced=remaining===0;
       if(run){for(const row of after)run.observe(row);run.phase=run.saved===run.total?'complete':'paused';run.detail=run.phase==='paused'?'Some titles remain unconfirmed. Resolve conflicts or retry synchronisation; keep this tab open.':undefined;publishImport(run);}
       setNotice(previous=>remaining?'Changes still pending; review conflicts or synchronise again.':/^(Saving to cloud|Saving imported titles to cloud|Unsaved edits retained in this tab only|Changes still pending)/.test(previous)?'':previous);
@@ -141,11 +142,31 @@ export default function PrivateApp(){
     finally{try{await refresh(store);}catch(error){synced=false;setNotice(message(error));}running.current=false;setBusy(false);}
     return synced;
   }
+  // Read-only periodic refresh does not lock editing. A foreground operation supersedes its results.
+  async function poll(store:CloudLibrary){
+    if(running.current||polling.current||storeRef.current!==store)return;
+    polling.current=true;const epoch=foregroundEpoch.current;
+    const current=()=>storeRef.current===store&&!running.current&&foregroundEpoch.current===epoch;
+    try{
+      const before=await store.list();
+      if(!current())return;
+      if(before.some(dirty)){await sync(store);return;}
+      const session=await getSession();if(!current())return;
+      if(session.owner!==store.owner){setAuth('Session expired');throw new Error('Authenticated account changed; sign in with the original owner');}
+      await pull(remote=>{if(!current())throw new Error('Background refresh superseded');return store.receive(remote);});
+      if(!current())return;
+      const values=await store.list();if(!current())return;
+      setRows(previous=>previous.length===values.length&&previous.every((row,i)=>row===values[i])?previous:values);
+      setExpiresAt(session.expiresAt);setOwner(store.owner);setAuth('Signed in');setAuthMissing(false);setCloudError(false);
+      setNotice(previous=>previous.startsWith('Background refresh failed.')?'':previous);
+    }catch(error){if(current()){setCloudError(true);setNotice('Background refresh failed. '+message(error));if(error instanceof ApiError&&error.status===401)setAuth('Session expired');}}
+    finally{polling.current=false;}
+  }
   useEffect(()=>{
     const reconnect=()=>{setOnline(true);if(storeRef.current)void sync(storeRef.current);};
     const disconnect=()=>setOnline(false);
     window.addEventListener('online',reconnect);window.addEventListener('offline',disconnect);
-    const interval=window.setInterval(()=>{if(navigator.onLine&&storeRef.current)void sync(storeRef.current);},30000);
+    const interval=window.setInterval(()=>{if(navigator.onLine&&storeRef.current)void poll(storeRef.current);},30000);
     return()=>{window.removeEventListener('online',reconnect);window.removeEventListener('offline',disconnect);window.clearInterval(interval);};
   },[]);
   useEffect(()=>{if(!db||expiresAt===undefined)return;const timer=window.setTimeout(()=>setAuth('Session expired'),Math.max(0,expiresAt*1000-Date.now()));return()=>window.clearTimeout(timer);},[db,expiresAt]);
@@ -174,7 +195,28 @@ export default function PrivateApp(){
     try{
       if(!db||!navigator.onLine||auth!=='Signed in')throw new Error('An active online session is required to edit');
       if(running.current)throw new Error('Synchronisation is running; retry the edit when it finishes');
-      const value=parsePersonalRecord(record);await db.save(recordKey(value),value,expected);await refresh(db);setNotice('');
+      const value=parsePersonalRecord(record);
+      // Personal edits to a clean existing identity need one authenticated CAS write, not two catalogue scans.
+      if(expected&&JSON.stringify(value.entry)===JSON.stringify(expected.entry)&&!rows.some(dirty)){
+        const store=db,key=recordKey(value);foregroundEpoch.current++;running.current=true;setBusy(true);let staged=false;
+        try{
+          if(same(value,expected))return;
+          await store.save(key,value,expected);staged=true;await refresh(store);setNotice('');
+          const session=await getSession();
+          if(session.owner!==store.owner){setAuth('Session expired');throw new Error('Authenticated account changed; sign in with the original owner');}
+          setExpiresAt(session.expiresAt);
+          const row=await store.flush(key,write);
+          setCloudError(false);
+          if(!dirty(row)&&same(row.remote.value,value))confirmUpdate(describeSave(value,expected),value.entry.title+' · Saved to cloud');
+          else setNotice('Changes still pending; review conflicts or synchronise again.');
+        }catch(error){
+          if(!staged)throw error;
+          setCloudError(true);setSuccess(null);setNotice('Unsaved edits retained in this tab only. '+message(error));
+          if(error instanceof ApiError&&error.status===401)setAuth('Session expired');
+        }finally{try{await refresh(store);}catch(error){setNotice(message(error));}running.current=false;setBusy(false);}
+        return;
+      }
+      await db.save(recordKey(value),value,expected);await refresh(db);setNotice('');
       if(await sync(db)){
         const row=(await db.list()).find(row=>row.remote.key===recordKey(value));
         if(row&&!dirty(row)&&same(row.remote.value,value))confirmUpdate(describeSave(value,expected),value.entry.title+' · Saved to cloud');
@@ -187,7 +229,7 @@ export default function PrivateApp(){
     const planned=planCollectionRemoval(records,name);
     if(!planned.length)return;
     if(!window.confirm('Delete collection "'+name+'" from '+planned.length+' title(s)? The titles, ratings, history and other collections will be kept.'))return;
-    running.current=true;setBusy(true);setSuccess(null);setNotice('Checking collection before removal…');
+    foregroundEpoch.current++;running.current=true;setBusy(true);setSuccess(null);setNotice('Checking collection before removal…');
     let staged=false;
     try{
       const session=await getSession();
@@ -284,7 +326,7 @@ export default function PrivateApp(){
     if(!db||!preview||!navigator.onLine||running.current||auth!=='Signed in')return;
     if(importRun.current?.targets.size&&importRun.current.phase!=='complete'){setNotice('Finish or dismiss the previous import summary first.');return;}
     const candidate=preview,run=new ImportRun(candidate.records.length,candidate.skipped.length);
-    importRun.current=run;publishImport(run);setSuccess(null);setNotice('');running.current=true;setBusy(true);
+    importRun.current=run;publishImport(run);setSuccess(null);setNotice('');foregroundEpoch.current++;running.current=true;setBusy(true);
     requestAnimationFrame(()=>document.getElementById('import-progress')?.scrollIntoView({block:'nearest'}));
     let staged=false;
     try{
@@ -309,7 +351,7 @@ export default function PrivateApp(){
       const pending=(await db.list()).some(dirty);
       if(pending&&!all){setNotice('Resolve and synchronise all pending changes before signing out. Export a backup if needed.');return;}
       if(all&&!window.confirm(pending?'Sign out all devices? Unsaved changes will be locked in this tab until you sign in again. Do not close this tab.':'Sign out all devices? You will need to sign in again.'))return;
-      running.current=true;setBusy(true);try{await logout(all);try{markSignedOut(window.sessionStorage,window.localStorage);}catch{/* successful logout still clears the local library */}}finally{running.current=false;setBusy(false);}if(all&&pending){setExpiresAt(undefined);setAuth('Session expired');setSuccess(null);setNotice('');return;}shelfReturn.current=null;dismissImport();db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setExpiresAt(undefined);setAuth('Signed out');setAuthMissing(true);setCloudError(false);navigate('library');setPreview(null);setGuided(null);clearMetadataSearch();setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice(all?'Signed out on all devices':'Signed out');
+      foregroundEpoch.current++;running.current=true;setBusy(true);try{await logout(all);try{markSignedOut(window.sessionStorage,window.localStorage);}catch{/* successful logout still clears the local library */}}finally{running.current=false;setBusy(false);}if(all&&pending){setExpiresAt(undefined);setAuth('Session expired');setSuccess(null);setNotice('');return;}shelfReturn.current=null;dismissImport();db.close();storeRef.current=null;setRows([]);setDb(null);setOwner(null);setExpiresAt(undefined);setAuth('Signed out');setAuthMissing(true);setCloudError(false);navigate('library');setPreview(null);setGuided(null);clearMetadataSearch();setTitle('');setQuery('');setYear('');setRecoveryPhrase('');setNotice(all?'Signed out on all devices':'Signed out');
     }catch(error){setNotice(message(error));}
   }
   const genreSignature=useMemo(()=>[...new Set(records.map(genreIdentity).filter((key):key is string=>!!key&&/^(movie|tv):[1-9]\d{0,14}$/.test(key)))].sort().join(','),[records]);
