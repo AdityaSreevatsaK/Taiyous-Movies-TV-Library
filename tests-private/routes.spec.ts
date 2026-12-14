@@ -63,3 +63,11 @@ test('short browser titles follow navigation, reload and history without private
  await page.goBack();await expect(page).toHaveTitle('TMTVL - Movies');await page.goForward();await expect(page).toHaveTitle('TMTVL - Details');
  await page.goto('/tags/synthetic-label');await expect(page).toHaveTitle('TMTVL - Tags');await page.goto('/settings');await expect(page).toHaveTitle('TMTVL - Settings');
 });
+
+test('Add titles opens discovery and Excel import, then closes back to the originating shelf',async({page})=>{
+ const writes=await mock(page);await page.goto('/movies?filter=completed');await page.getByLabel('Search',{exact:true}).fill('Fictional route film');
+ const add=page.getByRole('button',{name:'+ Add titles',exact:true});await expect(add).toHaveAttribute('aria-expanded','false');await add.click();await expect(page).toHaveURL(/\/add$/);
+ await expect(page.getByRole('heading',{name:'Import from Excel',exact:true})).toBeVisible();await expect(page.getByLabel('Choose Excel, CSV or JSON')).toBeVisible();await expect(page.getByRole('heading',{name:'Find your next film or series'})).toBeVisible();
+ const close=page.getByRole('button',{name:'− Close add titles',exact:true});await expect(close).toHaveAttribute('aria-expanded','true');await close.click();await expect(page).toHaveURL(/\/movies\?filter=completed$/);await expect(page.getByLabel('Search',{exact:true})).toHaveValue('Fictional route film');await expect(page.getByLabel('Watch status')).toHaveValue('completed');await expect(page.getByRole('heading',{name:'Import from Excel'})).toHaveCount(0);await expect(add).toHaveAttribute('aria-expanded','false');expect(writes()).toBe(0);
+ await page.goto('/add');await close.click();await expect(page).toHaveURL(/\/library$/);expect(writes()).toBe(0);
+});

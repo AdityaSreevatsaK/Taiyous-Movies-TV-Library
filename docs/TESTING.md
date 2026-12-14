@@ -67,3 +67,5 @@ Browser-branding regression checks cover all four favicon variants by palette, S
 Compact import regression: unique exact matches (including absent source year) become ready automatically, ambiguity and incompatible year/language require review, and candidate cards show the actual poster reference and original language. Verify the default exceptions-only view, collapsed editing, mobile geometry and no writes before confirmation.
 
 A 100-title synthetic workbook must match without any individual review cards, optionally display a paginated 12-card gallery, and require only one final confirmation. Candidate choices initially show up to three matches with an explicit expansion for more.
+
+Add-view regression covers opening discovery and the shared Excel importer, toggling back to a filtered shelf, direct-route fallback, mobile geometry and cancellation of an unconfirmed import without writes. The Settings entry remains available and uses the same import flow.
