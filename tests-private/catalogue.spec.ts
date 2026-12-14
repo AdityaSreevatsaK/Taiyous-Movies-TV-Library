@@ -129,3 +129,30 @@ test('rating meanings and independent rewatch flag persist on both media kinds',
 });
 
 test('category tabs filter shelves and explicit Drama classification persists',async({page})=>{const records=await openLibrary(page);const tabs=page.getByRole('group',{name:'Media categories'});await expect(tabs.getByRole('button')).toHaveText(['Drama','TV Series','Movies']);await tabs.getByRole('button',{name:'Movies',exact:true}).click();await expect(page.getByRole('link',{name:'Open Fictional Lantern'})).toBeVisible();await expect(page.getByRole('link',{name:'Open Fictional Voyage'})).toHaveCount(0);await tabs.getByRole('button',{name:'TV Series',exact:true}).click();await page.getByRole('link',{name:'Open Fictional Voyage'}).click();await page.getByLabel('Library category',{exact:true}).selectOption('drama');await expect.poll(()=>(records.get('tv:tv-01')?.value as any).annotations.seriesCategory).toBe('drama');await page.getByRole('navigation',{name:'Library sections'}).getByRole('link',{name:'Drama',exact:true}).click();await expect(page).toHaveURL(/\/drama$/);await expect(page).toHaveTitle('TMTVL - Drama');await expect(page.getByRole('link',{name:'Open Fictional Voyage'})).toBeVisible();await expect(page.getByRole('link',{name:'Open Fictional Lantern'})).toHaveCount(0);await page.reload();await expect(page.getByRole('link',{name:'Open Fictional Voyage'})).toBeVisible();await tabs.getByRole('button',{name:'TV Series',exact:true}).click();await expect(page).toHaveURL(/\/tv-series$/);await expect(page.getByRole('link',{name:'Open Fictional Voyage'})).toHaveCount(0);await page.setViewportSize({width:320,height:700});expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);});
+
+test('deleting a collection requires confirmation and keeps every title and other membership',async({page})=>{
+ const records=await openLibrary(page);
+ await page.getByRole('link',{name:'Open Fictional Voyage'}).click();
+ await page.getByRole('button',{name:/Add to collection/}).click();
+ await page.getByRole('dialog',{name:'Add to collection'}).getByRole('button',{name:'Add to Weekend',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'Add to collection'})).toHaveCount(0);
+ await expect.poll(()=>(records.get('tv:tv-01')?.value as any).annotations.collections).toEqual(['Weekend']);
+ await page.getByRole('button',{name:/Add to collection/}).click();
+ const picker=page.getByRole('dialog',{name:'Add to collection'});
+ await picker.getByLabel('Collection name').fill('Other shelf');
+ await picker.getByRole('button',{name:'Create & add'}).click();
+ await expect(picker).toHaveCount(0);
+ await expect.poll(()=>(records.get('tv:tv-01')?.value as any).annotations.collections).toEqual(['Weekend','Other shelf']);
+ await page.getByRole('navigation',{name:'Library sections'}).getByRole('link',{name:'Collections',exact:true}).click();
+ const remove=page.getByRole('button',{name:'Delete collection Weekend',exact:true});
+ const before=JSON.stringify([...records]);
+ page.once('dialog',dialog=>dialog.dismiss());await remove.click();expect(JSON.stringify([...records])).toBe(before);
+ page.once('dialog',dialog=>{expect(dialog.message()).toContain('2 title(s)');return dialog.accept();});await remove.click();
+ await expect.poll(()=>(records.get('movie:film-01')?.value as any).annotations.collections).toEqual([]);
+ await expect.poll(()=>(records.get('tv:tv-01')?.value as any).annotations.collections).toEqual(['Other shelf']);
+ await expect(remove).toHaveCount(0);await expect(page.getByRole('button',{name:'Delete collection Other shelf',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Cloud connected'})).toBeVisible();
+ const film=records.get('movie:film-01')?.value as any,series=records.get('tv:tv-01')?.value as any;
+ expect(film.entry).toEqual(movie.entry);expect(film.progress).toEqual(movie.progress);expect(film.history).toEqual(movie.history);expect(film.annotations.rating).toBe(9);expect(series.entry).toEqual(tv.entry);expect(series.progress).toEqual(tv.progress);expect(series.history).toEqual(tv.history);expect(records.size).toBe(2);
+ await page.reload();await expect(page.getByRole('button',{name:'Delete collection Weekend',exact:true})).toHaveCount(0);await expect(page.getByRole('link',{name:'Open Fictional Lantern'})).toBeVisible();await expect(page.getByRole('link',{name:'Open Fictional Voyage'})).toBeVisible();
+});

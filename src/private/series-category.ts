@@ -7,7 +7,7 @@ const aliases:Record<string,string>={chinese:'zh',mandarin:'zh',cantonese:'yue',
 export function languageCode(raw?:string):string{
  const key=raw?.normalize('NFKC').trim().toLowerCase()??'';
  if(!key||/^(?:[-–—]+|n\s*\/?\s*a\.?|unknown|not specified|not available)$/.test(key))return '';
- return (Object.hasOwn(aliases,key)?aliases[key]:key==='cn'||key==='cmn'?'zh':key);
+ return (Object.hasOwn(aliases,key)?aliases[key]!:key==='cn'||key==='cmn'?'zh':key);
 }
 export function languageLabel(raw?:string):string{
  const code=languageCode(raw);if(!code)return 'Unknown';
