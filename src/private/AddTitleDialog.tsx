@@ -5,6 +5,7 @@ import {type PersonalRecord} from './records';
 import {defaultInitialDetails,initialRecord,movieStatuses,seriesStatuses,type InitialDetails} from './initial-details';
 import {Artwork} from './Artwork';
 import {ratingLabel,ratingSummary} from './ratings';
+import {sourceSeriesCategory,languageLabel} from './series-category';
 
 export function AddTitleDialog({entry,candidate,canSave,onSave,onCancel}:{entry:VideoEntry;candidate:MetadataCandidate;canSave:boolean;onSave:(record:PersonalRecord)=>Promise<void>;onCancel:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null),locked=useRef(false);
@@ -22,12 +23,13 @@ export function AddTitleDialog({entry,candidate,canSave,onSave,onCancel}:{entry:
  }
  return <dialog ref={dialog} className="add-title-dialog" aria-labelledby="add-title-heading" aria-describedby="add-title-description" onCancel={e=>{e.preventDefault();cancel();}}>
   <div className="add-dialog-heading"><div><p className="detail-kicker">ADD TO YOUR LIBRARY</p><h2 id="add-title-heading">Personal details</h2></div><button type="button" className="add-dialog-close" aria-label="Close add title" disabled={saving} onClick={cancel}>×</button></div>
-  <div className="add-dialog-title"><Artwork title={candidate.title} kind={candidate.kind} path={candidate.poster} identity={entry.id}/><div><h3>{candidate.title}</h3><p>{entry.kind==='movie'?'Movie':'TV series'}{candidate.year?' · '+candidate.year:''}</p></div></div>
+  <div className="add-dialog-title"><Artwork title={candidate.title} kind={candidate.kind} path={candidate.poster} identity={entry.id}/><div><h3>{candidate.title}</h3><p>{entry.kind==='movie'?'Movie':'TV series'}{candidate.year?' · '+candidate.year:''}{candidate.originalLanguage?' · '+languageLabel(candidate.originalLanguage):''}</p></div></div>
   <p id="add-title-description" className="private-muted">Add your viewing details now, or skip and fill them in later.</p>
   <form onSubmit={e=>{e.preventDefault();void submit(false);}}>
    <fieldset disabled={saving||!canSave} className="add-dialog-fields">
     <div role="group" aria-label="Viewing status"><span className="add-field-label">Viewing status</span><div className="add-status-options">{statuses.map(status=><button type="button" key={status} aria-pressed={details.status===status} onClick={()=>set('status',status)}>{status.charAt(0).toUpperCase()+status.slice(1)}</button>)}</div></div>
     <div role="group" aria-label="Your rating"><div className="add-rating-heading"><span className="add-field-label">Your rating</span><span className="private-muted">{ratingSummary(details.rating)||'Unrated'}</span></div><div className="add-rating-options">{Array.from({length:10},(_,i)=><button type="button" key={i+1} aria-label={'Rate '+(i+1)+' out of 10'} aria-description={ratingLabel(i+1)} title={ratingLabel(i+1)} aria-pressed={details.rating===i+1} onClick={()=>set('rating',i+1)}>{i+1}</button>)}</div><button type="button" className="add-clear-rating" disabled={details.rating===null} onClick={()=>set('rating',null)}>Clear rating</button></div>
+    {entry.kind==='tv'&&<label className="field">Library category<select value={details.seriesCategory??sourceSeriesCategory(candidate.originalLanguage)??'tv'} onChange={e=>set('seriesCategory',e.target.value as 'drama'|'tv')}><option value="drama">Drama</option><option value="tv">TV Series</option></select></label>}
     <label className="add-favourite"><input type="checkbox" checked={details.favourite} onChange={e=>set('favourite',e.target.checked)}/> Favourite</label>
     <label className="add-favourite"><input type="checkbox" checked={details.rewatch??false} onChange={e=>set('rewatch',e.target.checked)}/> Worth a rewatch</label>
     <label className="field">Notes (optional)<textarea rows={3} maxLength={10000} value={details.notes} placeholder="Your thoughts about this title…" onChange={e=>set('notes',e.target.value)}/></label>
