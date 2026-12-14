@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {metadata} from './client';
+import {runImportSearches} from './import-search';
 import {buildImported,languageName,normalTitle,suggestedMatch,type ExtractedRow} from './guided-import';
 import type {MetadataCandidate} from './tmdb';
 import type {PersonalRecord} from './records';
@@ -48,15 +49,16 @@ export default function GuidedImport({initial,existing,onPreview,onCancel,disabl
  const update=(id:string,patch:Partial<ExtractedRow>)=>{setRows(old=>old.map(r=>r.id===id?{...r,...patch}:r));if('title'in patch||'kind'in patch||'year'in patch)setChecks(old=>{const next={...old};delete next[id];return next;});};
  function choose(row:ExtractedRow,candidate?:MetadataCandidate,manual=false){setChecks(old=>({...old,[row.id]:{matches:old[row.id]?.matches??[],chosen:candidate,manual}}));}
  async function check(){
-  if(active.current||disabled)return;const controller=new AbortController();active.current=controller;setBusy(true);setStarted(true);setFilter('review');setPage(1);let completed=0;
+  if(active.current||disabled)return;const controller=new AbortController();active.current=controller;setBusy(true);setStarted(true);setFilter('review');setPage(1);
   setNotice('Checking 0 of '+pending.length+' titles…');
-  const searches=new Map<string,MetadataCandidate[]>();
-  try{for(const row of pending){if(controller.signal.aborted)break;try{
-    const key=nameKey(row),matches=searches.get(key)??await metadata(row.kind,row.title,controller.signal);if(controller.signal.aborted)break;
-    searches.set(key,matches);setChecks(old=>({...old,[row.id]:{matches,chosen:suggestedMatch(row,matches)}}));
-   }catch(error){if(controller.signal.aborted)break;setChecks(old=>({...old,[row.id]:{matches:[],error:error instanceof Error?error.message:'TMDB unavailable'}}));setNotice('TMDB check stopped. Review completed matches or retry remaining titles.');return;}
-   completed++;setNotice('Checked '+completed+' of '+pending.length+' titles.');
-  }if(controller.signal.aborted)setNotice('Check stopped. Completed matches retained.');else setNotice('Matching complete. Confident matches are ready to import.');
+  try{
+   const outcome=await runImportSearches(pending,metadata,controller.signal,
+    (row,matches)=>setChecks(old=>({...old,[row.id]:{matches,chosen:suggestedMatch(row,matches)}})),
+    (row,error)=>setChecks(old=>({...old,[row.id]:{matches:[],error}})),
+    (done,total)=>setNotice('Checked '+done+' of '+total+' titles.'));
+   if(outcome.state==='stopped')setNotice('Check stopped. Completed matches retained.');
+   else if(outcome.state==='failed')setNotice('TMDB check stopped. '+outcome.error+' Completed matches retained; retry remaining titles when available.');
+   else setNotice('Matching complete. Confident matches are ready to import.');
   }finally{if(active.current===controller){active.current=null;setBusy(false);}}
  }
  function preview(){try{onPreview(scoped.filter(r=>readyIds.has(r.id)).map(row=>buildImported(row,checks[row.id]!.chosen)));}catch(error){setNotice(error instanceof Error?error.message:'Invalid import');}}

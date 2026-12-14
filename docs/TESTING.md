@@ -71,3 +71,5 @@ A 100-title synthetic workbook must match without any individual review cards, o
 Add-view regression covers opening discovery and the shared Excel importer, toggling back to a filtered shelf, direct-route fallback, mobile geometry and cancellation of an unconfirmed import without writes. The Settings entry remains available and uses the same import flow.
 
 Legacy status regressions cover omitted and whitespace-only statuses automatically becoming Planned, preservation of explicit statuses, unknown-status rejection and bulk import without a checkbox. The 100-title fixture includes both blank and explicit statuses.
+
+Parallel import tests verify overlapping requests, maximum four concurrent searches, query deduplication, stopping on provider failure, cancellation without late publication and 100-title browser matching without private writes. Starts are staggered by 100 ms; no automatic retries after a provider error.
