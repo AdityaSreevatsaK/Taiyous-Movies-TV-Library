@@ -2,7 +2,15 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: Drama, languages and continuous shelves
+## Unreleased: compact catalogue filters and drama statistics
+
+- Link release years and original languages to matching catalogue shelves; keep release years transient when provider-sourced. Compact the cast header, order Specials last, suppress unsolicited tag suggestions, consolidate collection controls in the hero and move comments above metadata editing.
+
+- Avoid full-catalogue downloads for clean existing personal edits; save directly with authenticated revision-checked acknowledgements. Make routine clean reads non-blocking, parallelise pending recovery writes and avoid redundant verification downloads for fully acknowledged initial imports.
+
+- Separate completed drama and TV-series counts on Overview and Statistics. Remove redundant category controls on dedicated shelves, show compact search/language/status controls, and group optional filters in their own responsive panel.
+
+## Drama, languages and continuous shelves (PR #38)
 
 - Delete named collections from the directory after confirmation, retaining all titles and unrelated personal information; recheck cloud state and use revision-checked membership edits.
 

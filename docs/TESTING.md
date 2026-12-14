@@ -81,3 +81,9 @@ Missing-year regressions cover legacy extraction, title suffixes, exact title/la
 Catalogue regressions cover 30 titles on a single continuous shelf, two bounded summary batches, full-catalogue language filtering, details language, category overrides, backup compatibility, navigation reuse without repeat requests or writes, and mobile geometry.
 
 Collection deletion tests verify cancel writes nothing, all selected memberships are removed, unrelated collections and title data survive, and the result persists after reload. Fresh cloud state and per-record revisions guard against concurrent changes; partial failures are not reported as success.
+
+Compact shelf regressions cover removal of duplicate category buttons on dedicated shelves, persistent language/status/search controls, advanced filters and mobile geometry, and separate clickable completed-drama/TV counts.
+
+Save latency regression: a 195-title synthetic catalogue requires ten initial pages, but a clean rating edit uses one session request, one CAS POST and zero catalogue GETs. Verify no saved toast before acknowledgement, a delayed periodic read does not block the edit, two-device conflicts and lost acknowledgements remain recoverable, and an initial successful import uses no redundant post-save pull.
+
+Detail layout regressions cover year/language browse links, reload, transient year filtering, Specials last, no idle tag suggestions, hero collection picker, comments before metadata and narrow viewport geometry.

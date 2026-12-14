@@ -1,7 +1,7 @@
 /* Novel Library-inspired organisation cards and hero actions. */
 .hero-memberships,.hero-tag-links ul{display:flex;align-items:center;flex-wrap:wrap;gap:7px;max-width:100%;min-width:0}
 .hero-tag-links ul{list-style:none;margin:0;padding:0}
-.hero-memberships{grid-column:1/-1;grid-row:1;justify-content:flex-end;padding-right:48px;z-index:2;margin-top:-18px;position:relative}
+.hero-memberships{grid-column:1/-1;grid-row:1;justify-content:flex-end;padding-right:50px;z-index:2;margin-top:-18px;position:relative}
 .private-site .cinema-hero:has(.hero-memberships){row-gap:16px}
 .hero-memberships>span .detail-card-icon{width:14px;height:14px;vertical-align:middle;position:static;color:inherit}
 .private-site .detail-card:has(>.detail-card-icon){position:relative}
@@ -12,9 +12,9 @@
 .private-site :is(.hero-tag-links,.hero-memberships) a{display:inline-flex;max-width:100%;overflow-wrap:anywhere;color:white;text-decoration:none;font-size:12px;padding:6px 10px;background:#101928df;border:1px solid #ffffff9c;border-radius:6px}
 .private-site :is(.hero-tag-links,.hero-memberships) a:hover{text-decoration:underline;background:#364356}
 .private-site .cinema-hero .hero-collection-action{font-weight:650;padding:10px 16px}
-.private-site .tag-editor,.private-site .collection-info{display:grid;gap:12px;align-content:start}
-.private-site .tag-editor h3,.private-site .collection-info h3{margin:0}
-.tag-editor p,.collection-info p{margin:0;font-size:13px;line-height:1.6}
+.private-site .tag-editor{display:grid;gap:12px;align-content:start}
+.private-site .tag-editor h3{margin:0}
+.tag-editor p{margin:0;font-size:13px;line-height:1.6}
 .organise-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
 .private-site .organise-chips a{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;padding:8px 10px;font-size:12px;color:var(--screen-text);text-decoration:none;overflow-wrap:anywhere;background:var(--screen-pale);border:1px solid var(--screen-border);border-radius:7px}
 .organise-tag svg{flex:none}
@@ -26,7 +26,7 @@
 .private-site .tag-add-form button{min-height:42px}
 .tag-suggestions{display:flex;flex-wrap:wrap;gap:6px}
 .private-site .tag-suggestions button{font-size:12px;padding:6px 9px;min-height:32px}
-.collection-info>button{justify-self:start}
+
 .collection-dashboard{padding:clamp(16px,2.2vw,28px);background:var(--screen-surface);border:1px solid var(--screen-border);border-radius:14px;margin:14px 0}
 .collection-dashboard-heading{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:15px;margin-bottom:18px}
 .collection-dashboard-heading h3{font:500 26px Georgia,serif;margin:6px 0}
