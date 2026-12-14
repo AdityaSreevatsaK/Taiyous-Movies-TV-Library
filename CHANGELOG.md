@@ -4,7 +4,7 @@ This is a milestone ledger, not a claim of formal semantic releases. PRs and wor
 
 ## Unreleased: Overview posters, credits and guided import
 
-- Reuse the batched catalogue summary index for Continue watching on Overview; retain lazy images and no per-title details. Add the Novel-style Created by Taiyou footer credit. Extract legacy multi-sheet spreadsheets, review statuses and possible duplicates, check with TMDB and preview before revision-safe import.
+- Reuse the batched catalogue summary index for Continue watching on Overview; retain lazy images and no per-title details. Add the Novel-style Created by Taiyou footer credit, with About & credits aligned to the far right. Extract legacy multi-sheet spreadsheets, review statuses and possible duplicates, check with TMDB and preview before revision-safe import.
 
 ## Catalogue metadata request reduction (PR #31)
 
