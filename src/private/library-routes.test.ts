@@ -28,3 +28,5 @@ it('uses concise tab labels for all routes without including private names or ID
 });
 
 it('supports Drama and aggregate series presets without changing TV detail identity',()=>{expect(shelfUrl('drama','completed')).toBe('/drama?filter=completed');expect(parseRoute('/drama','?filter=watching').preset).toBe('watching');expect(parseRoute('/library','?filter=series-completed').preset).toBe('series-completed');expect(titleUrl({kind:'tv',id:'series-01'})).toBe('/tv-series/series-01');});
+
+it('round trips only validated year and language browse routes',()=>{for(const href of ['/library?year=2010','/library?language=ko']){const [path,query]=href.split('?');expect(routeUrl(parseRoute(path!,'?'+query))).toBe(href);}expect(parseRoute('/library','?year=9999').releaseYear).toBeUndefined();expect(parseRoute('/library','?language=private-title').language).toBeUndefined();});

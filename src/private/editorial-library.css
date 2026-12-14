@@ -16,7 +16,7 @@
 .private-site .record-columns{gap:24px}
 .private-site .detail-card{border-radius:15px;box-shadow:0 10px 28px color-mix(in srgb,var(--screen-text) 5%,transparent)}
 .private-site .cinema-hero{min-height:365px}
-.private-site .cast-card h3,.private-site .season-summary h3,.private-site .personal-notes h3{font-size:clamp(23px,2.3vw,29px);margin-bottom:18px}
+.private-site .cast-card h3,.private-site .season-summary h3,.private-site .personal-notes h3{font-size:clamp(23px,2.3vw,29px);margin-bottom:18px}.cast-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.private-site .cast-heading h3{margin:0}.cast-heading+div:not([hidden]){margin-top:16px}.record-information dd a{color:var(--screen-accent);text-decoration:underline}
 .cast-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 14px}
 .cast-person{display:grid;align-content:start;gap:6px;min-width:0;font-size:13px}
 .cast-portrait{aspect-ratio:2/3;position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;border-radius:9px;background:var(--screen-pale);border:1px solid var(--screen-border);color:var(--screen-accent);font:500 36px Georgia,serif}
