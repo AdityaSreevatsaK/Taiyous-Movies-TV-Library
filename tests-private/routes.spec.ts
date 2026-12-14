@@ -55,3 +55,11 @@ test('Hub return is a native no-referrer footer link on catalogue, details and s
  for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:750});await footer.scrollIntoViewIfNeeded();const f=(await footer.boundingBox())!,h=(await hub.boundingBox())!,a=(await about.boundingBox())!,c=(await creator.boundingBox())!;expect(Math.abs(h.x+h.width/2-f.x-f.width/2)).toBeLessThanOrEqual(2);expect(Math.abs(c.x+c.width/2-f.x-f.width/2)).toBeLessThanOrEqual(2);expect(f.x+f.width-a.x-a.width).toBeLessThanOrEqual(14);expect(a.x+a.width).toBeLessThanOrEqual(f.x+f.width);if(width>480){expect(a.x).toBeGreaterThanOrEqual(h.x+h.width);expect(Math.abs(a.y+a.height/2-h.y-h.height/2)).toBeLessThanOrEqual(2);}else expect(a.y).toBeGreaterThanOrEqual(h.y+h.height);await about.click({trial:true});}
  await about.click();await expect(page).toHaveURL(/\/settings$/);await expect(page.locator('#provider-credits')).toBeVisible();
  });
+
+test('short browser titles follow navigation, reload and history without private title text',async({page})=>{
+ await mock(page);await page.goto('/');await expect(page).toHaveTitle('TMTVL - Home Page');
+ await page.getByRole('link',{name:'Movies',exact:true}).click();await expect(page).toHaveTitle('TMTVL - Movies');
+ await page.getByRole('link',{name:'Open Fictional route film'}).click();await expect(page).toHaveTitle('TMTVL - Details');await page.reload();await expect(page).toHaveTitle('TMTVL - Details');
+ await page.goBack();await expect(page).toHaveTitle('TMTVL - Movies');await page.goForward();await expect(page).toHaveTitle('TMTVL - Details');
+ await page.goto('/tags/synthetic-label');await expect(page).toHaveTitle('TMTVL - Tags');await page.goto('/settings');await expect(page).toHaveTitle('TMTVL - Settings');
+});

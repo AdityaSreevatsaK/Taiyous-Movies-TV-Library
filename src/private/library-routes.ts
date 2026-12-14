@@ -56,3 +56,9 @@ export function consumeSignInRoute(pathname:string):string|null{
   return !route.unavailable&&routeUrl(route)===value.href?value.href:null;
  }catch{return null;}
 }
+
+/** Short public route labels only; never expose private title or tag text in browser history. */
+export function libraryPageTitle(route:LibraryRoute):string{
+ const labels:Record<View,string>={library:'Home Page',overview:'Overview',movies:'Movies',tv:'TV Series',watchlist:'Watchlist',history:'History',collections:'Collections',stats:'Statistics',settings:'Settings',add:'Add Titles'};
+ return 'TMTVL - '+(route.unavailable?'Page Not Found':route.selectedKey?'Details':route.tag?'Tags':labels[route.view]);
+}

@@ -12,3 +12,7 @@ The originally referenced ZIP was not available to this session. The existing No
 The source is the Novel Library's `public/branding/`; the Manga Library tree has the same blob IDs. No edits to either sibling repository. The favicon, header and application icons reference the exact dark variant. The manifest supplies icon metadata only, without introducing an offline service worker or local catalogue. The previous Hub-specific logo alternative is not used.
 
 The unified shell also copies `sun-light.webp` (`d292f5b3f8306925b93f1db4b7bee77324072a01`) and `favicon-light.png` (`00d7d94e0a600fa2b000051e76a0611ba455b29a`) byte-for-byte from the Novel Library. Light themes use the Sapphire/Gold variants and dark themes the existing golden variants; install icons remain the approved golden images.
+
+## Transparent browser favicon
+
+The browser tab now uses the Novel Library's `favicon-transparent-dark.svg` and `favicon-transparent-light.svg`, copied byte-for-byte from commit `2568ce65d399e8cb61dc0012712421447bc56fe3`. Charcoal/Plum select the dark variant and Sage/Sepia select the light variant through the existing palette handler. No square background; header WebP artwork, PNG assets, manifest/install icons and theme preferences remain unchanged. The static shell starts with `TMTVL - Home Page`; route labels stay short and generic, including Details, Tags and Collections, without private names or identifiers.

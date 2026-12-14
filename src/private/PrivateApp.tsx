@@ -30,7 +30,7 @@ import './add-title-dialog.css';
 import {scenicBackdrop,scenicUrl} from './scenic-backdrop';
 import {LibraryToast,describeSave,type ToastMessage} from './LibraryToast';
 import './library-toast.css';
-import {parseRoute,shelfUrl,titleUrl,rememberSignInRoute,consumeSignInRoute,type View,type Preset,type LibraryRoute,tagUrl,collectionUrl} from './library-routes';
+import {libraryPageTitle,parseRoute,shelfUrl,titleUrl,rememberSignInRoute,consumeSignInRoute,type View,type Preset,type LibraryRoute,tagUrl,collectionUrl} from './library-routes';
 import {genreIdentity,libraryTags,recordTags,tagKey,validLabel} from './tags';
 import {TagEditor,CollectionPicker} from './OrganiseTitle';
 import './organise-title.css';
@@ -66,6 +66,7 @@ export default function PrivateApp(){
   function confirmUpdate(title:string,detail:string){setSuccess({id:++toastId.current,title,detail});}
   const [route,setRoute]=useState(()=>parseRoute(window.location.pathname,window.location.search));
   const {view,selectedKey}=route;
+  useEffect(()=>{document.title=libraryPageTitle(route);},[route]);
   const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[query,setQuery]=useState(''),[filter,setFilter]=useState('all');
   const [statusFilter,setStatusFilter]=useState(route.preset==='completed'||route.preset==='watching'?route.preset:'all'),[collection,setCollection]=useState(route.collection?'name:'+route.collection:'all'),[genre,setGenre]=useState('all'),[ratingFilter,setRatingFilter]=useState(route.preset==='rated'?'rated':'all'),[sort,setSort]=useState<SortOrder>(route.preset==='rated'?'rating':'title'),[favourites,setFavourites]=useState(route.preset==='favourites'),[watchedEpisodes,setWatchedEpisodes]=useState(route.preset==='episodes'),[page,setPage]=useState(1);
   const [title,setTitle]=useState(''),[kind,setKind]=useState<'movie'|'tv'|'all'>('movie'),[year,setYear]=useState('');

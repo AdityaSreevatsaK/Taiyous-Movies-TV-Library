@@ -25,3 +25,5 @@ Adapted from Novel Library PRs [#159](https://github.com/AdityaSreevatsaK/Taiyou
 ## Performance
 
 Keep JS <=400000 and CSS <=70000 bytes; remove unused styles instead of raising limits by default. Responsive images and lazy loading, bounded catalogue summary requests (24 identities, four upstream workers per batch), cancellation, page 24 titles, no durable provider cache or excessive background requests. See [testing](TESTING.md) and [catalogue guide](PRIVATE_CATALOGUE.md).
+
+Browser chrome uses the transparent theme-aware SVG favicon and short `TMTVL - …` route labels. Detail titles remain generic for privacy; keep the existing header and installation assets unchanged.
