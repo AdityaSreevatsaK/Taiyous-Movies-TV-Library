@@ -2,3 +2,5 @@
 .private-site .site-hub-link{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px;border:1px solid var(--screen-control);border-radius:9px;background:var(--screen-surface);color:var(--screen-text);text-decoration:none;font-size:12px;font-weight:650}
 .private-site .site-hub-link:hover{border-color:var(--screen-accent);background:var(--screen-pale)}
 .private-site .site-hub-link:focus-visible{outline:2px solid var(--screen-accent);outline-offset:3px}
+
+.private-site .site-credit-text{flex:0 0 100%;text-align:center;color:var(--screen-muted);font-size:11px}

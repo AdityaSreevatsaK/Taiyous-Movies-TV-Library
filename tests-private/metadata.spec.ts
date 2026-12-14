@@ -170,3 +170,11 @@ test('catalogue batches 15 linked titles, reuses the index on filters and fetche
  await page.getByRole('link',{name:'Open Fictional title 0',exact:true}).click();await expect(page.getByText('Synthetic detail',{exact:true})).toBeVisible();expect(details).toBe(1);
  await page.getByRole('link',{name:'My Library',exact:true}).click();await expect(page.locator('.poster-tile img')).toHaveCount(15);expect(batches).toBe(1);expect(details).toBe(1);expect(writes).toBe(0);
 });
+
+
+test('Overview continue watching loads covers through a single summary batch',async({page})=>{
+ const record={schemaVersion:2,entry:{id:'overview-tv',kind:'tv',title:'Fictional ongoing series',aliases:[],genres:[],seasons:[],sourceIds:[{provider:'tmdb',id:'42'}]},progress:{kind:'tv',mediaId:'overview-tv',status:'watching',watchedEpisodeIds:[],updatedAt:'2026-11-29T00:00:00.000Z'},annotations:{rating:null,notes:'',seasonRatings:[],favourite:false},history:[]};let batches=0,details=0;
+ await page.route('**/api/private/**',route=>{const url=new URL(route.request().url());if(url.pathname.endsWith('/session'))return route.fulfill({json:{owner:'synthetic-owner'}});if(url.pathname.endsWith('/records'))return route.fulfill({json:{records:[{key:'tv:overview-tv',revision:1,value:record}],next:null}});if(url.pathname.endsWith('/metadata/catalogue')){batches++;expect(url.searchParams.get('ids')).toBe('tv:42');return route.fulfill({json:{items:[{kind:'tv',id:'42',genres:[],poster:'/overview.png'}]}});}if(url.pathname.endsWith('/metadata/details'))details++;if(url.pathname.endsWith('/metadata/poster'))return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jPfoAAAAASUVORK5CYII=','base64')});return route.fulfill({status:404});});
+ await page.goto('/overview');await expect(page.locator('.poster-tile img')).toHaveAttribute('src',/overview.png/);expect(batches).toBe(1);expect(details).toBe(0);await expect(page.getByText('Created by Taiyou',{exact:false})).toBeVisible();
+ await page.getByRole('link',{name:'My Library',exact:true}).click();await expect(page.locator('.poster-tile img')).toHaveAttribute('src',/overview.png/);expect(batches).toBe(1);expect(details).toBe(0);
+});
