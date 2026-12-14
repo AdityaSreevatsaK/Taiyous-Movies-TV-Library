@@ -27,3 +27,5 @@ See [data contracts](DATA_CONTRACTS.md) for fields and endpoints, [security](SEC
 ## Release boundary
 
 Git-connected master deploys to Cloudflare independently of CI. Required checks include locked dependencies, two audits, redacted secret scan, build and asset budgets, synthetic unit/integration/Chromium tests. Anonymous production smoke verifies entry fingerprint, shell headers, read and mutation denials and invalid callback. Actual owner sign-in, real provider responses and restore remain operator acceptance.
+
+Confirmed imports stage validated records atomically in tab memory, then use up to four distinct-key CAS writes via CloudLibrary.flush. The import reuses its fresh initial pull and verifies afterwards. Progress is session-local and counts exact clean acknowledgements. Existing operation IDs and conflict/retry semantics are unchanged.

@@ -9,7 +9,7 @@ Production persists `PersonalRecord` v2, defined in [records.ts](../src/private/
 | schemaVersion | 2 |
 | entry | movie or tv; opaque local id, title, aliases, saved genres; optional releaseYear, synopsis, sourceIds, artwork provenance; movie runtimeMinutes or TV seasons/episodes |
 | progress | kind and mediaId must match entry; explicit status and updatedAt; film watched and optional watchDates; TV watchedEpisodeIds |
-| annotations | rating integer 1–10 or null, favourite boolean, notes up to 10000 characters, seasonRatings up to 100 (TV only), optional collections and personalTags |
+| annotations | rating integer 1–10 or null, favourite boolean, optional rewatch boolean (absent means false), notes up to 10000 characters, seasonRatings up to 100 (TV only), optional collections and personalTags |
 | history | Up to 10000 distinct viewing events, each opaque id and civil date YYYY-MM-DD or null; optional episodeId for TV only |
 
 Movie statuses: planned, completed, dropped. TV statuses: planned, watching, completed, paused, dropped. New records are planned/unrated, not favourite, empty notes/history; explicit completed film sets watched true. No inferred date or episode events. Legacy season ratings, slots and checked IDs are preserved even if absent from live provider results. Current UI does not expose episode tracking edits.
@@ -53,3 +53,5 @@ See [server.ts](../src/private/server.ts) for exact parsing/statuses. Auth failu
 JSON backup is `{schemaVersion: 2, records: PersonalRecord[]}` (up to 10000 records and 20 million input characters). Export is plaintext; keep private. Import preview merges only new records, checks local identity, normalized kind/title/year and provider identity; tombstones reserve IDs and differences are skipped, not automatically merged. CSV headers require title, kind (movie/tv), optional year, rating, status, watch_date, notes. XLSX supports standard title/kind worksheets or a separate guided legacy Name-header multi-sheet flow (up to 1,000 extracted titles, 20 visible sheets); formulas, unsafe archives/relationships and legacy XLS rejected. See [csv.ts](../src/private/csv.ts), [xlsx.ts](../src/private/xlsx.ts), [import-merge.ts](../src/private/import-merge.ts). No production migration in latest release. Schema changes require reviewed ADR, compatibility tests, backup and isolated restore; do not reapply initial SQL to existing database.
 
 TMDB search candidates may include validated `originalLanguage` (provider language code) and `originalTitle` for transient visual import matching. Neither is persisted as provider metadata; source notes and owner-entered fields remain unchanged.
+
+The optional `annotations.rewatch` flag is strictly boolean, independent of rating/favourite/progress/history. Older records and backups omit it and are interpreted as false without rewriting stored JSON; explicit true and false round-trip through the existing v2 backup. No SQL migration.

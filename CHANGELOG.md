@@ -2,7 +2,11 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: Add titles import shortcut and toggle
+## Unreleased: import progress and title detail refinements
+
+- Display persistent confirmed cloud-save counts and verification results, parallelise distinct-key imports with four workers and remove the redundant initial pull. Add direct personal-tag removal, actual authenticated detail tab names, Novel Library rating descriptions and an independent boolean rewatch flag/filter.
+
+## Add titles import shortcut and toggle (PR #35)
 
 - Expose the existing Excel/CSV/JSON import directly on Add titles; toggle the view closed to the originating shelf, preserving filters. Confirm before discarding an unconfirmed import. Default blank spreadsheet statuses to Planned without manual opt-in. Parallelise matching with four bounded workers, staggered starts, deduplicated queries and safe stop/retry. No duplicate importer or new dependencies.
 

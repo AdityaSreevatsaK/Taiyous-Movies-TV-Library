@@ -17,7 +17,7 @@ Applies throughout this repository. Own only `AdityaSreevatsaK/Taiyous-Movies-TV
 - D1 v2 records with v1 nested entry/progress validators. Stable kind:id identity, separate movie/TV progress, revision CAS, tombstones and explicit conflict resolution. Preserve existing annotations, history, unknown watched IDs and legacy fields; never infer completion, viewing dates or episode history.
 - TMDB only, transient descriptions/artwork/genres/cast. Preserve manual overrides and provider references. Do not scrape or introduce other providers without approval. Respect terms and required About & credits attribution.
 - Four themes only: Charcoal, Plum, Sage, Sepia. Use Novel Library-style editorial presentation, narrow hero margins, scenic backgrounds, icon-only cloud disclosure, fixed top-right toasts, accessible native links and dialogs. Read [design system](docs/DESIGN_SYSTEM.md) and [user guide](docs/PRIVATE_CATALOGUE.md).
-- Personal tags separate from source genres, unified alphabetical links; personal removal in Metadata and notes. Collection membership remains per title (no empty/nested collections). Read-only season summary, no episode checklist in production UI.
+- Personal tags separate from source genres, unified alphabetical links; personal removal directly in the tag card or Metadata and notes. Collection membership remains per title (no empty/nested collections). Read-only season summary, no episode checklist in production UI.
 - No durable client catalogue, no new offline vault or service worker. Keep pending operations only in the current tab; preserve recovery and privacy-lock semantics. Only local palette and short-lived return route are routine browser storage.
 
 ## Security and scope
