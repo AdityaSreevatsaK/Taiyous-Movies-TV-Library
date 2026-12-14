@@ -66,7 +66,12 @@ test('import confirmation refreshes cloud and skips newly added duplicate titles
  const added={...movie,entry:{...movie.entry,id:'new-from-other-device',title:'New film',releaseYear:2025},progress:{...movie.progress,mediaId:'new-from-other-device'}};
  records.set('movie:new-from-other-device',{key:'movie:new-from-other-device',revision:1,value:added});
  await page.getByRole('button',{name:'Confirm import'}).click();
- await expect(page.getByRole('status',{name:'Library notice'})).toContainText('1 duplicate candidate(s) skipped');
+ const summary=page.getByRole('region',{name:'Import progress'});
+ await expect(summary.getByRole('heading',{name:'Import complete',exact:true})).toBeVisible();
+ await expect(summary.getByText('0 of 0 titles saved to cloud')).toBeVisible();
+ await expect(summary.getByText('1 skipped',{exact:false})).toBeVisible();
+ await expect(summary.getByText('No new titles needed saving.')).toBeVisible();
+ await expect(summary.getByRole('progressbar')).toHaveCount(0);
  await expect(page.getByRole('heading',{name:'New film',exact:true})).toHaveCount(1);
  expect(records.size).toBe(3);
 });
