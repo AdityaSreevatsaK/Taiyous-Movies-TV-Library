@@ -1,3 +1,4 @@
+import {normaliseImportYear,validImportYear} from './import-year';
 import {newPersonalRecord,parsePersonalRecord,type PersonalRecord} from './records';
 import type {WorkbookSheet} from './xlsx';
 import type {MetadataCandidate} from './tmdb';
@@ -21,7 +22,7 @@ export function extractLegacy(sheets:WorkbookSheet[],fileName:string):ExtractedR
    const kind=rawKind==='movie'||/^movie$/i.test(episodes)?'movie':rawKind==='tv'||rawKind==='series'?'tv':defaultKind;
    const rawStatus=get(col('status','watch status','viewing status')),s=headerKey(rawStatus);
    const status:WatchStatus|''=!s?'planned':s==='completed'||s==='complete'||s==='finished'?'completed':s==='dropped'?'dropped':s==='next'||s==='planned'||s==='plan to watch'||s==='watch next'?'planned':s==='watching'||s==='currently watching'?kind==='tv'?'watching':'':s==='on hold'||s==='paused'?kind==='tv'?'paused':'':'';
-   let year=get(col('year','release year'));const suffix=/\s*\((\d{4})\)$/.exec(title);if(!year&&suffix){year=suffix[1]!;title=title.slice(0,suffix.index).trim();}
+   let year=normaliseImportYear(get(col('year','release year')));const suffix=/\s*\((\d{4})\)$/.exec(title);if(!year&&suffix){year=suffix[1]!;title=title.slice(0,suffix.index).trim();}
    const opinion=get(col('personal opinion','opinion','notes')),language=get(col('language')),imdb=get(col('imdb')),rt=get(col('rotten tomatoes'));
    const notes=[opinion,language?'Source language: '+language:'',episodes?'Source episode count/type: '+episodes:'',imdb?'Source IMDb score: '+imdb:'',rt?'Source Rotten Tomatoes value: '+rt:''].filter(Boolean).join('\n');
    rows.push({id:si+':'+ri,sheet:sheet.name,title,kind,year,rawStatus,status,notes,language,episodes});
@@ -43,22 +44,29 @@ function languageMatches(source:string,code?:string):boolean{
  const mapped=Object.hasOwn(languageAliases,label)?languageAliases[label]:undefined;
  return (mapped===code)||(label==='chinese'&&['zh','cn','yue'].includes(code))||(label==='cantonese'&&['cn','yue'].includes(code))||label===code||label===normalTitle(languageName(code));
 }
-export function suggestedMatch(row:ExtractedRow,candidates:MetadataCandidate[]){
- const title=normalTitle(row.title);
- if(!title||row.year&&!/^\d{4}$/.test(row.year))return undefined;
+export function assessMatch(row:ExtractedRow,candidates:MetadataCandidate[]):{candidate?:MetadataCandidate;reason:string}{
+ const title=normalTitle(row.title),year=normaliseImportYear(row.year);
+ if(!title)return {reason:'Title is missing or invalid'};
+ if(!validImportYear(year))return {reason:'Invalid release year: '+row.year};
+ if(!candidates.length)return {reason:'No TMDB matches found'};
  const exact=candidates.filter(c=>c.kind===row.kind&&(normalTitle(c.title)===title||!!c.originalTitle&&normalTitle(c.originalTitle)===title));
- const eligible=exact.filter(c=>!!c.year&&(!row.year||String(c.year)===row.year)&&languageMatches(row.language,c.originalLanguage));
- // Without a source year/language, accept only one distinct exact identity; never rank by popularity.
- // A conflicting or missing supplied discriminator leaves the candidate for review.
+ if(!exact.length)return {reason:'No exact title and media type match'};
+ const yearMatches=exact.filter(c=>!!c.year&&(!year||String(c.year)===year));
+ if(!yearMatches.length)return {reason:year?'Release year differs or is missing on TMDB':'TMDB release year is missing'};
+ const eligible=yearMatches.filter(c=>languageMatches(row.language,c.originalLanguage));
+ if(!eligible.length)return {reason:'Language differs or is missing on TMDB'};
  const distinct=new Map(eligible.map(c=>[c.id,c]));
- if(distinct.size!==1)return undefined;
+ if(distinct.size!==1)return {reason:'Multiple exact matches'};
  const candidate=[...distinct.values()][0]!;
- if(exact.some(c=>c.id!==candidate.id&&(!row.year||!c.year||String(c.year)===row.year)&&(!row.language||!c.originalLanguage||languageMatches(row.language,c.originalLanguage))))return undefined;
- return candidate;
+ if(exact.some(c=>c.id!==candidate.id&&(!year||!c.year||String(c.year)===year)&&(!row.language||!c.originalLanguage||languageMatches(row.language,c.originalLanguage))))return {reason:'Multiple possible exact matches'};
+ return {candidate,reason:''};
 }
+export function suggestedMatch(row:ExtractedRow,candidates:MetadataCandidate[]){return assessMatch(row,candidates).candidate;}
 export function buildImported(row:ExtractedRow,candidate?:MetadataCandidate,id:string=crypto.randomUUID()):PersonalRecord{
- const year=row.year?Number(row.year):undefined;
- if(!row.title.trim()||row.title.length>200||!row.status||row.year&&(!/^\d{4}$/.test(row.year)||!Number.isInteger(year)||year!<1870||year!>2200))throw Error('Review title, status or year');
+ const yearText=normaliseImportYear(row.year),year=yearText?Number(yearText):undefined;
+ if(!row.title.trim()||row.title.length>200)throw Error('Title is missing or too long');
+ if(!row.status)throw Error('Viewing status needs review');
+ if(!validImportYear(yearText))throw Error('Invalid release year: '+row.year);
  if(row.kind==='movie'&&!['completed','planned','dropped'].includes(row.status))throw Error('Review movie status');
  if(candidate&&candidate.kind!==row.kind)throw Error('Media type mismatch');
  const base={id,title:row.title.trim(),aliases:[],genres:[],...(year?{releaseYear:year}:{}),...(candidate?{sourceIds:[{provider:'tmdb',id:candidate.id}]}:{})};

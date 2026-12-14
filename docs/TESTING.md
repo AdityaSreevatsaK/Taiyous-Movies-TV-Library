@@ -75,3 +75,5 @@ Legacy status regressions cover omitted and whitespace-only statuses automatical
 Parallel import tests verify overlapping requests, maximum four concurrent searches, query deduplication, stopping on provider failure, cancellation without late publication and 100-title browser matching without private writes. Starts are staggered by 100 ms; no automatic retries after a provider error.
 
 Bulk save regression: atomic staging, four distinct-key writes, lost acknowledgements, conflict exclusion, persistent verified count and navigation/dismissal. Tag removal preserves provider genres and alphabetical links. Browser titles, rating descriptions and independent rewatch flags/filter are tested using synthetic records.
+
+Missing-year regressions cover legacy extraction, title suffixes, exact title/language matching, standard CSV imports, record creation without invented years, and explicit ambiguity/invalid-year review reasons.

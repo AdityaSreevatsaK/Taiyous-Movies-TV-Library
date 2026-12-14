@@ -1,3 +1,4 @@
+import {normaliseImportYear,validImportYear} from './import-year';
 import {newPersonalRecord,parsePersonalRecord,recordViewing,type PersonalRecord} from './records';
 import type {VideoEntry,VideoProgress} from '../domain/types';
 
@@ -31,8 +32,9 @@ export function importCsv(text:string,existing:PersonalRecord[],id:()=>string=()
   for(const [index,row] of rows.entries()){
     if(row.length!==columns.length)throw new Error('Row '+(index+2)+': column count mismatch');
     const get=(key:string)=>row[columns.indexOf(key)]?.trim()??'';
-    const title=get('title'),kind=get('kind').toLowerCase(),year=get('year'),rating=get('rating'),status=get('status').toLowerCase()||'planned',date=get('watch_date');
+    const title=get('title'),kind=get('kind').toLowerCase(),year=normaliseImportYear(get('year')),rating=get('rating'),status=get('status').toLowerCase()||'planned',date=get('watch_date');
     if(kind!=='movie'&&kind!=='tv')throw new Error('Row '+(index+2)+': kind must be movie or tv');
+    if(!validImportYear(year))throw new Error('Row '+(index+2)+': invalid release year');
     const base={id:id(),title,aliases:[],genres:[],...(year?{releaseYear:Number(year)}:{})};
     const entry:VideoEntry=kind==='movie'?{...base,kind}:{...base,kind,seasons:[]};
     const key=duplicateKey(entry);

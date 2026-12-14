@@ -36,3 +36,5 @@ For legacy XLSX lists use the authenticated Add titles → Import from Excel (or
 Blank spreadsheet viewing statuses (including a missing status column) default to Planned for movies and series. Unknown non-blank statuses require review; existing records and JSON backup contracts remain unchanged.
 
 After Confirm import, the Import progress panel shows confirmed saves, skips, verification and explicit persistent completion/incomplete state. Keep the tab open until verification completes. Four concurrent CAS writes retain safe retries.
+
+Missing release year markers (including dashes, N/A and Unknown) are interpreted as no year, in legacy and standard spreadsheets/CSV. Genuine invalid years, conflicting metadata and ambiguous provider identities still require attention; visual review cards explain the reason.
