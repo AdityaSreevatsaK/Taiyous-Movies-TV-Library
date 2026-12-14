@@ -36,7 +36,7 @@ export function suggestedMatch(row:ExtractedRow,candidates:MetadataCandidate[]){
  // A missing year is not sufficient for an unattended match.
  return row.year&&matches.length===1?matches[0]:undefined;
 }
-export function buildImported(row:ExtractedRow,candidate?:MetadataCandidate,id=crypto.randomUUID()):PersonalRecord{
+export function buildImported(row:ExtractedRow,candidate?:MetadataCandidate,id:string=crypto.randomUUID()):PersonalRecord{
  const year=row.year?Number(row.year):undefined;
  if(!row.title.trim()||row.title.length>200||!row.status||row.year&&(!/^\d{4}$/.test(row.year)||!Number.isInteger(year)||year!<1870||year!>2200))throw Error('Review title, status or year');
  if(row.kind==='movie'&&!['completed','planned','dropped'].includes(row.status))throw Error('Review movie status');
