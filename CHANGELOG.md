@@ -2,7 +2,11 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: streamlined spreadsheet import
+## Unreleased: Add titles import shortcut and toggle
+
+- Expose the existing Excel/CSV/JSON import directly on Add titles; toggle the view closed to the originating shelf, preserving filters. Confirm before discarding an unconfirmed import. Default blank spreadsheet statuses to Planned without manual opt-in. Parallelise matching with four bounded workers, staggered starts, deduplicated queries and safe stop/retry. No duplicate importer or new dependencies.
+
+## Streamlined spreadsheet import (PR #34)
 
 - Auto-select unique exact matches when supplied year and language agree; show only exceptions by default with compact cover/title/year/language cards, optional ready gallery and collapsed edit controls. Keep one bulk confirmation, existing duplicate and privacy checks, and transient TMDB data.
 

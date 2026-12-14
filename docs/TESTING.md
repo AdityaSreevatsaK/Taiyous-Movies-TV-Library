@@ -67,3 +67,9 @@ Browser-branding regression checks cover all four favicon variants by palette, S
 Compact import regression: unique exact matches (including absent source year) become ready automatically, ambiguity and incompatible year/language require review, and candidate cards show the actual poster reference and original language. Verify the default exceptions-only view, collapsed editing, mobile geometry and no writes before confirmation.
 
 A 100-title synthetic workbook must match without any individual review cards, optionally display a paginated 12-card gallery, and require only one final confirmation. Candidate choices initially show up to three matches with an explicit expansion for more.
+
+Add-view regression covers opening discovery and the shared Excel importer, toggling back to a filtered shelf, direct-route fallback, mobile geometry and cancellation of an unconfirmed import without writes. The Settings entry remains available and uses the same import flow.
+
+Legacy status regressions cover omitted and whitespace-only statuses automatically becoming Planned, preservation of explicit statuses, unknown-status rejection and bulk import without a checkbox. The 100-title fixture includes both blank and explicit statuses.
+
+Parallel import tests verify overlapping requests, maximum four concurrent searches, query deduplication, stopping on provider failure, cancellation without late publication and 100-title browser matching without private writes. Starts are staggered by 100 ms; no automatic retries after a provider error.

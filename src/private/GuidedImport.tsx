@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {metadata} from './client';
+import {runImportSearches} from './import-search';
 import {buildImported,languageName,normalTitle,suggestedMatch,type ExtractedRow} from './guided-import';
 import type {MetadataCandidate} from './tmdb';
 import type {PersonalRecord} from './records';
@@ -24,11 +25,11 @@ function CandidateChoices({matches,onChoose}:{matches:MetadataCandidate[];onChoo
 }
 
 export default function GuidedImport({initial,existing,onPreview,onCancel,disabled}:{initial:ExtractedRow[];existing:PersonalRecord[];onPreview:(records:PersonalRecord[])=>void;onCancel:()=>void;disabled:boolean}){
- const [rows,setRows]=useState(initial),[checks,setChecks]=useState<Record<string,Checked>>({}),[excluded,setExcluded]=useState<Set<string>>(new Set()),[sheet,setSheet]=useState('all'),[filter,setFilter]=useState('review'),[blankPlanned,setBlankPlanned]=useState(false),[busy,setBusy]=useState(false),[started,setStarted]=useState(false),[notice,setNotice]=useState(''),[page,setPage]=useState(1);
+ const [rows,setRows]=useState(initial),[checks,setChecks]=useState<Record<string,Checked>>({}),[excluded,setExcluded]=useState<Set<string>>(new Set()),[sheet,setSheet]=useState('all'),[filter,setFilter]=useState('review'),[busy,setBusy]=useState(false),[started,setStarted]=useState(false),[notice,setNotice]=useState(''),[page,setPage]=useState(1);
  const active=useRef<AbortController|null>(null);
  useEffect(()=>()=>active.current?.abort(),[]);
  useEffect(()=>{if(disabled)active.current?.abort();},[disabled]);
- const resolved=useMemo(()=>rows.map(r=>({...r,status:r.status||(!r.rawStatus&&blankPlanned?'planned':'')} as ExtractedRow)),[rows,blankPlanned]);
+ const resolved=rows;
  const existingNames=useMemo(()=>new Set(existing.map(r=>r.entry.kind+':'+normalTitle(r.entry.title))),[existing]);
  const existingProviders=useMemo(()=>new Set(existing.flatMap(r=>(r.entry.sourceIds??[]).filter(s=>s.provider==='tmdb').map(s=>r.entry.kind+':'+s.id))),[existing]);
  const scoped=resolved.filter(r=>sheet==='all'||r.sheet===sheet);
@@ -48,21 +49,22 @@ export default function GuidedImport({initial,existing,onPreview,onCancel,disabl
  const update=(id:string,patch:Partial<ExtractedRow>)=>{setRows(old=>old.map(r=>r.id===id?{...r,...patch}:r));if('title'in patch||'kind'in patch||'year'in patch)setChecks(old=>{const next={...old};delete next[id];return next;});};
  function choose(row:ExtractedRow,candidate?:MetadataCandidate,manual=false){setChecks(old=>({...old,[row.id]:{matches:old[row.id]?.matches??[],chosen:candidate,manual}}));}
  async function check(){
-  if(active.current||disabled)return;const controller=new AbortController();active.current=controller;setBusy(true);setStarted(true);setFilter('review');setPage(1);let completed=0;
+  if(active.current||disabled)return;const controller=new AbortController();active.current=controller;setBusy(true);setStarted(true);setFilter('review');setPage(1);
   setNotice('Checking 0 of '+pending.length+' titles…');
-  const searches=new Map<string,MetadataCandidate[]>();
-  try{for(const row of pending){if(controller.signal.aborted)break;try{
-    const key=nameKey(row),matches=searches.get(key)??await metadata(row.kind,row.title,controller.signal);if(controller.signal.aborted)break;
-    searches.set(key,matches);setChecks(old=>({...old,[row.id]:{matches,chosen:suggestedMatch(row,matches)}}));
-   }catch(error){if(controller.signal.aborted)break;setChecks(old=>({...old,[row.id]:{matches:[],error:error instanceof Error?error.message:'TMDB unavailable'}}));setNotice('TMDB check stopped. Review completed matches or retry remaining titles.');return;}
-   completed++;setNotice('Checked '+completed+' of '+pending.length+' titles.');
-  }if(controller.signal.aborted)setNotice('Check stopped. Completed matches retained.');else setNotice('Matching complete. Confident matches are ready to import.');
+  try{
+   const outcome=await runImportSearches(pending,metadata,controller.signal,
+    (row,matches)=>setChecks(old=>({...old,[row.id]:{matches,chosen:suggestedMatch(row,matches)}})),
+    (row,error)=>setChecks(old=>({...old,[row.id]:{matches:[],error}})),
+    (done,total)=>setNotice('Checked '+done+' of '+total+' titles.'));
+   if(outcome.state==='stopped')setNotice('Check stopped. Completed matches retained.');
+   else if(outcome.state==='failed')setNotice('TMDB check stopped. '+outcome.error+' Completed matches retained; retry remaining titles when available.');
+   else setNotice('Matching complete. Confident matches are ready to import.');
   }finally{if(active.current===controller){active.current=null;setBusy(false);}}
  }
  function preview(){try{onPreview(scoped.filter(r=>readyIds.has(r.id)).map(row=>buildImported(row,checks[row.id]!.chosen)));}catch(error){setNotice(error instanceof Error?error.message:'Invalid import');}}
  return <section aria-label="Spreadsheet review" className="detail-fields">
   <h3>Match your titles</h3><p>{rows.length} extracted rows · {new Set(rows.map(r=>r.sheet)).size} worksheets. Confident matches are selected automatically; only uncertain rows need attention.</p>
-  <div className="private-toolbar"><label className="field">Worksheet<select value={sheet} disabled={busy} onChange={e=>{setSheet(e.target.value);setPage(1);}}><option value="all">All worksheets</option>{[...new Set(rows.map(r=>r.sheet))].map(s=><option key={s}>{s}</option>)}</select></label><label className="private-check"><input type="checkbox" disabled={busy} checked={blankPlanned} onChange={e=>setBlankPlanned(e.target.checked)}/>Blank status means Planned</label></div>
+  <div className="private-toolbar"><label className="field">Worksheet<select value={sheet} disabled={busy} onChange={e=>{setSheet(e.target.value);setPage(1);}}><option value="all">All worksheets</option>{[...new Set(rows.map(r=>r.sheet))].map(s=><option key={s}>{s}</option>)}</select></label><p className="private-muted">Blank viewing statuses default to Planned.</p></div>
   <p aria-live="polite">{readyIds.size} ready · {review.length} need review · {skipped.length} skipped · {pending.length} awaiting TMDB checks</p>
   <div className="private-toolbar"><button type="button" className="primary" disabled={busy||disabled||!pending.length} onClick={()=>void check()}>Check with TMDB</button>{busy&&<button type="button" className="secondary" onClick={()=>active.current?.abort()}>Stop checking</button>}<button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancel review</button><button type="button" className="primary" disabled={busy||disabled||!readyIds.size} onClick={preview}>Import ready titles ({readyIds.size})</button></div>
   {notice&&<p role="status">{notice}</p>}

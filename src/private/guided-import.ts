@@ -20,7 +20,7 @@ export function extractLegacy(sheets:WorkbookSheet[],fileName:string):ExtractedR
    const episodes=get(episodesCol),rawKind=get(col('kind','type')).toLowerCase();
    const kind=rawKind==='movie'||/^movie$/i.test(episodes)?'movie':rawKind==='tv'||rawKind==='series'?'tv':defaultKind;
    const rawStatus=get(col('status','watch status','viewing status')),s=headerKey(rawStatus);
-   const status:WatchStatus|''=s==='completed'||s==='complete'||s==='finished'?'completed':s==='dropped'?'dropped':s==='next'||s==='planned'||s==='plan to watch'||s==='watch next'?'planned':s==='watching'||s==='currently watching'?kind==='tv'?'watching':'':s==='on hold'||s==='paused'?kind==='tv'?'paused':'':'';
+   const status:WatchStatus|''=!s?'planned':s==='completed'||s==='complete'||s==='finished'?'completed':s==='dropped'?'dropped':s==='next'||s==='planned'||s==='plan to watch'||s==='watch next'?'planned':s==='watching'||s==='currently watching'?kind==='tv'?'watching':'':s==='on hold'||s==='paused'?kind==='tv'?'paused':'':'';
    let year=get(col('year','release year'));const suffix=/\s*\((\d{4})\)$/.exec(title);if(!year&&suffix){year=suffix[1]!;title=title.slice(0,suffix.index).trim();}
    const opinion=get(col('personal opinion','opinion','notes')),language=get(col('language')),imdb=get(col('imdb')),rt=get(col('rotten tomatoes'));
    const notes=[opinion,language?'Source language: '+language:'',episodes?'Source episode count/type: '+episodes:'',imdb?'Source IMDb score: '+imdb:'',rt?'Source Rotten Tomatoes value: '+rt:''].filter(Boolean).join('\n');
