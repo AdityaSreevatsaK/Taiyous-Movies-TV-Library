@@ -2,7 +2,11 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: Overview posters, credits and guided import
+## Unreleased: compact browser branding
+
+- Reuse the Novel Library transparent Sun favicon variants and short `TMTVL - …` browser tab titles. Keep private title/tag names out of browser titles and preserve install/header assets. Routine CI does not require automatic hosting previews.
+
+## Overview posters, credits and guided import (PR #32)
 
 - Reuse the batched catalogue summary index for Continue watching on Overview; retain lazy images and no per-title details. Add the Novel-style Created by Taiyou footer credit, with About & credits aligned to the far right. Extract legacy multi-sheet spreadsheets, review statuses and possible duplicates, check with TMDB and preview before revision-safe import.
 

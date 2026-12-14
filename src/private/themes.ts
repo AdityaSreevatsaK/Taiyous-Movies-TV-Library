@@ -35,4 +35,4 @@ export function isTheme(value:unknown):value is Theme{return THEMES.some(t=>t.id
 export function themeInfo(value:Theme){return THEMES.find(t=>t.id===value)??THEMES[0];}
 export function readTheme():Theme{try{const value=localStorage.getItem(THEME_KEY);return isTheme(value)?value:'dark';}catch{return 'dark';}}
 export function saveTheme(value:Theme){try{localStorage.setItem(THEME_KEY,value);}catch{/* Display remains usable with blocked storage. */}}
-export function applyTheme(value:Theme){const theme=themeInfo(value);document.documentElement.dataset.screenTheme=value;document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute('href','/branding/favicon-'+(theme.light?'light':'dark')+'.png');document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme.bg);}
+export function applyTheme(value:Theme){const theme=themeInfo(value);document.documentElement.dataset.screenTheme=value;document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute('href','/branding/favicon-transparent-'+(theme.light?'light':'dark')+'.svg');document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme.bg);}

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {parseRoute,shelfUrl,titleUrl,routeUrl,type View} from './library-routes';
+import {parseRoute,shelfUrl,titleUrl,routeUrl,libraryPageTitle,type View} from './library-routes';
 describe('private library routes',()=>{
  it('round trips every section and preserves root and legacy aliases',()=>{
   const views:View[]=['library','overview','movies','tv','watchlist','history','collections','stats','settings','add'];
@@ -19,4 +19,10 @@ describe('private library routes',()=>{
   for(const path of ['/movies/%2Fetc','/tv-series/%00bad','/movies/%ZZ','/movies/..','/movies/a','/movies/one/two','//evil.example','/api/private/records','/unknown'])expect(parseRoute(path).unavailable,path).toBe(true);
   expect(()=>titleUrl({kind:'movie',id:'../bad'})).toThrow();
  });
+});
+
+it('uses concise tab labels for all routes without including private names or IDs',()=>{
+ const labels:Record<string,string>={'/':'Home Page','/private':'Home Page','/library':'Home Page','/overview':'Overview','/movies':'Movies','/tv-series':'TV Series','/watchlist':'Watchlist','/viewing-history':'History','/collections':'Collections','/statistics':'Statistics','/settings':'Settings','/add':'Add Titles','/movies/synthetic-id':'Details','/tv-series/synthetic-id':'Details','/tags/private-label':'Tags','/collections/private-label':'Collections','/unknown':'Page Not Found'};
+ for(const [path,label] of Object.entries(labels))expect(libraryPageTitle(parseRoute(path))).toBe('TMTVL - '+label);
+ expect(libraryPageTitle(parseRoute('/movies','?filter=completed'))).toBe('TMTVL - Movies');
 });

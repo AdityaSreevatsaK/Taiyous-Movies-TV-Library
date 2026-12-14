@@ -25,7 +25,7 @@ test('all four themes persist, brand follows palette and cloud status is truthfu
   await expect(page.locator('html')).toHaveAttribute('data-screen-theme',id);
   const light=['sepia','sage'].includes(id);
   await expect(page.locator('.screen-brand img')).toHaveAttribute('src','/branding/sun-'+(light?'light':'dark')+'.webp');
-  await expect(page.locator('link[rel=icon]')).toHaveAttribute('href','/branding/favicon-'+(light?'light':'dark')+'.png');
+  await expect(page.locator('link[rel=icon]')).toHaveAttribute('href','/branding/favicon-transparent-'+(light?'light':'dark')+'.svg');await expect(page.locator('link[rel=icon]')).toHaveAttribute('type','image/svg+xml');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await page.screenshot({path:'test-results-private/screenshots/theme-'+id+'-390.png',animations:'disabled'});
  }
