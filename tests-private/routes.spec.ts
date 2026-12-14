@@ -56,11 +56,11 @@ test('Hub return is a native no-referrer footer link on catalogue, details and s
  await about.click();await expect(page).toHaveURL(/\/settings$/);await expect(page.locator('#provider-credits')).toBeVisible();
  });
 
-test('short browser titles follow navigation, reload and history without private title text',async({page})=>{
+test('short browser titles show authenticated detail names and follow navigation, reload and history',async({page})=>{
  await mock(page);await page.goto('/');await expect(page).toHaveTitle('TMTVL - Home Page');
  await page.getByRole('link',{name:'Movies',exact:true}).click();await expect(page).toHaveTitle('TMTVL - Movies');
- await page.getByRole('link',{name:'Open Fictional route film'}).click();await expect(page).toHaveTitle('TMTVL - Details');await page.reload();await expect(page).toHaveTitle('TMTVL - Details');
- await page.goBack();await expect(page).toHaveTitle('TMTVL - Movies');await page.goForward();await expect(page).toHaveTitle('TMTVL - Details');
+ await page.getByRole('link',{name:'Open Fictional route film'}).click();await expect(page).toHaveTitle('TMTVL - Fictional route film');await page.reload();await expect(page).toHaveTitle('TMTVL - Fictional route film');
+ await page.goBack();await expect(page).toHaveTitle('TMTVL - Movies');await page.goForward();await expect(page).toHaveTitle('TMTVL - Fictional route film');
  await page.goto('/tags/synthetic-label');await expect(page).toHaveTitle('TMTVL - Tags');await page.goto('/settings');await expect(page).toHaveTitle('TMTVL - Settings');
 });
 

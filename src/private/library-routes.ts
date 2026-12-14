@@ -57,8 +57,8 @@ export function consumeSignInRoute(pathname:string):string|null{
  }catch{return null;}
 }
 
-/** Short public route labels only; never expose private title or tag text in browser history. */
-export function libraryPageTitle(route:LibraryRoute):string{
+/** Short route labels; detail name is supplied only for an authenticated loaded record. */
+export function libraryPageTitle(route:LibraryRoute,selectedTitle?:string):string{
  const labels:Record<View,string>={library:'Home Page',overview:'Overview',movies:'Movies',tv:'TV Series',watchlist:'Watchlist',history:'History',collections:'Collections',stats:'Statistics',settings:'Settings',add:'Add Titles'};
- return 'TMTVL - '+(route.unavailable?'Page Not Found':route.selectedKey?'Details':route.tag?'Tags':labels[route.view]);
+ return 'TMTVL - '+(route.unavailable?'Page Not Found':route.selectedKey?(selectedTitle?.trim()||'Details'):route.tag?'Tags':labels[route.view]);
 }
