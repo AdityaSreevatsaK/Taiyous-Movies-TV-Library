@@ -18,6 +18,11 @@ function MatchLabel({candidate}:{candidate:MetadataCandidate}){
  return <span style={{display:'grid',gap:3,minWidth:0,overflowWrap:'anywhere',textAlign:'left'}}><strong>{candidate.title}</strong><small>{candidate.year??'Year unknown'} · {languageName(candidate.originalLanguage)}</small><small>{candidate.kind==='movie'?'Movie':'TV series'}</small>{candidate.originalTitle&&candidate.originalTitle!==candidate.title&&<small>{candidate.originalTitle}</small>}</span>;
 }
 
+function CandidateChoices({matches,onChoose}:{matches:MetadataCandidate[];onChoose:(candidate:MetadataCandidate)=>void}){
+ const [expanded,setExpanded]=useState(false);
+ return <div className="detail-fields" aria-label="TMDB candidates">{matches.slice(0,expanded?matches.length:3).map(m=><button type="button" key={m.id} className="secondary" style={{display:'flex',gap:9,alignItems:'center',whiteSpace:'normal',minWidth:0}} onClick={()=>onChoose(m)}><Poster candidate={m}/><MatchLabel candidate={m}/></button>)}{matches.length>3&&<button type="button" className="secondary" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Show fewer matches':'Show all '+matches.length+' matches'}</button>}</div>;
+}
+
 export default function GuidedImport({initial,existing,onPreview,onCancel,disabled}:{initial:ExtractedRow[];existing:PersonalRecord[];onPreview:(records:PersonalRecord[])=>void;onCancel:()=>void;disabled:boolean}){
  const [rows,setRows]=useState(initial),[checks,setChecks]=useState<Record<string,Checked>>({}),[excluded,setExcluded]=useState<Set<string>>(new Set()),[sheet,setSheet]=useState('all'),[filter,setFilter]=useState('review'),[blankPlanned,setBlankPlanned]=useState(false),[busy,setBusy]=useState(false),[started,setStarted]=useState(false),[notice,setNotice]=useState(''),[page,setPage]=useState(1);
  const active=useRef<AbortController|null>(null);
@@ -59,7 +64,7 @@ export default function GuidedImport({initial,existing,onPreview,onCancel,disabl
   <h3>Match your titles</h3><p>{rows.length} extracted rows · {new Set(rows.map(r=>r.sheet)).size} worksheets. Confident matches are selected automatically; only uncertain rows need attention.</p>
   <div className="private-toolbar"><label className="field">Worksheet<select value={sheet} disabled={busy} onChange={e=>{setSheet(e.target.value);setPage(1);}}><option value="all">All worksheets</option>{[...new Set(rows.map(r=>r.sheet))].map(s=><option key={s}>{s}</option>)}</select></label><label className="private-check"><input type="checkbox" disabled={busy} checked={blankPlanned} onChange={e=>setBlankPlanned(e.target.checked)}/>Blank status means Planned</label></div>
   <p aria-live="polite">{readyIds.size} ready · {review.length} need review · {skipped.length} skipped · {pending.length} awaiting TMDB checks</p>
-  <div className="private-toolbar"><button type="button" className="primary" disabled={busy||disabled||!pending.length} onClick={()=>void check()}>Check with TMDB</button>{busy&&<button type="button" className="secondary" onClick={()=>active.current?.abort()}>Stop checking</button>}<button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancel review</button><button type="button" className="primary" disabled={busy||disabled||!readyIds.size} onClick={preview}>Review ready titles</button></div>
+  <div className="private-toolbar"><button type="button" className="primary" disabled={busy||disabled||!pending.length} onClick={()=>void check()}>Check with TMDB</button>{busy&&<button type="button" className="secondary" onClick={()=>active.current?.abort()}>Stop checking</button>}<button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancel review</button><button type="button" className="primary" disabled={busy||disabled||!readyIds.size} onClick={preview}>Import ready titles ({readyIds.size})</button></div>
   {notice&&<p role="status">{notice}</p>}
   {busy?<p>Matching titles. You do not need to review each successful match.</p>:<>
   <div className="private-toolbar" aria-label="Match filters">{[['review','Needs review ('+review.length+')'],['ready','Ready ('+readyIds.size+')'],['skipped','Skipped ('+skipped.length+')'],['all','All titles ('+scoped.length+')']].map(([id,label])=><button type="button" key={id} className={filter===id?'primary':'secondary'} aria-pressed={filter===id} onClick={()=>{setFilter(id!);setPage(1);}}>{label}</button>)}</div>
@@ -72,7 +77,7 @@ export default function GuidedImport({initial,existing,onPreview,onCancel,disabl
    {!done&&!skip&&!omit&&<>
     {result?.error&&<p>{result.error}</p>}
     {duplicate(row)&&<p>Exclude the other copy or change its match.</p>}
-    {result?.matches.length&&!chosen&&!result.manual? <div className="detail-fields" aria-label="TMDB candidates">{result.matches.map(m=><button type="button" key={m.id} className="secondary" style={{display:'flex',gap:9,alignItems:'center',whiteSpace:'normal',minWidth:0}} onClick={()=>choose(row,m)}><Poster candidate={m}/><MatchLabel candidate={m}/></button>)}</div>:null}
+    {result?.matches.length&&!chosen&&!result.manual? <CandidateChoices matches={result.matches} onChoose={m=>choose(row,m)}/>:null}
     {!row.status&&<label className="field">Viewing status<select value={row.status} onChange={e=>update(row.id,{status:e.target.value as WatchStatus|''})}><option value="">Needs review</option>{(row.kind==='movie'?['planned','completed','dropped']:['planned','watching','completed','paused','dropped']).map(s=><option key={s}>{s}</option>)}</select></label>}
     {!chosen&&!result?.manual&&<button type="button" className="secondary" onClick={()=>choose(row,undefined,true)}>Import without TMDB link</button>}
    </>}
