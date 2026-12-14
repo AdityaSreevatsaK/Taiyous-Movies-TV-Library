@@ -4,6 +4,8 @@ This is a milestone ledger, not a claim of formal semantic releases. PRs and wor
 
 ## Unreleased: Drama, languages and continuous shelves
 
+- Collapse cast by default for Drama titles, with an explicit expand/collapse control.
+
 - Add Drama navigation, three media category controls, original language in Details and full-catalogue language filtering. Scan linked metadata once per unlocked session in bounded batches; render all matching titles in a continuous lazy-image grid without pagination. Keep owner-editable drama classification and stable movie/TV identity.
 
 ## Spreadsheet missing-year matching (PR #37)
