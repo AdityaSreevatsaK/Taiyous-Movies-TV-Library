@@ -40,7 +40,7 @@ All routes below use /api/private prefix. Enabled owner session required except 
 | POST /records | Revision-guarded operation and applied/conflict result |
 | POST /logout, /logout-all | Revoke current or all owner sessions |
 | GET /metadata | kind + q search |
-| GET /metadata/catalogue | Up to 24 unique comma-separated `movie:id`/`tv:id` keys; partial `{items:[{kind,id,genres,poster?}]}`; owner-only, no-store, no writes |
+| GET /metadata/catalogue | Up to 24 unique comma-separated `movie:id`/`tv:id` keys; partial `{items:[{kind,id,genres,poster?,originalLanguage?}]}`; owner-only, no-store, no writes |
 | GET /metadata/details | kind + id, optional include=cast |
 | GET /metadata/season | provider id + season number |
 | GET /metadata/poster | validated path, optional backdrop size |
@@ -55,3 +55,5 @@ JSON backup is `{schemaVersion: 2, records: PersonalRecord[]}` (up to 10000 reco
 TMDB search candidates may include validated `originalLanguage` (provider language code) and `originalTitle` for transient visual import matching. Neither is persisted as provider metadata; source notes and owner-entered fields remain unchanged.
 
 The optional `annotations.rewatch` flag is strictly boolean, independent of rating/favourite/progress/history. Older records and backups omit it and are interpreted as false without rewriting stored JSON; explicit true and false round-trip through the existing v2 backup. No SQL migration.
+
+Optional owner annotation `seriesCategory` is `drama` or `tv`, for TV records only. Missing values preserve existing records and backup/CAS compatibility. Inference uses original owner language notes or transient provider language, with explicit owner category taking precedence. No schema migration or durable provider-language write.

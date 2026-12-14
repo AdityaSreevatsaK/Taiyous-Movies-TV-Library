@@ -2,7 +2,15 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: spreadsheet missing-year matching
+## Unreleased: Drama, languages and continuous shelves
+
+- Delete named collections from the directory after confirmation, retaining all titles and unrelated personal information; recheck cloud state and use revision-checked membership edits.
+
+- Collapse cast by default for Drama titles, with an explicit expand/collapse control.
+
+- Add Drama navigation, three media category controls, original language in Details and full-catalogue language filtering. Scan linked metadata once per unlocked session in bounded batches; render all matching titles in a continuous lazy-image grid without pagination. Keep owner-editable drama classification and stable movie/TV identity.
+
+## Spreadsheet missing-year matching (PR #37)
 
 - Treat explicit missing release-year placeholders as unspecified rather than invalid; auto-select unique exact matches under existing title/type/language safeguards. Explain why exceptions require review. Standard CSV/XLSX imports also accept missing-year placeholders.
 

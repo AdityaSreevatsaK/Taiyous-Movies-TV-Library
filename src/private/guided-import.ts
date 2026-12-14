@@ -1,10 +1,11 @@
+import {sourceSeriesCategory,type SeriesCategory} from './series-category';
 import {normaliseImportYear,validImportYear} from './import-year';
 import {newPersonalRecord,parsePersonalRecord,type PersonalRecord} from './records';
 import type {WorkbookSheet} from './xlsx';
 import type {MetadataCandidate} from './tmdb';
 import type {WatchStatus,VideoEntry} from '../domain/types';
 
-export type ExtractedRow={id:string;sheet:string;title:string;kind:'movie'|'tv';year:string;rawStatus:string;status:WatchStatus|'';notes:string;language:string;episodes:string};
+export type ExtractedRow={id:string;sheet:string;title:string;kind:'movie'|'tv';year:string;rawStatus:string;status:WatchStatus|'';notes:string;language:string;episodes:string;seriesCategory?:SeriesCategory};
 export const normalTitle=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const headerKey=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 export function extractLegacy(sheets:WorkbookSheet[],fileName:string):ExtractedRow[]{
@@ -25,7 +26,8 @@ export function extractLegacy(sheets:WorkbookSheet[],fileName:string):ExtractedR
    let year=normaliseImportYear(get(col('year','release year')));const suffix=/\s*\((\d{4})\)$/.exec(title);if(!year&&suffix){year=suffix[1]!;title=title.slice(0,suffix.index).trim();}
    const opinion=get(col('personal opinion','opinion','notes')),language=get(col('language')),imdb=get(col('imdb')),rt=get(col('rotten tomatoes'));
    const notes=[opinion,language?'Source language: '+language:'',episodes?'Source episode count/type: '+episodes:'',imdb?'Source IMDb score: '+imdb:'',rt?'Source Rotten Tomatoes value: '+rt:''].filter(Boolean).join('\n');
-   rows.push({id:si+':'+ri,sheet:sheet.name,title,kind,year,rawStatus,status,notes,language,episodes});
+   const seriesCategory=kind==='tv'?(sourceSeriesCategory(language)??(/drama/i.test(fileName)?'drama':undefined)):undefined;
+   rows.push({id:si+':'+ri,sheet:sheet.name,title,kind,year,rawStatus,status,notes,language,episodes,...(seriesCategory?{seriesCategory}:{})});
   }
  }
  if(!rows.length)throw Error('No recognisable title rows found');
@@ -72,5 +74,5 @@ export function buildImported(row:ExtractedRow,candidate?:MetadataCandidate,id:s
  const base={id,title:row.title.trim(),aliases:[],genres:[],...(year?{releaseYear:year}:{}),...(candidate?{sourceIds:[{provider:'tmdb',id:candidate.id}]}:{})};
  const entry:VideoEntry=row.kind==='movie'?{...base,kind:'movie'}:{...base,kind:'tv',seasons:[]};
  const record=newPersonalRecord(entry);
- return parsePersonalRecord({...record,progress:{...record.progress,status:row.status,...(row.kind==='movie'?{watched:row.status==='completed'}:{})},annotations:{...record.annotations,notes:row.notes}});
+ return parsePersonalRecord({...record,progress:{...record.progress,status:row.status,...(row.kind==='movie'?{watched:row.status==='completed'}:{})},annotations:{...record.annotations,notes:row.notes,...(row.kind==='tv'&&row.seriesCategory?{seriesCategory:row.seriesCategory}:{})}});
 }

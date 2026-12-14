@@ -77,3 +77,7 @@ Parallel import tests verify overlapping requests, maximum four concurrent searc
 Bulk save regression: atomic staging, four distinct-key writes, lost acknowledgements, conflict exclusion, persistent verified count and navigation/dismissal. Tag removal preserves provider genres and alphabetical links. Browser titles, rating descriptions and independent rewatch flags/filter are tested using synthetic records.
 
 Missing-year regressions cover legacy extraction, title suffixes, exact title/language matching, standard CSV imports, record creation without invented years, and explicit ambiguity/invalid-year review reasons.
+
+Catalogue regressions cover 30 titles on a single continuous shelf, two bounded summary batches, full-catalogue language filtering, details language, category overrides, backup compatibility, navigation reuse without repeat requests or writes, and mobile geometry.
+
+Collection deletion tests verify cancel writes nothing, all selected memberships are removed, unrelated collections and title data survive, and the result persists after reload. Fresh cloud state and per-record revisions guard against concurrent changes; partial failures are not reported as success.

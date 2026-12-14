@@ -1,11 +1,11 @@
 import {validLabel,tagKey} from './tags';
 import type {VideoEntry} from '../domain/types';
-export type View='library'|'overview'|'movies'|'tv'|'watchlist'|'history'|'collections'|'stats'|'settings'|'add';
-export type Preset='completed'|'watching'|'episodes'|'rated'|'favourites';
+export type View='library'|'overview'|'drama'|'movies'|'tv'|'watchlist'|'history'|'collections'|'stats'|'settings'|'add';
+export type Preset='completed'|'series-completed'|'watching'|'episodes'|'rated'|'favourites';
 export interface LibraryRoute {view:View;selectedKey:string|null;preset:Preset|null;unavailable:boolean;tag?:string;collection?:string}
-const paths:Record<View,string>={library:'/library',overview:'/overview',movies:'/movies',tv:'/tv-series',watchlist:'/watchlist',history:'/viewing-history',collections:'/collections',stats:'/statistics',settings:'/settings',add:'/add'};
+const paths:Record<View,string>={library:'/library',overview:'/overview',drama:'/drama',movies:'/movies',tv:'/tv-series',watchlist:'/watchlist',history:'/viewing-history',collections:'/collections',stats:'/statistics',settings:'/settings',add:'/add'};
 const idPattern=/^[A-Za-z0-9][A-Za-z0-9_.:-]{1,99}$/;
-const permitted=(view:View,value:string|null):value is Preset=>((view==='movies'||view==='tv')&&value==='completed')||(view==='tv'&&(value==='watching'||value==='episodes'))||(view==='library'&&(value==='rated'||value==='favourites'));
+const permitted=(view:View,value:string|null):value is Preset=>((view==='movies'||view==='tv'||view==='drama')&&value==='completed')||((view==='tv'||view==='drama')&&(value==='watching'||value==='episodes'))||(view==='library'&&(value==='rated'||value==='favourites'||value==='series-completed'||value==='watching'||value==='episodes'));
 export function shelfUrl(view:View,preset:Preset|null=null):string{
  return paths[view]+(permitted(view,preset)?'?filter='+preset:'');
 }
@@ -59,6 +59,6 @@ export function consumeSignInRoute(pathname:string):string|null{
 
 /** Short route labels; detail name is supplied only for an authenticated loaded record. */
 export function libraryPageTitle(route:LibraryRoute,selectedTitle?:string):string{
- const labels:Record<View,string>={library:'Home Page',overview:'Overview',movies:'Movies',tv:'TV Series',watchlist:'Watchlist',history:'History',collections:'Collections',stats:'Statistics',settings:'Settings',add:'Add Titles'};
+ const labels:Record<View,string>={library:'Home Page',overview:'Overview',drama:'Drama',movies:'Movies',tv:'TV Series',watchlist:'Watchlist',history:'History',collections:'Collections',stats:'Statistics',settings:'Settings',add:'Add Titles'};
  return 'TMTVL - '+(route.unavailable?'Page Not Found':route.selectedKey?(selectedTitle?.trim()||'Details'):route.tag?'Tags':labels[route.view]);
 }

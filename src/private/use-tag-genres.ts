@@ -5,7 +5,7 @@ import {SUMMARY_BATCH,summaryKey,type CatalogueSummary} from './catalogue-metada
 type Index={scope:object|null;items:Map<string,CatalogueSummary>;failed:Set<string>};
 const empty=()=>({items:new Map<string,CatalogueSummary>(),failed:new Set<string>()});
 /** A single transient catalogue index per unlocked library; reuse on route/filter changes.
- * Only the visible page is requested unless a genre shelf needs all linked identities. */
+ * All linked identities are requested once per unlocked session, in bounded batches. */
 export function useCatalogueMetadata(scope:object|null,signature:string,enabled:boolean){
  const cache=useRef<Index>({scope:null,...empty()});
  const [snapshot,setSnapshot]=useState<Index>(cache.current),[retry,setRetry]=useState(0);
