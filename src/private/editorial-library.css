@@ -32,7 +32,7 @@
 .private-site .editorial-shelf{padding:8px 0 0}
 .private-site .editorial-shelf .private-shelf-heading h2{font:500 clamp(24px,2.5vw,36px)/1.2 Georgia,serif}
 .private-site .editorial-shelf .private-shelf-heading .eyebrow{display:block;margin:0 0 6px;font-size:10px}
-.private-site .editorial-shelf .private-filters{padding:12px 0 18px;gap:12px}
+.private-site .editorial-shelf .private-filters{padding:12px 0;gap:10px}.shelf-advanced{margin:0 0 12px;padding:12px;display:grid;gap:10px}.shelf-advanced-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}.shelf-advanced .private-check{min-height:32px}
 .private-site .private-grid{align-items:stretch;gap:clamp(24px,2.4vw,40px) clamp(14px,1.6vw,30px);max-width:1760px;width:100%;margin-inline:auto}
 .private-site .poster-tile{max-width:none;display:flex;flex-direction:column;min-width:0}
 .private-site .poster-button{position:relative;isolation:isolate;transition:transform .2s ease}

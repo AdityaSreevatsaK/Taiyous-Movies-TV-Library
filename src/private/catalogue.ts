@@ -25,8 +25,8 @@ export function selectRecords(records:PersonalRecord[],f:Filters){
     return order||a.entry.title.localeCompare(b.entry.title)||a.entry.id.localeCompare(b.entry.id);
   });
 }
-export function catalogueStats(records:PersonalRecord[]){
-  let moviesCompleted=0,seriesCompleted=0,episodesWatched=0,knownMinutes=0,planned=0,favourites=0,loggedViews=0,unknownDates=0,ratingTotal=0,rated=0;
+export function catalogueStats(records:PersonalRecord[],summaries?:ReadonlyMap<string,CatalogueSummary>){
+  let moviesCompleted=0,seriesCompleted=0,dramasCompleted=0,tvCompleted=0,episodesWatched=0,knownMinutes=0,planned=0,favourites=0,loggedViews=0,unknownDates=0,ratingTotal=0,rated=0;
   const recent:{key:string;title:string;date:string;episode?:string}[]=[];
   for(const r of records){
     if(r.progress.status==='planned')planned++;
@@ -35,12 +35,12 @@ export function catalogueStats(records:PersonalRecord[]){
     const episodes=r.entry.kind==='tv'?r.entry.seasons.flatMap(s=>s.episodes):[];
     if(r.entry.kind==='movie'&&r.progress.kind==='movie'&&r.progress.watched){moviesCompleted++;knownMinutes+=r.entry.runtimeMinutes??0;}
     if(r.progress.kind==='tv'){
-      if(r.progress.status==='completed')seriesCompleted++;
+      if(r.progress.status==='completed'){seriesCompleted++;if(mediaCategory(r,summaryFor(r,summaries)?.originalLanguage)==='drama')dramasCompleted++;else tvCompleted++;}
       const watched=new Set(r.progress.watchedEpisodeIds);
       for(const ep of episodes)if(watched.has(ep.id)){episodesWatched++;knownMinutes+=ep.runtimeMinutes??0;}
     }
     for(const h of r.history){loggedViews++;if(!h.date){unknownDates++;continue;}recent.push({key:r.entry.kind+':'+r.entry.id+':'+h.id,title:r.entry.title,date:h.date,...(h.episodeId?{episode:episodes.find(e=>e.id===h.episodeId)?.title??'Unknown episode'}:{})});}
   }
   recent.sort((a,b)=>b.date.localeCompare(a.date)||a.key.localeCompare(b.key));
-  return {moviesCompleted,seriesCompleted,episodesWatched,knownMinutes,planned,favourites,loggedViews,unknownDates,averageRating:rated?ratingTotal/rated:null,recent:recent.slice(0,10)};
+  return {moviesCompleted,seriesCompleted,dramasCompleted,tvCompleted,episodesWatched,knownMinutes,planned,favourites,loggedViews,unknownDates,averageRating:rated?ratingTotal/rated:null,recent:recent.slice(0,10)};
 }

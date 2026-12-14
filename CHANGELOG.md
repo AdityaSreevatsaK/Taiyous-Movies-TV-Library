@@ -2,7 +2,11 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: Drama, languages and continuous shelves
+## Unreleased: compact catalogue filters and drama statistics
+
+- Separate completed drama and TV-series counts on Overview and Statistics. Remove redundant category controls on dedicated shelves, show compact search/language/status controls, and group optional filters in their own responsive panel.
+
+## Drama, languages and continuous shelves (PR #38)
 
 - Delete named collections from the directory after confirmation, retaining all titles and unrelated personal information; recheck cloud state and use revision-checked membership edits.
 
