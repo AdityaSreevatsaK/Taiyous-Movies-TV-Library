@@ -63,3 +63,7 @@ The 15-title synthetic catalogue must make one summary request, zero full detail
 Regression: Overview continues watching with one summary batch and zero details requests, reuses artwork across navigation, and shows the creator credit. Legacy XLSX synthetic multi-sheet fixture verifies extraction, explicit blank-status policy, TMDB search, no write before confirmation and personal notes preservation; standard workbook/formula rejection remains covered.
 
 Browser-branding regression checks cover all four favicon variants by palette, SVG content in the built assets, static home title, all route labels and history/reload navigation without private names in document titles.
+
+Compact import regression: unique exact matches (including absent source year) become ready automatically, ambiguity and incompatible year/language require review, and candidate cards show the actual poster reference and original language. Verify the default exceptions-only view, collapsed editing, mobile geometry and no writes before confirmation.
+
+A 100-title synthetic workbook must match without any individual review cards, optionally display a paginated 12-card gallery, and require only one final confirmation. Candidate choices initially show up to three matches with an explicit expansion for more.
