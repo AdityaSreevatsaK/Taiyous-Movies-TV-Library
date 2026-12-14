@@ -37,3 +37,5 @@ Keep the shared header's compact theme disclosure and fixed public Hub footer ac
 Do not reintroduce per-tile metadata calls. Use the authenticated bounded catalogue summary index and keep full details/credits on explicit detail navigation. Provider-only summaries may be reused in bounded transient server memory; no durable provider cache, database migration or automatic personal writes.
 
 Guided workbook imports are owner-only, client-side extraction and review. Never include uploaded workbooks or real rows in GitHub. Preserve ambiguous status/year for review, external scores as source notes, and explicit final confirmation with fresh duplicate checks. Overview Continue watching must consume the shared summary index, not per-card details.
+
+Keep spreadsheet review exception-first and compact; exact matching must not ignore contradictory supplied years/languages or ambiguous provider IDs. Preserve explicit bulk confirmation, private source notes, and no persistent TMDB metadata.

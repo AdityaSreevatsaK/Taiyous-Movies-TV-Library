@@ -31,10 +31,30 @@ export function extractLegacy(sheets:WorkbookSheet[],fileName:string):ExtractedR
  if(rows.length>1000)throw Error('Import at most 1,000 titles per file');
  return rows;
 }
+const languageAliases:Record<string,string>={mandarin:'zh',cantonese:'cn',chinese:'zh',korean:'ko',japanese:'ja',english:'en',hindi:'hi',telugu:'te',tamil:'ta',malayalam:'ml',kannada:'kn',thai:'th',spanish:'es',french:'fr',filipino:'tl',tagalog:'tl',indonesian:'id',turkish:'tr',russian:'ru',german:'de',bengali:'bn',marathi:'mr'};
+export function languageName(code?:string):string{
+ if(!code)return 'Language unknown';
+ try{return new Intl.DisplayNames(['en'],{type:'language'}).of(code)??code;}catch{return code;}
+}
+function languageMatches(source:string,code?:string):boolean{
+ const label=normalTitle(source);
+ if(!label||['unknown','n a','na','not specified'].includes(label))return true;
+ if(!code)return false;
+ const mapped=Object.hasOwn(languageAliases,label)?languageAliases[label]:undefined;
+ return (mapped===code)||(label==='chinese'&&['zh','cn','yue'].includes(code))||(label==='cantonese'&&['cn','yue'].includes(code))||label===code||label===normalTitle(languageName(code));
+}
 export function suggestedMatch(row:ExtractedRow,candidates:MetadataCandidate[]){
- const matches=candidates.filter(c=>c.kind===row.kind&&normalTitle(c.title)===normalTitle(row.title)&&(!row.year||String(c.year)===row.year));
- // A missing year is not sufficient for an unattended match.
- return row.year&&matches.length===1?matches[0]:undefined;
+ const title=normalTitle(row.title);
+ if(!title||row.year&&!/^\d{4}$/.test(row.year))return undefined;
+ const exact=candidates.filter(c=>c.kind===row.kind&&(normalTitle(c.title)===title||!!c.originalTitle&&normalTitle(c.originalTitle)===title));
+ const eligible=exact.filter(c=>!!c.year&&(!row.year||String(c.year)===row.year)&&languageMatches(row.language,c.originalLanguage));
+ // Without a source year/language, accept only one distinct exact identity; never rank by popularity.
+ // A conflicting or missing supplied discriminator leaves the candidate for review.
+ const distinct=new Map(eligible.map(c=>[c.id,c]));
+ if(distinct.size!==1)return undefined;
+ const candidate=[...distinct.values()][0]!;
+ if(exact.some(c=>c.id!==candidate.id&&(!row.year||!c.year||String(c.year)===row.year)&&(!row.language||!c.originalLanguage||languageMatches(row.language,c.originalLanguage))))return undefined;
+ return candidate;
 }
 export function buildImported(row:ExtractedRow,candidate?:MetadataCandidate,id:string=crypto.randomUUID()):PersonalRecord{
  const year=row.year?Number(row.year):undefined;

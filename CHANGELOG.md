@@ -2,7 +2,11 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: compact browser branding
+## Unreleased: streamlined spreadsheet import
+
+- Auto-select unique exact matches when supplied year and language agree; show only exceptions by default with compact cover/title/year/language cards, optional ready gallery and collapsed edit controls. Keep one bulk confirmation, existing duplicate and privacy checks, and transient TMDB data.
+
+## Compact browser branding (PR #33)
 
 - Reuse the Novel Library transparent Sun favicon variants and short `TMTVL - …` browser tab titles. Keep private title/tag names out of browser titles and preserve install/header assets. Routine CI does not require automatic hosting previews.
 
