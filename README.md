@@ -61,4 +61,6 @@ The security release [PR #26](https://github.com/AdityaSreevatsaK/Taiyous-Movies
 
 For large title lists, see [bulk research and import](docs/BULK_IMPORT.md). The manual workflow prepares a reviewable file, not a direct database write. Startup reuses the active owner session or attempts HF OAuth once, with a themed loading screen and manual fallback.
 
-Browser tabs use a transparent theme-aware Taiyou Sun and compact `TMTVL - Home Page`, `TMTVL - Details`, and section labels.
+Browser tabs use a transparent theme-aware Taiyou Sun and compact `TMTVL - Home Page`, `TMTVL - [Movie or Series Name]`, and section labels. Details remains the fallback before authentication/loading.
+
+Imports show verified save progress and use bounded concurrent writes. Personal annotations include an optional Worth a rewatch flag, independent of favourites and ratings.

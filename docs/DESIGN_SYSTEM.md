@@ -5,7 +5,7 @@
 Novel Library-inspired cinematic, restrained editorial layout, without importing a sibling runtime or changing its code. Four production palettes only: Charcoal default, Plum, Sage, Sepia. Semantic tokens and local theme handling live in [themes.css](../src/private/themes.css) and [themes.ts](../src/private/themes.ts). Preserve exact approved Sun assets and provenance in [BRANDING.md](BRANDING.md).
 
 - Poster-first catalogue with responsive six/five/four/three/two-column rhythm. Title pages have near-full-width scenic background (not cropped actor stills), narrow gutters, original image brightness, local translucent title/facts panels and real poster.
-- Upper-right heart and collection links, readable status/rating controls, one alphabetical linked tag list. Personal tags and genres share identical chips; removal lives in Metadata and notes.
+- Upper-right heart and collection links, readable status/rating controls, one alphabetical linked tag list. Personal tags and genres share identical chips; personal tags can be removed directly with an adjacent × control or in Metadata and notes.
 - Below hero, left information/tags/collections/management/notes cards with outline info/tag/star icons; right synopsis, cast, season counts and history, plus film viewing log where applicable. Do not restore episode tracking UI unless explicitly requested.
 - Icon-only cloud disclosure with truthful status dot and refresh inside. No redundant breadcrumbs, zero-count banner or routine saved-to-cloud banner. Fixed top-right translucent confirmations only on actual save acknowledgement; dismissible notices, no layout movement.
 - Accessible compact add-title and collection native dialogs, Escape, focus restoration, no write before confirmation. Native anchors for navigation and filmography links; stable routes. TMDB notice and logo in About & credits, not repeated in footer.
@@ -26,4 +26,4 @@ Adapted from Novel Library PRs [#159](https://github.com/AdityaSreevatsaK/Taiyou
 
 Keep JS <=400000 and CSS <=70000 bytes; remove unused styles instead of raising limits by default. Responsive images and lazy loading, bounded catalogue summary requests (24 identities, four upstream workers per batch), cancellation, page 24 titles, no durable provider cache or excessive background requests. See [testing](TESTING.md) and [catalogue guide](PRIVATE_CATALOGUE.md).
 
-Browser chrome uses the transparent theme-aware SVG favicon and short `TMTVL - …` route labels. Detail titles remain generic for privacy; keep the existing header and installation assets unchanged.
+Browser chrome uses the transparent theme-aware SVG favicon and short `TMTVL - …` route labels. Detail titles use the authenticated record name, with generic fallbacks while locked/loading; keep the existing header and installation assets unchanged.

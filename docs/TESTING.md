@@ -73,3 +73,5 @@ Add-view regression covers opening discovery and the shared Excel importer, togg
 Legacy status regressions cover omitted and whitespace-only statuses automatically becoming Planned, preservation of explicit statuses, unknown-status rejection and bulk import without a checkbox. The 100-title fixture includes both blank and explicit statuses.
 
 Parallel import tests verify overlapping requests, maximum four concurrent searches, query deduplication, stopping on provider failure, cancellation without late publication and 100-title browser matching without private writes. Starts are staggered by 100 ms; no automatic retries after a provider error.
+
+Bulk save regression: atomic staging, four distinct-key writes, lost acknowledgements, conflict exclusion, persistent verified count and navigation/dismissal. Tag removal preserves provider genres and alphabetical links. Browser titles, rating descriptions and independent rewatch flags/filter are tested using synthetic records.

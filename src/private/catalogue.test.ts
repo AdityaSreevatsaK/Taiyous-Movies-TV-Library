@@ -20,3 +20,5 @@ describe('catalogue experience',()=>{
   expect(stats).toMatchObject({moviesCompleted:0,seriesCompleted:0,episodesWatched:1,knownMinutes:20,averageRating:9,loggedViews:1,recent:[{episode:'Start',date:'2026-11-29'}]});
  });
 });
+
+it('filters rewatch independently of favourites and rating',()=>{const marked=parsePersonalRecord({...tv,annotations:{...tv.annotations,rewatch:true}});expect(selectRecords([tagged,marked],{query:'',kind:'all',status:'all',collection:'all',genre:'all',rating:'all',favourites:false,rewatchOnly:true,sort:'title'})).toEqual([marked]);});

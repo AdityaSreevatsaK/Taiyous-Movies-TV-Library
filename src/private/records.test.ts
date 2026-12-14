@@ -54,3 +54,5 @@ describe('offline synchronisation', () => {
     expect(resolveConflict(conflict,'remote').draft).toBeNull();
   });
 });
+
+it('preserves optional boolean rewatch through backups without changing legacy records',()=>{expect(a.annotations.rewatch??false).toBe(false);const marked=parsePersonalRecord({...a,annotations:{...a.annotations,rewatch:true}});expect(importLibrary(exportLibrary([marked]))[0]?.annotations.rewatch).toBe(true);expect(parsePersonalRecord({...marked,annotations:{...marked.annotations,rewatch:false}}).annotations.rewatch).toBe(false);expect(()=>parsePersonalRecord({...a,annotations:{...a.annotations,rewatch:'true'}})).toThrow();expect(marked.annotations.favourite).toBe(a.annotations.favourite);});

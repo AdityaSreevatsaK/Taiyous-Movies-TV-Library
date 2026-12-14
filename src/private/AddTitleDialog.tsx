@@ -4,6 +4,7 @@ import type {MetadataCandidate} from './tmdb';
 import {type PersonalRecord} from './records';
 import {defaultInitialDetails,initialRecord,movieStatuses,seriesStatuses,type InitialDetails} from './initial-details';
 import {Artwork} from './Artwork';
+import {ratingLabel,ratingSummary} from './ratings';
 
 export function AddTitleDialog({entry,candidate,canSave,onSave,onCancel}:{entry:VideoEntry;candidate:MetadataCandidate;canSave:boolean;onSave:(record:PersonalRecord)=>Promise<void>;onCancel:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null),locked=useRef(false);
@@ -26,8 +27,9 @@ export function AddTitleDialog({entry,candidate,canSave,onSave,onCancel}:{entry:
   <form onSubmit={e=>{e.preventDefault();void submit(false);}}>
    <fieldset disabled={saving||!canSave} className="add-dialog-fields">
     <div role="group" aria-label="Viewing status"><span className="add-field-label">Viewing status</span><div className="add-status-options">{statuses.map(status=><button type="button" key={status} aria-pressed={details.status===status} onClick={()=>set('status',status)}>{status.charAt(0).toUpperCase()+status.slice(1)}</button>)}</div></div>
-    <div role="group" aria-label="Your rating"><div className="add-rating-heading"><span className="add-field-label">Your rating</span><span className="private-muted">{details.rating===null?'Unrated':details.rating+' / 10'}</span></div><div className="add-rating-options">{Array.from({length:10},(_,i)=><button type="button" key={i+1} aria-label={'Rate '+(i+1)+' out of 10'} aria-pressed={details.rating===i+1} onClick={()=>set('rating',i+1)}>{i+1}</button>)}</div><button type="button" className="add-clear-rating" disabled={details.rating===null} onClick={()=>set('rating',null)}>Clear rating</button></div>
+    <div role="group" aria-label="Your rating"><div className="add-rating-heading"><span className="add-field-label">Your rating</span><span className="private-muted">{ratingSummary(details.rating)||'Unrated'}</span></div><div className="add-rating-options">{Array.from({length:10},(_,i)=><button type="button" key={i+1} aria-label={'Rate '+(i+1)+' out of 10'} aria-description={ratingLabel(i+1)} title={ratingLabel(i+1)} aria-pressed={details.rating===i+1} onClick={()=>set('rating',i+1)}>{i+1}</button>)}</div><button type="button" className="add-clear-rating" disabled={details.rating===null} onClick={()=>set('rating',null)}>Clear rating</button></div>
     <label className="add-favourite"><input type="checkbox" checked={details.favourite} onChange={e=>set('favourite',e.target.checked)}/> Favourite</label>
+    <label className="add-favourite"><input type="checkbox" checked={details.rewatch??false} onChange={e=>set('rewatch',e.target.checked)}/> Worth a rewatch</label>
     <label className="field">Notes (optional)<textarea rows={3} maxLength={10000} value={details.notes} placeholder="Your thoughts about this title…" onChange={e=>set('notes',e.target.value)}/></label>
    </fieldset>
    {error&&<p role="alert" className="add-dialog-error">{error}</p>}
