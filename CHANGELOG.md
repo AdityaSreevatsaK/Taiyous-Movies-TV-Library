@@ -2,7 +2,11 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: import progress and title detail refinements
+## Unreleased: spreadsheet missing-year matching
+
+- Treat explicit missing release-year placeholders as unspecified rather than invalid; auto-select unique exact matches under existing title/type/language safeguards. Explain why exceptions require review. Standard CSV/XLSX imports also accept missing-year placeholders.
+
+## Import progress and title detail refinements (PR #36)
 
 - Display persistent confirmed cloud-save counts and verification results, parallelise distinct-key imports with four workers and remove the redundant initial pull. Add direct personal-tag removal, actual authenticated detail tab names, Novel Library rating descriptions and an independent boolean rewatch flag/filter.
 

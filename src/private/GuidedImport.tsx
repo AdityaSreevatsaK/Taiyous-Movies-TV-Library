@@ -1,7 +1,8 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {metadata} from './client';
 import {runImportSearches} from './import-search';
-import {buildImported,languageName,normalTitle,suggestedMatch,type ExtractedRow} from './guided-import';
+import {buildImported,languageName,normalTitle,suggestedMatch,assessMatch,type ExtractedRow} from './guided-import';
+import {normaliseImportYear,validImportYear} from './import-year';
 import type {MetadataCandidate} from './tmdb';
 import type {PersonalRecord} from './records';
 import type {WatchStatus} from '../domain/types';
@@ -38,8 +39,8 @@ export default function GuidedImport({initial,existing,onPreview,onCancel,disabl
  const names=new Map<string,number>(),providers=new Map<string,number>();
  for(const r of resolved){if(excluded.has(r.id)||already(r))continue;const name=nameKey(r),provider=providerKey(r);names.set(name,(names.get(name)??0)+1);if(provider)providers.set(provider,(providers.get(provider)??0)+1);}
  const duplicate=(r:ExtractedRow)=>(names.get(nameKey(r))??0)>1||!!providerKey(r)&&(providers.get(providerKey(r)!)??0)>1;
- const readyIds=new Set<string>();
- for(const r of scoped){const result=checks[r.id];if(excluded.has(r.id)||already(r)||duplicate(r)||!result||!result.chosen&&!result.manual)continue;try{buildImported(r,result.chosen,'review-id');readyIds.add(r.id);}catch{/* Row needs correction. */}}
+ const readyIds=new Set<string>(),invalid=new Map<string,string>();
+ for(const r of scoped){const result=checks[r.id];if(excluded.has(r.id)||already(r)||duplicate(r)||!result||!result.chosen&&!result.manual)continue;try{buildImported(r,result.chosen,'review-id');readyIds.add(r.id);}catch(error){invalid.set(r.id,error instanceof Error?error.message:'Invalid source fields');}}
  const selected=scoped.filter(r=>!excluded.has(r.id)&&!already(r));
  const pending=selected.filter(r=>r.title.trim().length>=2&&r.title.trim().length<=150&&(!checks[r.id]||checks[r.id]!.error));
  const review=selected.filter(r=>!readyIds.has(r.id));
@@ -74,10 +75,11 @@ export default function GuidedImport({initial,existing,onPreview,onCancel,disabl
   {!filtered.length&&<p>{filter==='review'?'No titles need review. You can proceed with the ready titles.':'No titles in this group.'}</p>}
   <div style={galleryStyle}>{filtered.slice((currentPage-1)*pageSize,currentPage*pageSize).map(row=>{const result=checks[row.id],chosen=result?.chosen,done=readyIds.has(row.id),skip=already(row),omit=excluded.has(row.id);const display=chosen??(result?.matches.length===1?result.matches[0]:undefined);
    return <article className="private-panel detail-fields" key={row.id} aria-label={row.title} style={{padding:12,gap:8,overflowWrap:'anywhere'}}>
-   <div style={{display:'flex',gap:10,alignItems:'flex-start'}}><Poster candidate={display}/><div style={{minWidth:0,flex:1}}><strong>{row.title}</strong><div className="private-muted">{row.kind==='movie'?'Movie':'TV series'} · {row.year||'Year unknown'}{row.language?' · '+row.language:''}</div><div className="private-muted">{row.status||'Status needs review'} · {row.sheet}</div>{display&&<div className="private-muted">TMDB: {display.title} · {display.year??'Year unknown'} · {languageName(display.originalLanguage)}</div>}<strong>{skip?'Already in library':omit?'Excluded':done?'Ready':duplicate(row)?'Possible duplicate':!row.status?'Status needs review':result?.error?'Search failed':result?.matches.length?'Choose a match':result?'No match found':'Not checked'}</strong></div></div>
+   <div style={{display:'flex',gap:10,alignItems:'flex-start'}}><Poster candidate={display}/><div style={{minWidth:0,flex:1}}><strong>{row.title}</strong><div className="private-muted">{row.kind==='movie'?'Movie':'TV series'} · {normaliseImportYear(row.year)||'Year unknown'}{row.language?' · '+row.language:''}</div><div className="private-muted">{row.status||'Status needs review'} · {row.sheet}</div>{display&&<div className="private-muted">TMDB: {display.title} · {display.year??'Year unknown'} · {languageName(display.originalLanguage)}</div>}<strong>{skip?'Already in library':omit?'Excluded':done?'Ready':duplicate(row)?'Possible duplicate':!row.status?'Status needs review':result?.error?'Search failed':!validImportYear(normaliseImportYear(row.year))?'Invalid release year':invalid.get(row.id)??(result?(chosen||result.manual?'Review source fields':assessMatch(row,result.matches).reason):'Not checked')}</strong></div></div>
    {!skip&&<label className="private-check"><input type="checkbox" checked={!omit} onChange={e=>setExcluded(old=>{const next=new Set(old);if(e.target.checked)next.delete(row.id);else next.add(row.id);return next;})}/>Include title</label>}
    {!done&&!skip&&!omit&&<>
     {result?.error&&<p>{result.error}</p>}
+    {!validImportYear(normaliseImportYear(row.year))&&<p>Correct the source release year under Edit / change match.</p>}
     {duplicate(row)&&<p>Exclude the other copy or change its match.</p>}
     {result?.matches.length&&!chosen&&!result.manual? <CandidateChoices matches={result.matches} onChoose={m=>choose(row,m)}/>:null}
     {!row.status&&<label className="field">Viewing status<select value={row.status} onChange={e=>update(row.id,{status:e.target.value as WatchStatus|''})}><option value="">Needs review</option>{(row.kind==='movie'?['planned','completed','dropped']:['planned','watching','completed','paused','dropped']).map(s=><option key={s}>{s}</option>)}</select></label>}

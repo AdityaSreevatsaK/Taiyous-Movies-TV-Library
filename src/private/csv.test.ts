@@ -17,3 +17,5 @@ describe('CSV import preview',()=>{
    expect(()=>parseCsv('title,kind\n"unclosed,movie')).toThrow();
  });
 });
+
+it('accepts missing year placeholders without fabricating release years and rejects genuine invalid years',()=>{const result=importCsv('title,kind,year\nFictional One,movie,-\nFictional Two,tv,N/A\nFictional Three,movie,Unknown\nFictional Four,tv,2020',[]);expect(result.records.map(r=>r.entry.releaseYear)).toEqual([undefined,undefined,undefined,2020]);expect(()=>importCsv('title,kind,year\nFictional,movie,201x',[])).toThrow('invalid release year');});
