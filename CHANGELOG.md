@@ -4,7 +4,7 @@ This is a milestone ledger, not a claim of formal semantic releases. PRs and wor
 
 ## Unreleased: Add titles import shortcut and toggle
 
-- Expose the existing Excel/CSV/JSON import directly on Add titles; toggle the view closed to the originating shelf, preserving filters. Confirm before discarding an unconfirmed import. No duplicate importer or new dependencies.
+- Expose the existing Excel/CSV/JSON import directly on Add titles; toggle the view closed to the originating shelf, preserving filters. Confirm before discarding an unconfirmed import. Default blank spreadsheet statuses to Planned without manual opt-in. No duplicate importer or new dependencies.
 
 ## Streamlined spreadsheet import (PR #34)
 

@@ -32,3 +32,5 @@ The workflow prepares identifying facts (title, kind, year and verified/reviewed
 ## Owner spreadsheet uploads
 
 For legacy XLSX lists use the authenticated Add titles → Import from Excel (or Settings → Import catalogue) guided review. Visible sheets with title/name headers are extracted locally. Review movie/TV type, ambiguous years/statuses, duplicates, source notes and TMDB suggestions; only the title and media kind are sent to the existing authenticated search endpoint. Sequential checks can be stopped and resumed. Unique exact matches without contradictory year/language are auto-selected; ambiguous candidates appear with cover, title, year and original language. Review only exceptions, optionally view the ready gallery, then select Import ready titles and confirm. No workbook or viewing history goes into Actions. Standard CSV/XLSX and JSON backups retain their existing validated flow.
+
+Blank spreadsheet viewing statuses (including a missing status column) default to Planned for movies and series. Unknown non-blank statuses require review; existing records and JSON backup contracts remain unchanged.
