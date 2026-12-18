@@ -1,13 +1,14 @@
 import {getDetails,parseDetails,type Details} from './enrichment';
 
 export const SUMMARY_BATCH=24;
+export const CACHE_READ_BATCH=80;
 export const SUMMARY_TTL=15*60*1000;
 export const validSummaryKey=(key:string)=>/^(movie|tv):[1-9]\d{0,14}$/.test(key);
 export type CatalogueSummary=Pick<Details,'kind'|'id'|'genres'|'poster'|'originalLanguage'|'year'>;
 export const summaryKey=(value:CatalogueSummary)=>value.kind+':'+value.id;
-export function summaryKeys(value:string|null):string[]{
+export function summaryKeys(value:string|null,max=SUMMARY_BATCH):string[]{
  const keys=value?.split(',')??[];
- if(!keys.length||keys.length>SUMMARY_BATCH||new Set(keys).size!==keys.length||keys.some(key=>!validSummaryKey(key)))throw Error('Invalid catalogue metadata identities');
+ if(!keys.length||keys.length>max||new Set(keys).size!==keys.length||keys.some(key=>!validSummaryKey(key)))throw Error('Invalid catalogue metadata identities');
  return keys;
 }
 export function parseSummaries(input:unknown,keys:readonly string[]):CatalogueSummary[]{
@@ -49,6 +50,6 @@ export function createSummaryIndex(clock=Date.now){
  };
 }
 const readIndex=createSummaryIndex();
-export function catalogueMetadata(keys:string[],token:string,request:typeof fetch){
- return readIndex(keys,(kind,id)=>getDetails(kind,id,token,request));
+export function catalogueMetadata(keys:string[],token:string,request:typeof fetch,refresh=false){
+ return (refresh?createSummaryIndex():readIndex)(keys,(kind,id)=>getDetails(kind,id,token,request));
 }

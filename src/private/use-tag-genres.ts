@@ -1,11 +1,11 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {metadataSummaries} from './client';
-import {SUMMARY_BATCH,summaryKey,type CatalogueSummary} from './catalogue-metadata';
+import {cachedMetadataSummaries,metadataSummaries} from './client';
+import {CACHE_READ_BATCH,SUMMARY_BATCH,summaryKey,type CatalogueSummary} from './catalogue-metadata';
 
-type Index={scope:object|null;items:Map<string,CatalogueSummary>;failed:Set<string>};
-const empty=()=>({items:new Map<string,CatalogueSummary>(),failed:new Set<string>()});
-/** A single transient catalogue index per unlocked library; reuse on route/filter changes.
- * All linked identities are requested once per unlocked session, in bounded batches. */
+type Index={scope:object|null;items:Map<string,CatalogueSummary>;failed:Set<string>;forced:Set<string>;persistent:boolean|null};
+const empty=()=>({items:new Map<string,CatalogueSummary>(),failed:new Set<string>(),forced:new Set<string>(),persistent:null});
+/** Hydrate from D1 first when approved; only missing/expired summaries call TMDB.
+ * No browser durable storage and no per-tile lookups. */
 export function useCatalogueMetadata(scope:object|null,signature:string,enabled:boolean){
  const cache=useRef<Index>({scope:null,...empty()});
  const [snapshot,setSnapshot]=useState<Index>(cache.current),[retry,setRetry]=useState(0);
@@ -13,17 +13,32 @@ export function useCatalogueMetadata(scope:object|null,signature:string,enabled:
   if(cache.current.scope!==scope){cache.current={scope,...empty()};setSnapshot(cache.current);}
   if(!scope||!enabled||!signature)return;
   const controller=new AbortController(),current=cache.current;
-  const publish=()=>{if(!controller.signal.aborted&&cache.current===current)setSnapshot({scope,items:new Map(current.items),failed:new Set(current.failed)});};
+  const publish=()=>{if(!controller.signal.aborted&&cache.current===current)setSnapshot({...current,items:new Map(current.items),failed:new Set(current.failed),forced:new Set(current.forced)});};
   const keys=signature.split(',').filter(key=>!current.items.has(key)&&!current.failed.has(key));
   async function load(){
-   for(let i=0;i<keys.length&&!controller.signal.aborted;i+=SUMMARY_BATCH){
-    const batch=keys.slice(i,i+SUMMARY_BATCH);
+   const warm=keys.filter(key=>!current.forced.has(key));
+   for(let i=0;i<warm.length&&!controller.signal.aborted&&current.persistent!==false;i+=CACHE_READ_BATCH){
     try{
-     const items=await metadataSummaries(batch,controller.signal);
+     const result=await cachedMetadataSummaries(warm.slice(i,i+CACHE_READ_BATCH),controller.signal);
+     if(controller.signal.aborted)return;
+     current.persistent=result.enabled;
+     for(const item of result.items)current.items.set(summaryKey(item),item);
+     publish();
+    }catch{
+     if(controller.signal.aborted)return;
+     // Older servers and unavailable cache: fall back to the existing bounded path.
+     current.persistent=null;publish();break;
+    }
+   }
+   const missing=keys.filter(key=>!current.items.has(key));
+   for(let i=0;i<missing.length&&!controller.signal.aborted;i+=SUMMARY_BATCH){
+    const batch=missing.slice(i,i+SUMMARY_BATCH);
+    try{
+     const items=await metadataSummaries(batch,controller.signal,batch.some(key=>current.forced.has(key)));
      if(controller.signal.aborted)return;
      for(const item of items)current.items.set(summaryKey(item),item);
     }catch{if(controller.signal.aborted)return;}
-    for(const key of batch)if(!current.items.has(key))current.failed.add(key);
+    for(const key of batch){current.forced.delete(key);if(!current.items.has(key))current.failed.add(key);}
     publish();
    }
   }
@@ -32,5 +47,9 @@ export function useCatalogueMetadata(scope:object|null,signature:string,enabled:
  const current=scope&&snapshot.scope===scope?snapshot:null;
  const keys=signature?signature.split(','):[];
  const index=useMemo(()=>current?new Map([...current.items].map(([key,item])=>[key,item.genres] as const)):undefined,[current]);
- return {index,items:current?.items,checking:!!(scope&&enabled&&keys.some(key=>!current?.items.has(key)&&!current?.failed.has(key))),failed:keys.filter(key=>current?.failed.has(key)).length,retry:()=>{cache.current.failed.clear();setSnapshot({...cache.current,failed:new Set()});setRetry(n=>n+1);}};
+ const restart=()=>{setSnapshot({...cache.current,items:new Map(cache.current.items),failed:new Set(cache.current.failed),forced:new Set(cache.current.forced)});setRetry(n=>n+1);};
+ return {index,items:current?.items,checking:!!(scope&&enabled&&keys.some(key=>!current?.items.has(key)&&!current?.failed.has(key))),loaded:keys.filter(key=>current?.items.has(key)).length,total:keys.length,persistent:current?.persistent??null,failed:keys.filter(key=>current?.failed.has(key)).length,
+  retry:()=>{cache.current.failed.clear();restart();},
+  refresh:()=>{if(!scope||cache.current.scope!==scope)return;cache.current.items.clear();cache.current.failed.clear();cache.current.forced=new Set(keys);restart();}
+ };
 }

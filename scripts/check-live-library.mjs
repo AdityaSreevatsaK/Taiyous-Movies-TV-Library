@@ -16,7 +16,7 @@ async function check(){
  }
  const asset=await fetch(origin+entry,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
  assert.equal(asset.status,200);assert.match(asset.headers.get('content-type')??'',/javascript/);await asset.body?.cancel();
- for(const path of ['/api/private/session','/api/private/records','/api/private/metadata?kind=movie&q=synthetic','/api/private/metadata/logo','/api/private/metadata/catalogue?ids=movie%3A42','/api/private/metadata/poster?path=%2Fsynthetic.jpg','/api/private/metadata/details?kind=movie&id=42','/api/private/metadata/season?id=42&season=1']){
+ for(const path of ['/api/private/session','/api/private/records','/api/private/metadata?kind=movie&q=synthetic','/api/private/metadata/logo','/api/private/metadata/catalogue?ids=movie%3A42','/api/private/metadata/catalogue-cache?ids=movie%3A42','/api/private/metadata/poster?path=%2Fsynthetic.jpg','/api/private/metadata/details?kind=movie&id=42','/api/private/metadata/season?id=42&season=1']){
   const response=await fetch(origin+path,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
   assert.equal(response.status,401,'Anonymous access must be denied: '+path);
   assert.match(response.headers.get('cache-control')??'',/no-store/);
