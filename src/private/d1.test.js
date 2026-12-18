@@ -6,7 +6,7 @@ import { newPersonalRecord, recordKey } from './records';
 function database() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(readFileSync(new URL('../../migrations/0001_private_records.sql', import.meta.url),'utf8'));
-  const db = {prepare(sql) { return {bind(...values) {return {async first() {return sqlite.prepare(sql).get(...values) ?? null;}};}};}};
+  const db = {prepare(sql) { return {bind(...values) {return {async first() {return sqlite.prepare(sql).get(...values) ?? null;},async all(){return {results:sqlite.prepare(sql).all(...values)};}};}};}};
   return {db,sqlite};
 }
 const record = newPersonalRecord({kind:'movie',id:'movie-01',title:'Synthetic test film',aliases:[],genres:[]});
@@ -53,5 +53,43 @@ describe('synthetic database recovery',()=>{
       expect((await recovered.write(op)).status).toBe('conflict');
       expect((await new D1Records(target.db,'owner-b').read(key)).value).toEqual(record);
     }finally{source.sqlite.close();target.sqlite.close();}
+  });
+});
+
+describe('compact catalogue pagination',()=>{
+  it('reads 195 small records in two pages, retains tombstones and isolates owners',async()=>{
+    const {db,sqlite}=database();
+    try{
+      const insert=sqlite.prepare('INSERT INTO private_records(owner_subject,media_key,revision,value_json,last_operation) VALUES(?,?,?,?,?)');
+      for(let i=0;i<195;i++){
+        const id='synthetic-'+String(i).padStart(3,'0'),key='movie:'+id;
+        const value={...record,entry:{...record.entry,id},progress:{...record.progress,mediaId:id}};
+        insert.run('owner-a',key,i===50?2:1,i===50?null:JSON.stringify(value),'synthetic-operation');
+      }
+      insert.run('owner-b','movie:foreign',1,null,'synthetic-operation');
+      const owner=new D1Records(db,'owner-a');
+      const first=await owner.listPage();expect(first.records).toHaveLength(100);expect(first.next).toBe('movie:synthetic-099');
+      const second=await owner.listPage(first.next);expect(second.records).toHaveLength(95);expect(second.next).toBeNull();
+      const all=[...first.records,...second.records];expect(new Set(all.map(r=>r.key)).size).toBe(195);
+      expect(all[50]).toEqual({key:'movie:synthetic-050',revision:2,value:null});
+      expect((await owner.list()).length).toBe(20);
+      expect((await new D1Records(db,'owner-b').listPage()).records).toEqual([{key:'movie:foreign',revision:1,value:null}]);
+    }finally{sqlite.close();}
+  });
+  it('continues after the byte budget rather than truncating large records',async()=>{
+    const {db,sqlite}=database();
+    try{
+      const insert=sqlite.prepare('INSERT INTO private_records(owner_subject,media_key,revision,value_json,last_operation) VALUES(?,?,?,?,?)');
+      for(let i=0;i<80;i++){
+        const id='large-'+String(i).padStart(3,'0');
+        const value={...record,entry:{...record.entry,id},progress:{...record.progress,mediaId:id},annotations:{...record.annotations,notes:'界'.repeat(10000)}};
+        insert.run('owner-a','movie:'+id,1,JSON.stringify(value),'synthetic-operation');
+      }
+      const owner=new D1Records(db,'owner-a'),first=await owner.listPage();
+      expect(first.records.length).toBeLessThan(80);expect(first.records.length).toBeGreaterThan(0);expect(first.next).toBeTruthy();
+      const second=await owner.listPage(first.next);
+      expect(second.next).toBeNull();expect(first.records.length+second.records.length).toBe(80);
+      for(const page of [first,second])expect(new TextEncoder().encode(JSON.stringify(page)).length).toBeLessThan(2000000);
+    }finally{sqlite.close();}
   });
 });
