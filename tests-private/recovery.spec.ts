@@ -60,7 +60,7 @@ test('lost write acknowledgement is retried with no duplicate server revision',a
   await expect.poll(()=>server.remote.value?.annotations.rating).toBe(8);
   await expect(page.getByRole('status')).toContainText('Unsaved edits retained in this tab only');
   await expect(page.getByRole('status',{name:'Library update'})).toHaveCount(0);await openCloud(page);await expect(page.getByText(/1 pending · 0 conflicts/)).toBeVisible();await page.locator('.cloud-status-toggle').click();
-  await page.getByRole('link',{name:'Settings',exact:true}).click();
+  await page.getByRole('link',{name:'Master Controls',exact:true}).click();
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByRole('status')).toContainText('Resolve and synchronise');
   await syncCloud(page);

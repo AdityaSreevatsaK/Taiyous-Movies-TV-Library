@@ -89,7 +89,7 @@ test('guided matching explicitly links a title and advances without changing ann
   if(path.endsWith('/metadata'))return route.fulfill({json:{results:[{kind:'movie',id:'42',title:'Provider Alpha'}]}});
   return route.fulfill({status:404});
  });
- await page.goto('/');await page.getByRole('link',{name:'Settings',exact:true}).click();
+ await page.goto('/');await page.getByRole('link',{name:'Master Controls',exact:true}).click();
  await expect(page.getByText('2 titles without a TMDB link.',{exact:false})).toBeVisible();
  await page.getByRole('button',{name:'Find match',exact:true}).click();await expect(page.getByRole('button',{name:'Link Provider Alpha'})).toBeVisible();expect(writes).toBe(0);
  await page.getByRole('button',{name:'Link Provider Alpha'}).click();
@@ -207,7 +207,7 @@ test('195-title cold backfill and warm reload use D1 summaries, with zero warm T
   if(u.pathname.endsWith('/metadata/details'))details++;
   return route.fulfill({status:404});
  });
- await page.goto('/library');await expect(page.locator('.poster-tile')).toHaveCount(195);await page.getByRole('link',{name:'Settings',exact:true}).click();await expect(page.getByText(/195 of 195 linked titles loaded/)).toBeVisible();expect(upstream).toBe(195);expect(cacheReads).toBe(3);expect(reads).toBe(2);
+ await page.goto('/library');await expect(page.locator('.poster-tile')).toHaveCount(195);await page.getByRole('link',{name:'Master Controls',exact:true}).click();await expect(page.getByText(/195 of 195 linked titles loaded/)).toBeVisible();expect(upstream).toBe(195);expect(cacheReads).toBe(3);expect(reads).toBe(2);
  await page.goto('/library?year=2010');await expect(page.locator('.poster-tile')).toHaveCount(195);await expect(page.getByLabel('Language',{exact:true}).locator('option[value="ko"]')).toHaveCount(1);
- await page.getByRole('link',{name:'Settings',exact:true}).click();await expect(page.getByText(/195 of 195 linked titles loaded/)).toBeVisible();expect(cacheReads).toBe(6);expect(reads).toBe(4);expect(upstream).toBe(195);expect(details).toBe(0);expect(writes).toBe(0);
+ await page.getByRole('link',{name:'Master Controls',exact:true}).click();await expect(page.getByText(/195 of 195 linked titles loaded/)).toBeVisible();expect(cacheReads).toBe(6);expect(reads).toBe(4);expect(upstream).toBe(195);expect(details).toBe(0);expect(writes).toBe(0);
 });
