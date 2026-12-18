@@ -1,3 +1,4 @@
+import {watchTime} from './watch-time';
 import {mediaCategory,recordLanguage,summaryFor} from './series-category';
 import type {CatalogueSummary} from './catalogue-metadata';
 import {liveTagsFor,tagKey} from './tags';
@@ -42,5 +43,5 @@ export function catalogueStats(records:PersonalRecord[],summaries?:ReadonlyMap<s
     for(const h of r.history){loggedViews++;if(!h.date){unknownDates++;continue;}recent.push({key:r.entry.kind+':'+r.entry.id+':'+h.id,title:r.entry.title,date:h.date,...(h.episodeId?{episode:episodes.find(e=>e.id===h.episodeId)?.title??'Unknown episode'}:{})});}
   }
   recent.sort((a,b)=>b.date.localeCompare(a.date)||a.key.localeCompare(b.key));
-  return {moviesCompleted,seriesCompleted,dramasCompleted,tvCompleted,episodesWatched,knownMinutes,planned,favourites,loggedViews,unknownDates,averageRating:rated?ratingTotal/rated:null,recent:recent.slice(0,10)};
+  return {watchTime:watchTime(records,summaries),moviesCompleted,seriesCompleted,dramasCompleted,tvCompleted,episodesWatched,knownMinutes,planned,favourites,loggedViews,unknownDates,averageRating:rated?ratingTotal/rated:null,recent:recent.slice(0,10)};
 }

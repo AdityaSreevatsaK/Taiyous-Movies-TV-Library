@@ -64,6 +64,6 @@ export function consumeSignInRoute(pathname:string):string|null{
 
 /** Short route labels; detail name is supplied only for an authenticated loaded record. */
 export function libraryPageTitle(route:LibraryRoute,selectedTitle?:string):string{
- const labels:Record<View,string>={library:'Home Page',overview:'Overview',drama:'Drama',movies:'Movies',tv:'TV Series',watchlist:'Watchlist',history:'History',collections:'Collections',stats:'Statistics',settings:'Settings',add:'Add Titles'};
+ const labels:Record<View,string>={library:'Home Page',overview:'Overview',drama:'Drama',movies:'Movies',tv:'TV Series',watchlist:'Watchlist',history:'History',collections:'Collections',stats:'Statistics',settings:'Master Controls',add:'Add Titles'};
  return 'TMTVL - '+(route.unavailable?'Page Not Found':route.selectedKey?(selectedTitle?.trim()||'Details'):route.tag?'Tags':labels[route.view]);
 }
