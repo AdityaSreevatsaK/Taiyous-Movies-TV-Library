@@ -151,3 +151,40 @@ it('does not allocate DB rows before verified ownership, rejects tampered state 
  const a=await begin();expect(sqlite.prepare('SELECT COUNT(*) AS count FROM oauth_attempts').get().count).toBe(0);const bad={...a,cookie:a.cookie.slice(0,-1)+(a.cookie.endsWith('a')?'b':'a')};expect((await finish(bad)).status).toBe(400);expect(provider).not.toHaveBeenCalled();const one=getCookie(await finish(a),'__Host-taiyou-screen-session');const two=getCookie(await finish(await begin()),'__Host-taiyou-screen-session');expect(one).not.toBe(two);expect(sqlite.prepare('SELECT COUNT(*) AS count FROM private_sessions').get().count).toBe(2);const req=(cookie,originValue)=>make('logout-all',{method:'POST',headers:{Cookie:cookie,Origin:originValue,'X-Taiyou-Request':'1'}});expect((await privateApi(req(one,'https://other.example'),env)).status).toBe(403);expect((await privateApi(req(one,origin),env)).status).toBe(200);for(const Cookie of [one,two])expect((await privateApi(make('records',{headers:{Cookie}}),env)).status).toBe(401);expect(sqlite.prepare('SELECT COUNT(*) AS count FROM private_sessions').get().count).toBe(0);
  }finally{sqlite.close();}
 });
+
+it('gates persistent summaries, reads warm D1 metadata without upstream calls and refreshes only missing or expired keys',async()=>{
+ const {sqlite,db}=database();
+ const env={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db,TMDB_TERMS_APPROVED:'true',TMDB_READ_TOKEN:'fake'};
+ const loginProvider=vi.fn(async url=>String(url).endsWith('/token')?Response.json({access_token:'synthetic-token'}):Response.json({sub:'owner-123'}));
+ const upstream=vi.fn(async url=>{const id=Number(new URL(url).pathname.split('/').at(-1));return Response.json({id,genres:[{name:'Drama'}],poster_path:'/synthetic.jpg',original_language:'ko',first_air_date:'2010-01-01'});});
+ try{
+  const login=await privateApi(make('login'),env,loginProvider),state=new URL(login.headers.get('Location')).searchParams.get('state');
+  const accepted=await privateApi(make('callback?code=synthetic-code&state='+state,{headers:{Cookie:getCookie(login,'__Host-taiyou-screen-oauth')}}),env,loginProvider);
+  const headers={Cookie:getCookie(accepted,'__Host-taiyou-screen-session')};
+  const call=(path,flags=env)=>privateApi(make(path,{headers}),flags,upstream);
+  expect(await (await call('metadata/catalogue-cache?ids=tv:90101')).json()).toEqual({enabled:false,items:[]});
+  const active={...env,TMDB_PERSISTENT_CACHE_APPROVED:'true'};
+  expect((await call('metadata/catalogue-cache?ids=tv:90101',active)).status).toBe(503);
+  expect(upstream).not.toHaveBeenCalled();
+  sqlite.exec(readFileSync(new URL('../../migrations/0003_provider_summary_cache.sql',import.meta.url),'utf8'));
+  const keys='tv:90101,tv:90102';
+  expect(await (await call('metadata/catalogue-cache?ids='+keys,active)).json()).toEqual({enabled:true,items:[]});
+  const cold=await (await call('metadata/catalogue?ids='+keys,active)).json();
+  expect(cold.items).toHaveLength(2);expect(upstream).toHaveBeenCalledTimes(2);
+  expect(sqlite.prepare('SELECT COUNT(*) AS n FROM provider_summary_cache').get().n).toBe(2);
+  expect((await (await call('metadata/catalogue-cache?ids='+keys,active)).json()).items).toHaveLength(2);
+  expect((await (await call('metadata/catalogue?ids='+keys,active)).json()).items).toHaveLength(2);
+  expect(upstream).toHaveBeenCalledTimes(2);
+  const mixed=await (await call('metadata/catalogue?ids=tv:90101,tv:90103',active)).json();expect(mixed.items).toHaveLength(2);expect(upstream).toHaveBeenCalledTimes(3);
+  const old={kind:'tv',id:'90104',genres:[],year:1900};
+  sqlite.prepare('INSERT INTO provider_summary_cache VALUES(?,?,?,?)').run('owner-123','tv:90104',JSON.stringify(old),1);
+  expect((await (await call('metadata/catalogue-cache?ids=tv:90104',active)).json()).items).toEqual([]);
+  expect((await (await call('metadata/catalogue?ids=tv:90104',active)).json()).items[0].year).toBe(2010);expect(upstream).toHaveBeenCalledTimes(4);
+  await call('metadata/catalogue?ids=tv:90101&refresh=1',active);expect(upstream).toHaveBeenCalledTimes(5);
+  expect((await privateApi(make('metadata/catalogue-cache?ids=tv:90101'),active,upstream)).status).toBe(401);
+  expect(await (await call('metadata/catalogue-cache?ids=tv:90101',{...active,TMDB_TERMS_APPROVED:'false'})).json()).toEqual({enabled:false,items:[]});
+  expect(await (await call('records?limit=100',active)).json()).toEqual({records:[],next:null});
+  expect((await call('records?limit=10000',active)).status).toBe(400);
+  expect(sqlite.prepare('SELECT COUNT(*) AS n FROM private_records').get().n).toBe(0);
+ }finally{sqlite.close();}
+});

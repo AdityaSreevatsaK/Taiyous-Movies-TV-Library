@@ -25,7 +25,7 @@ Personal tags: optional array up to 50, each up to 45 characters, normalised NFK
 - oauth_attempts: state_hash, verifier (legacy column; now blank for consumed verified owner state), expiry.
 - private_sessions: token_hash, owner_subject, expiry; indexed expiry.
 
-The owner is supplied by verified server config/session, never request body. Record values capped at 500000 UTF-8 bytes. GET records is cursor-paginated at 20 rows. Write operation includes id, key, baseRevision, value (record or null). Base revision 0 inserts only absent row; CAS updates the expected revision. Same last operation and value can acknowledge a lost response; otherwise return conflict with current remote. Retain tombstones and both conflict versions; never silently overwrite. Global duplicate prevention across concurrent distinct IDs is not guaranteed. See [sync.ts](../src/private/sync.ts), [d1.ts](../src/private/d1.ts).
+The owner is supplied by verified server config/session, never request body. Record values capped at 500000 UTF-8 bytes. GET records supports legacy 20-row pages and limit=100, with a cumulative 2 MB payload budget and explicit cursor continuation. Write operation includes id, key, baseRevision, value (record or null). Base revision 0 inserts only absent row; CAS updates the expected revision. Same last operation and value can acknowledge a lost response; otherwise return conflict with current remote. Retain tombstones and both conflict versions; never silently overwrite. Global duplicate prevention across concurrent distinct IDs is not guaranteed. See [sync.ts](../src/private/sync.ts), [d1.ts](../src/private/d1.ts).
 
 ## API boundary
 
@@ -57,3 +57,5 @@ TMDB search candidates may include validated `originalLanguage` (provider langua
 The optional `annotations.rewatch` flag is strictly boolean, independent of rating/favourite/progress/history. Older records and backups omit it and are interpreted as false without rewriting stored JSON; explicit true and false round-trip through the existing v2 backup. No SQL migration.
 
 Optional owner annotation `seriesCategory` is `drama` or `tv`, for TV records only. Missing values preserve existing records and backup/CAS compatibility. Inference uses original owner language notes or transient provider language, with explicit owner category taking precedence. No schema migration or durable provider-language write.
+
+Optional migration 0003 creates a separate owner/provider-key summary cache (genre labels, year, language and poster reference; 30-day expiry). Cache reads accept at most 80 distinct IDs; upstream fills at most 24. Personal record schemas and backups are unchanged. See ADR-012 for activation and retention gates.

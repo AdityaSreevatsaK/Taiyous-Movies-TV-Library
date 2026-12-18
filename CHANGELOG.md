@@ -2,7 +2,12 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: compact catalogue filters and drama statistics
+## Unreleased: compact catalogue startup and optional metadata cache
+
+- Opt into 100-row, byte-bounded D1 reads without changing the personal-record schema or CAS.
+- Add a separate, gated 30-day provider summary cache, cache-only bulk reads, automatic missing-title backfill and explicit refresh/progress. Production activation requires provider retention clearance and migration 0003.
+
+## Compact catalogue filters and drama statistics (PR #39)
 
 - Link release years and original languages to matching catalogue shelves; keep release years transient when provider-sourced. Compact the cast header, order Specials last, suppress unsolicited tag suggestions, consolidate collection controls in the hero and move comments above metadata editing.
 

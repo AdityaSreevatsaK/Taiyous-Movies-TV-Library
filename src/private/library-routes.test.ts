@@ -22,7 +22,7 @@ describe('private library routes',()=>{
 });
 
 it('uses concise tab labels for all routes without including private names or IDs',()=>{
- const labels:Record<string,string>={'/':'Home Page','/private':'Home Page','/library':'Home Page','/overview':'Overview','/drama':'Drama','/movies':'Movies','/tv-series':'TV Series','/watchlist':'Watchlist','/viewing-history':'History','/collections':'Collections','/statistics':'Statistics','/settings':'Settings','/add':'Add Titles','/movies/synthetic-id':'Details','/tv-series/synthetic-id':'Details','/tags/private-label':'Tags','/collections/private-label':'Collections','/unknown':'Page Not Found'};
+ const labels:Record<string,string>={'/':'Home Page','/private':'Home Page','/library':'Home Page','/overview':'Overview','/drama':'Drama','/movies':'Movies','/tv-series':'TV Series','/watchlist':'Watchlist','/viewing-history':'History','/collections':'Collections','/statistics':'Statistics','/settings':'Master Controls','/add':'Add Titles','/movies/synthetic-id':'Details','/tv-series/synthetic-id':'Details','/tags/private-label':'Tags','/collections/private-label':'Collections','/unknown':'Page Not Found'};
  for(const [path,label] of Object.entries(labels))expect(libraryPageTitle(parseRoute(path))).toBe('TMTVL - '+label);
  expect(libraryPageTitle(parseRoute('/movies','?filter=completed'))).toBe('TMTVL - Movies');
 });
