@@ -8,13 +8,11 @@
 .private-site .cinema-hero :is(h2,.eyebrow,.record-facts,.record-score,.private-muted){color:#fff}
 .private-site .cinema-hero h2{font-size:clamp(32px,4.4vw,61px);text-wrap:balance;text-shadow:0 2px 5px #000,0 4px 18px #0008}
 .private-site .cinema-hero .eyebrow{font-size:11px;letter-spacing:.19em;color:#e7e5e2}
-.private-site .cinema-hero .record-facts>span{background:#142033c9;border:1px solid #ffffff65;color:#fff;border-radius:6px;padding:5px 10px}
 .cinema-controls{display:grid;gap:13px}
 .cinema-choice-group{display:grid;gap:7px}
 .cinema-choice-group>span{font-size:12px;font-weight:650;color:#f4f1ed}
 .cinema-choices{display:flex;flex-wrap:wrap;gap:7px}
-.private-site .cinema-choices button{font-size:12px;font-weight:650;text-transform:capitalize;min-height:37px;padding:7px 11px;background:#101928db;color:#fff;border:1px solid #ffffff88;border-radius:7px}
-.private-site .cinema-choices button[aria-pressed=true]{background:#f5eee4;color:#142033;border-color:#f5eee4}
+.private-site .cinema-choices button{font-size:12px;font-weight:650;text-transform:capitalize;min-height:37px;padding:7px 11px;background:#0b1426e0;color:#fff;border:1px solid #ffffffb8;border-radius:7px}
 .private-site .rating-choices button{min-width:37px;padding:7px 9px}
 .private-site .cinema-hero .secondary{background:#101928de;color:#fff;border-color:#ffffff88}
 .private-site .cinema-hero .primary{background:#f5eee4;color:#142033;border-color:#f5eee4}

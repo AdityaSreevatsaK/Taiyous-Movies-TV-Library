@@ -52,13 +52,12 @@
 
 /* Keep the actions in flow, not floating over the title or poster. A wide
    hero has a dedicated third column; narrow layouts reserve a top row. */
-.private-site .cinema-hero:has(.hero-tools){--hero-inset:clamp(24px,4vw,58px);padding:18px var(--hero-inset) var(--hero-inset);row-gap:14px}
-.hero-tools{grid-column:1/-1;grid-row:1;display:flex;flex-direction:column;align-items:flex-end;align-self:start;justify-self:stretch;gap:8px;min-width:0;position:relative;z-index:2;margin-inline-end:calc(18px - var(--hero-inset))}
-.private-site .cinema-hero .hero-tools .hero-favourite{position:static;flex:none;margin:0}
+.private-site .cinema-hero{--hero-inset:clamp(24px,4vw,58px);padding:18px var(--hero-inset) var(--hero-inset);row-gap:14px}
+.hero-tools{grid-column:1/-1;grid-row:1;display:flex;flex-direction:column;align-items:flex-end;align-self:start;justify-self:stretch;gap:8px;min-width:0;z-index:2;margin-inline-end:calc(18px - var(--hero-inset))}
 .private-site .cinema-hero .hero-memberships .hero-collection-action{font-size:12px;min-height:36px;padding:7px 11px;max-width:100%}
 .hero-membership-list>span{max-width:100%;overflow-wrap:anywhere}
-@media(min-width:1000px){.private-site .cinema-hero:has(.hero-tools){--hero-inset:clamp(36px,4vw,70px)}}
-@media(min-width:1200px){.private-site .cinema-hero:has(.hero-tools){grid-template-columns:minmax(180px,clamp(220px,23vw,290px)) minmax(0,1fr) minmax(0,190px);column-gap:clamp(18px,3vw,44px);padding:var(--hero-inset)}.hero-tools{grid-column:3;grid-row:1;margin-block-start:calc(18px - var(--hero-inset))}.cinema-hero:has(.hero-tools) .cinema-cover{grid-column:1;grid-row:1}.cinema-hero:has(.hero-tools) .record-overview{grid-column:2;grid-row:1}}
-@media(max-width:850px){.private-site .cinema-hero:has(.hero-tools){--hero-inset:24px}}
-@media(max-width:540px){.private-site .cinema-hero:has(.hero-tools){--hero-inset:18px;padding-top:12px;row-gap:12px}.hero-tools{margin-inline-end:-6px}}
+@media(min-width:1000px){.private-site .cinema-hero{--hero-inset:clamp(36px,4vw,70px)}}
+@media(min-width:1200px){.private-site .cinema-hero{grid-template-columns:minmax(180px,clamp(220px,23vw,290px)) minmax(0,1fr) minmax(0,190px);column-gap:clamp(18px,3vw,44px);padding:var(--hero-inset)}.hero-tools{grid-column:3;grid-row:1;margin-block-start:calc(18px - var(--hero-inset))}.cinema-hero .cinema-cover{grid-column:1;grid-row:1}.cinema-hero .record-overview{grid-column:2;grid-row:1}}
+@media(max-width:850px){.private-site .cinema-hero{--hero-inset:24px}}
+@media(max-width:540px){.private-site .cinema-hero{--hero-inset:18px;padding-top:12px;row-gap:12px}.hero-tools{margin-inline-end:-6px}}
 

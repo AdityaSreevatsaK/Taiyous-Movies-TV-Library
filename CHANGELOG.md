@@ -2,8 +2,9 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: compact title controls
+## Unreleased: compact title controls and single category navigation
 
+- Remove repeated Drama, TV Series and Movies buttons from all shelves; retain scoped media filtering in More filters.
 - Join personal tag removal to its tag chip and tighten the card spacing. Stack favourite, collection action and memberships in a dedicated wide-screen hero column or a narrow-screen top row; keep links, focus and saved data unchanged.
 
 ## Compact catalogue startup and optional metadata cache (PR #40)
