@@ -55,3 +55,6 @@ export function watchTime(records:readonly PersonalRecord[],summaries?:ReadonlyM
  return {all,movie,drama,tv};
 }
 export function durationLabel(minutes:number){const rounded=Math.round(minutes);return Math.floor(rounded/60).toLocaleString('en')+'h '+rounded%60+'m';}
+
+/** 24-hour days, rounded for display only. Exact minute totals remain unchanged. */
+export function dayDurationLabel(minutes:number){const days=minutes/1440;if(days>0&&days<0.005)return '<0.01 days';const rounded=Math.round(days*100)/100;return rounded.toLocaleString('en',{maximumFractionDigits:2})+(rounded===1?' day':' days');}

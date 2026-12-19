@@ -93,3 +93,5 @@ ADR-012 regressions: compact 195-record read uses two 100-row pages when under b
 Master Controls regressions use its accessible navigation label, retain the /settings URL and verify the Analytics and Library management links. Watch-time unit regressions cover completed films, provider estimates for completed series, explicit partial episodes, watched specials, missing metadata and category totals without counting rewatches twice.
 
 Cover priority regression holds the second cold metadata response for a synthetic 30-title catalogue and checks that the first six alphabetically visible covers render first, with no per-title detail requests, no personal writes and no repeated fetch on route changes. Test responsive thumbnail selection attributes, eager/lazy behaviour, fixed-size poster validation, anonymous denial, no-store and oversized response rejection. Existing warm-cache batch and zero-upstream assertions remain.
+
+Watch-time display tests cover days rounding, zero and sub-day values, and the exact hours/minutes tooltip on hover and keyboard focus.
