@@ -2,7 +2,12 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: compact catalogue startup and optional metadata cache
+## Unreleased: compact title controls and single category navigation
+
+- Remove repeated Drama, TV Series and Movies buttons from all shelves; retain scoped media filtering in More filters.
+- Join personal tag removal to its tag chip and tighten the card spacing. Stack favourite, collection action and memberships in a dedicated wide-screen hero column or a narrow-screen top row; keep links, focus and saved data unchanged.
+
+## Compact catalogue startup and optional metadata cache (PR #40)
 
 - Opt into 100-row, byte-bounded D1 reads without changing the personal-record schema or CAS.
 - Add a separate, gated 30-day provider summary cache, cache-only bulk reads, automatic missing-title backfill and explicit refresh/progress. Production activation requires provider retention clearance and migration 0003.

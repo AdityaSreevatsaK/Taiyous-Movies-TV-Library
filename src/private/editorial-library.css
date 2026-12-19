@@ -58,13 +58,10 @@
 /* Compact title-level favourite toggle, noninteractive genre labels. */
 .hero-title-row{display:flex;align-items:flex-start;gap:14px;min-width:0}
 .hero-title-row h2{min-width:0;overflow-wrap:anywhere}
-.private-site .cinema-hero .hero-favourite{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;min-height:42px;margin-top:3px;padding:0;border:1px solid #ffffff66;border-radius:50%;background:#101928b8;color:#fff}
-.private-site .cinema-hero .hero-favourite[aria-pressed=true]{color:#f4c777;background:#101928db;border-color:#f4c777}
+.private-site .cinema-hero .hero-favourite{display:grid;place-items:center;width:42px;height:42px;min-height:42px;padding:0;border:1px solid #ffffff66;border-radius:50%;background:#0b1426e0;color:#fff}
+.private-site .cinema-hero .hero-favourite[aria-pressed=true]{color:#f4c777;border-color:#f4c777}
 .private-site .cinema-hero .hero-favourite:hover:not(:disabled){background:#243148;border-color:#fff}
-.private-site .cinema-hero .cinema-genres{list-style:none;display:flex;flex-wrap:wrap;gap:6px 0;margin:0;padding:0;color:#f4eee7;font-size:13px;line-height:1.5}
-.cinema-genres li{display:inline-flex;align-items:center;font-weight:500}
-.cinema-genres li+li::before{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:#f4eee7;margin-inline:10px}
-@media(max-width:540px){.hero-title-row{gap:10px}.private-site .cinema-hero .hero-favourite{width:40px;height:40px;min-height:40px;flex-basis:40px}}
+@media(max-width:540px){.hero-title-row{gap:10px}.private-site .cinema-hero .hero-favourite{width:40px;height:40px;min-height:40px}}
 
 /* Novel Library photographic hero: contrast is local to the content, not the artwork.
    The rightmost 35% receives no veil at all; the left edge has only 25% tint. */
@@ -72,22 +69,15 @@
 .private-site .cinema-heading .eyebrow{margin:0;color:#fff}
 .private-site .cinema-hero .record-facts{width:fit-content;max-width:100%;padding:8px 12px;border-radius:9px;background:rgba(8,14,22,.77);box-sizing:border-box;gap:7px 12px}
 .private-site .cinema-hero .record-facts>span{background:none;border:0;padding:0;color:#fff}
-.private-site .cinema-hero .cinema-genres{width:fit-content;max-width:100%;padding:7px 11px;border-radius:8px;background:rgba(8,14,22,.77);box-sizing:border-box;color:#fff}
 .private-site .cinema-choice-group>span{width:fit-content;padding:4px 8px;border-radius:5px;background:rgba(8,14,22,.77);color:#fff}
 .private-site .cinema-choices button{background:#0b1426e0;border-color:#ffffffb8}
 .private-site .cinema-choices button[aria-pressed=true]{background:#fff;color:#161c29;border-color:#fff}
-.private-site .cinema-hero .hero-favourite{background:#0b1426e0}
-.private-site .cinema-hero .hero-favourite[aria-pressed=true]{background:#0b1426e0}
 @media(max-width:540px){.private-site .cinema-heading{padding:10px 12px;gap:8px}.private-site .cinema-hero .record-facts{padding:8px 10px}}
 
 /* Full-width scenic hero and exact Lucide cloud outline from the Novel Library. */
 .private-site .private-main:has(.record-detail){max-width:none;width:100%;padding-inline:clamp(12px,1.3vw,24px);padding-top:clamp(18px,2.6vw,42px)}
 .private-site .record-detail{max-width:none;width:100%}
-.private-site .cinema-hero .hero-favourite{position:absolute;top:18px;right:18px;z-index:3;margin:0}
 .private-site .cinema-hero .hero-favourite:focus-visible{outline:2px solid white;outline-offset:3px}
-.private-site .cinema-hero .record-overview{min-width:0}
-.private-site .cinema-hero .cinema-backdrop{opacity:1;filter:none;mask-image:none}
-.private-site .cinema-hero::before{background:linear-gradient(90deg,#08142640,transparent 65%)}
 .private-site a.cast-person{text-decoration:none;color:var(--screen-text);border-radius:9px}
 .private-site a.cast-person:hover strong{text-decoration:underline;text-underline-offset:3px;color:var(--screen-accent)}
 .private-site a.cast-person:hover .cast-portrait{border-color:var(--screen-accent);box-shadow:0 4px 14px #0003}
@@ -97,5 +87,3 @@
 .private-site .cloud-status-dot.is-disconnected{background:#f05e66;box-shadow:0 0 0 1px #7d2530}
 .private-site .cloud-status-dot.is-pending{background:#e0a83e;box-shadow:0 0 0 1px #875907}
 @media(min-width:1000px){.private-site .cinema-hero{grid-template-columns:minmax(220px,290px) minmax(0,1fr);gap:clamp(36px,5vw,94px);min-height:485px;padding:clamp(36px,4vw,70px)}.private-site .cinema-hero .private-cover{max-width:290px}.private-site .cinema-hero .record-overview{max-width:1000px}.private-site .cinema-hero h2{font-size:clamp(38px,4.4vw,68px)}}
-@media(max-width:999px){.private-site .cinema-hero{padding-top:60px}}
-@media(max-width:540px){.private-site .cinema-hero{padding-top:58px}.private-site .cinema-hero .hero-favourite{top:12px;right:12px}}
