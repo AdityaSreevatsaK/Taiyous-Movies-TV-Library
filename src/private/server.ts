@@ -3,7 +3,8 @@ import {issueOAuth,validateOAuth,AuthThrottle,issueSession,validSession,SESSION_
 import { D1Records, type PrivateDatabase } from './d1';
 import {searchMetadata,MetadataProviderError} from './tmdb';
 import {getDetails,getSeason,validPoster} from './enrichment';
-import {catalogueMetadata,summaryKeys} from './catalogue-metadata';
+import {catalogueMetadata,summaryKeys,summaryKey,CACHE_READ_BATCH} from './catalogue-metadata';
+import {ProviderSummaryCache} from './provider-summary-cache';
 import { checkedValue, parseRemote, type WriteOperation } from './sync';
 
 export interface PrivateEnv {
@@ -15,6 +16,7 @@ export interface PrivateEnv {
   TV_DB?: PrivateDatabase;
   TMDB_READ_TOKEN?: string;
   TMDB_TERMS_APPROVED?: string;
+  TMDB_PERSISTENT_CACHE_APPROVED?: string;
 }
 type Config = {origin:string; clientId:string; secret:string; owner:string; db:PrivateDatabase};
 const sessionCookie = '__Host-taiyou-screen-session';
@@ -168,11 +170,27 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
       try{return respond({results:await searchMetadata(kind,query,env.TMDB_READ_TOKEN.trim(),request)});}
       catch(error){return respond({error:'TMDB search unavailable',code:error instanceof MetadataProviderError?error.code:'TMDB_UNAVAILABLE'},502);}
     }
+    if(req.method==='GET'&&path==='/api/private/metadata/catalogue-cache'){
+      let keys:string[];try{keys=summaryKeys(url.searchParams.get('ids'),CACHE_READ_BATCH);}catch{return respond({error:'Invalid catalogue cache identities'},400);}
+      if(env.TMDB_TERMS_APPROVED!=='true'||env.TMDB_PERSISTENT_CACHE_APPROVED!=='true')return respond({enabled:false,items:[]});
+      const cache=new ProviderSummaryCache(c.db,c.owner);
+      return respond({enabled:true,items:await cache.read(keys)});
+    }
     if(req.method==='GET'&&path==='/api/private/metadata/catalogue'){
       if(env.TMDB_TERMS_APPROVED!=='true')return respond({error:'Metadata provider not configured',code:'TMDB_TERMS_REQUIRED'},503);
       if(!env.TMDB_READ_TOKEN?.trim())return respond({error:'Metadata provider not configured',code:'TMDB_TOKEN_MISSING'},503);
       let keys:string[];try{keys=summaryKeys(url.searchParams.get('ids'));}catch{return respond({error:'Invalid catalogue metadata identities'},400);}
-      return respond(await catalogueMetadata(keys,env.TMDB_READ_TOKEN.trim(),request));
+      const refresh=url.searchParams.get('refresh');
+      if(refresh!==null&&refresh!=='1')return respond({error:'Invalid metadata refresh'},400);
+      if(env.TMDB_PERSISTENT_CACHE_APPROVED!=='true')return respond(await catalogueMetadata(keys,env.TMDB_READ_TOKEN.trim(),request,refresh==='1'));
+      const cache=new ProviderSummaryCache(c.db,c.owner);
+      const stored=await cache.read(keys);
+      const found=refresh==='1'?[]:stored;
+      const available=new Set(found.map(summaryKey)),missing=keys.filter(key=>!available.has(key));
+      if(!missing.length)return respond({items:found});
+      const fresh=await catalogueMetadata(missing,env.TMDB_READ_TOKEN.trim(),request,refresh==='1');
+      await cache.write(missing,fresh.items);
+      return respond({items:[...found,...fresh.items]});
     }
     if(req.method==='GET'&&['/api/private/metadata/details','/api/private/metadata/season','/api/private/metadata/poster'].includes(path)){
       if(env.TMDB_TERMS_APPROVED!=='true')return respond({error:'Metadata provider not configured',code:'TMDB_TERMS_REQUIRED'},503);
@@ -205,6 +223,9 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
     if(req.method==='GET'&&path==='/api/private/records'){
       const after=url.searchParams.get('after')??'';
       if(after){try{parseRemote({key:after,revision:0,value:null});}catch{return respond({error:'Invalid cursor'},400);}}
+      const limit=url.searchParams.get('limit');
+      if(limit!==null&&limit!=='100')return respond({error:'Invalid page limit'},400);
+      if(limit==='100')return respond(await repo.listPage(after));
       const records=await repo.list(after);
       return respond({records,next:records.length===20?records[19]!.key:null});
     }

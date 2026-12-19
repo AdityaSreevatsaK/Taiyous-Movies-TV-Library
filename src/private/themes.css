@@ -65,3 +65,5 @@ html[data-screen-theme="sage"]{--screen-control:#6d826c;--screen-bg:#dce7d7;--sc
 .private-site .private-navigation a:focus-visible,.private-site .poster-button:focus-visible,.private-site .stat-link:focus-visible,.private-site .overview-actions a:focus-visible{outline:2px solid var(--screen-accent);outline-offset:2px}
 .private-site .stat-link,.private-site .overview-actions a,.private-site .route-action{text-decoration:none;color:var(--screen-text)}
 .private-site .overview-actions a,.private-site .route-action{border:1px solid var(--screen-control);border-radius:8px;padding:10px 14px;background:var(--screen-surface)}
+
+.private-site .private-navigation .master-nav{margin-inline-start:auto;gap:6px;color:var(--screen-accent)}.master-subnav a{text-decoration:none}.master-panel h2,.master-panel h3{font-size:clamp(20px,2vw,25px)}.master-panel p{font-size:13px;line-height:1.6}.master-panel button{font-size:13px}

@@ -32,10 +32,10 @@ html, body, body * {
   scrollbar-width: auto;
 }
 
-/* Do not impose desktop scrollbar geometry on touch/overlay devices. */
-@media (hover: hover) and (pointer: fine) {
-  body, body * { scrollbar-width: thin; }
-  @media not (forced-colors: active) {
+/* Use the Novel Library's native rich scrollbar on every supporting engine.
+   OS overlay behaviour is still native; Firefox retains standard properties. */
+@media (hover: hover) and (pointer: fine) { body, body * { scrollbar-width: thin; } }
+@media (forced-colors: none) {
     @supports selector(::-webkit-scrollbar) {
       /* Non-auto standard properties otherwise override the richer pseudo styles. */
       html, body, body * { scrollbar-color: auto; scrollbar-width: auto; }
@@ -60,7 +60,6 @@ html, body, body * {
       }
       :is(html, body, body *)::-webkit-scrollbar-corner { background: var(--library-scroll-track); }
     }
-  }
 }
 @media (forced-colors: active) {
   html, body, body * { scrollbar-color: auto; scrollbar-width: auto; }

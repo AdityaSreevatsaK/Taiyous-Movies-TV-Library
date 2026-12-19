@@ -25,6 +25,23 @@ export class D1Records {
       .bind(this.ownerSubject,after).all<Row & {media_key:string}>();
     return page.results.map(row => remote(row.media_key,row));
   }
+  /** Opt-in larger pages, bounded by both row count and UTF-8 payload size.
+   * Preserve tombstones and ascending keys; use one SQL snapshot for the continuation. */
+  async listPage(after = ''): Promise<{records:RemoteRecord[];next:string|null}> {
+    const page=await this.db.prepare(`WITH candidates AS (
+      SELECT media_key, revision, value_json, last_operation FROM private_records
+      WHERE owner_subject = ? AND media_key > ? ORDER BY media_key LIMIT 101
+    ), measured AS (
+      SELECT *, COUNT(*) OVER () AS candidate_count,
+        SUM(COALESCE(length(CAST(value_json AS BLOB)),0)+256) OVER (ORDER BY media_key ROWS UNBOUNDED PRECEDING) AS page_bytes,
+        ROW_NUMBER() OVER (ORDER BY media_key) AS row_number
+      FROM candidates
+    ) SELECT media_key,revision,value_json,last_operation,candidate_count FROM measured
+      WHERE page_bytes <= 2000000 OR row_number = 1 ORDER BY media_key LIMIT 100`)
+      .bind(this.ownerSubject,after).all<Row & {media_key:string;candidate_count:number}>();
+    const records=page.results.map(row=>remote(row.media_key,row));
+    return {records,next:records.length&&page.results[0]!.candidate_count>records.length?records[records.length-1]!.key:null};
+  }
   async read(key: string): Promise<RemoteRecord> { return remote(key,await this.row(key)); }
   async write(op: WriteOperation): Promise<WriteResult> {
     if (!/^[a-zA-Z0-9-]{16,100}$/.test(op.id) || !Number.isSafeInteger(op.baseRevision) || op.baseRevision < 0 || op.baseRevision >= Number.MAX_SAFE_INTEGER) throw new Error('Invalid operation');

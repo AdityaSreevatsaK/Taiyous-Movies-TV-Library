@@ -12,7 +12,7 @@ describe('private HTTP boundary',()=>{
   });
   it('rejects missing sessions without a database lookup and avoids caching',async()=>{
     const response=await privateApi(req('/api/private/records'),config);
-    const outbound=vi.fn<typeof fetch>();expect((await privateApi(req('/api/private/metadata/catalogue?ids=movie:1'),config,outbound)).status).toBe(401);expect(outbound).not.toHaveBeenCalled();
+    const outbound=vi.fn<typeof fetch>();expect((await privateApi(req('/api/private/metadata/catalogue?ids=movie:1'),config,outbound)).status).toBe(401);expect((await privateApi(req('/api/private/metadata/catalogue-cache?ids=movie:1'),config,outbound)).status).toBe(401);expect(outbound).not.toHaveBeenCalled();
     expect(response.status).toBe(401);
     expect(response.headers.get('Cache-Control')).toContain('no-store');
   });

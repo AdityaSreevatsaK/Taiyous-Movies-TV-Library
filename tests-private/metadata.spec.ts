@@ -89,7 +89,7 @@ test('guided matching explicitly links a title and advances without changing ann
   if(path.endsWith('/metadata'))return route.fulfill({json:{results:[{kind:'movie',id:'42',title:'Provider Alpha'}]}});
   return route.fulfill({status:404});
  });
- await page.goto('/');await page.getByRole('link',{name:'Settings',exact:true}).click();
+ await page.goto('/');await page.getByRole('link',{name:'Master Controls',exact:true}).click();
  await expect(page.getByText('2 titles without a TMDB link.',{exact:false})).toBeVisible();
  await page.getByRole('button',{name:'Find match',exact:true}).click();await expect(page.getByRole('button',{name:'Link Provider Alpha'})).toBeVisible();expect(writes).toBe(0);
  await page.getByRole('button',{name:'Link Provider Alpha'}).click();
@@ -192,4 +192,22 @@ test('Drama cast is collapsed by default and can be expanded and collapsed again
  await page.route('**/api/private/**',route=>{const u=new URL(route.request().url());if(u.pathname.endsWith('/session'))return route.fulfill({json:{owner:'synthetic-owner'}});if(u.pathname.endsWith('/records'))return route.fulfill({json:{records:[{key:'tv:drama-cast',revision:1,value:record}],next:null}});if(u.pathname.endsWith('/metadata/catalogue'))return route.fulfill({json:{items:[{kind:'tv',id:'42',genres:[],originalLanguage:'ko',year:2010}]}});if(u.pathname.endsWith('/metadata/details'))return route.fulfill({json:{kind:'tv',id:'42',genres:[],originalLanguage:'ko',year:2010,seasons:[{number:0,name:'Specials',episodeCount:1},{number:1,name:'Season 1',episodeCount:20}],cast:[{id:'1',name:'Fictional drama actor'}]}});return route.fulfill({status:404});});
  await page.goto('/tv-series/drama-cast');const cast=page.getByRole('region',{name:'Cast',exact:true});await expect(cast.getByRole('button',{name:'Show cast',exact:true})).toHaveAttribute('aria-expanded','false');await expect(cast.getByText('Fictional drama actor',{exact:true})).toBeHidden();await cast.getByRole('button',{name:'Show cast',exact:true}).click();await expect(cast.getByText('Fictional drama actor',{exact:true})).toBeVisible();await cast.getByRole('button',{name:'Hide cast',exact:true}).click();await expect(cast.getByText('Fictional drama actor',{exact:true})).toBeHidden();await page.reload();await expect(cast.getByRole('button',{name:'Show cast',exact:true})).toHaveAttribute('aria-expanded','false');
  await expect(page.getByRole('region',{name:'Seasons and episodes'}).locator('.season-summary-row strong')).toHaveText(['Season 1','Specials']);const info=page.getByRole('region',{name:'Title information'});await expect(info.getByRole('link',{name:'2010',exact:true})).toHaveAttribute('href','/library?year=2010');await expect(info.getByRole('link',{name:'Korean',exact:true})).toHaveAttribute('href','/library?language=ko');await info.getByRole('link',{name:'2010',exact:true}).click();await expect(page.getByRole('link',{name:'Open Fictional drama'})).toBeVisible();await page.reload();await expect(page.getByRole('link',{name:'Open Fictional drama'})).toBeVisible();await page.getByRole('link',{name:'Open Fictional drama'}).click();await info.getByRole('link',{name:'Korean',exact:true}).click();await expect(page.getByLabel('Language',{exact:true})).toHaveValue('ko');await expect(page.getByRole('link',{name:'Open Fictional drama'})).toBeVisible();
+});
+
+test('195-title cold backfill and warm reload use D1 summaries, with zero warm TMDB lookups',async({page})=>{
+ const time='2026-11-29T00:00:00.000Z',annotations={rating:null,notes:'',seasonRatings:[],favourite:false};
+ const records=Array.from({length:195},(_,i)=>{const id='cached-'+String(i).padStart(3,'0');return {key:'movie:'+id,revision:1,value:{schemaVersion:2,entry:{kind:'movie',id,title:'Fictional cache '+i,aliases:[],genres:[],sourceIds:[{provider:'tmdb',id:String(i+1)}]},progress:{kind:'movie',mediaId:id,status:'planned',watched:false,updatedAt:time},annotations,history:[]}};});
+ const persisted=new Map<string,{kind:'movie';id:string;genres:string[];year:number;originalLanguage:string}>();
+ let reads=0,cacheReads=0,upstream=0,details=0,writes=0;
+ await page.route('**/api/private/**',route=>{const req=route.request(),u=new URL(req.url());if(req.method()==='POST')writes++;
+  if(u.pathname.endsWith('/session'))return route.fulfill({json:{owner:'synthetic-owner'}});
+  if(u.pathname.endsWith('/records')){reads++;expect(u.searchParams.get('limit')).toBe('100');const remaining=records.filter(r=>r.key>(u.searchParams.get('after')??'')),part=remaining.slice(0,100);return route.fulfill({json:{records:part,next:remaining.length>100?part.at(-1)!.key:null}});}
+  if(u.pathname.endsWith('/metadata/catalogue-cache')){cacheReads++;const keys=u.searchParams.get('ids')!.split(',');expect(keys.length).toBeLessThanOrEqual(80);return route.fulfill({json:{enabled:true,items:keys.flatMap(k=>persisted.has(k)?[persisted.get(k)!]:[])}});}
+  if(u.pathname.endsWith('/metadata/catalogue')){const keys=u.searchParams.get('ids')!.split(',');expect(keys.length).toBeLessThanOrEqual(24);const items=keys.map(k=>{upstream++;const item={kind:'movie' as const,id:k.split(':')[1]!,genres:['Drama'],year:2010,originalLanguage:'ko'};persisted.set(k,item);return item;});return route.fulfill({json:{items}});}
+  if(u.pathname.endsWith('/metadata/details'))details++;
+  return route.fulfill({status:404});
+ });
+ await page.goto('/library');await expect(page.locator('.poster-tile')).toHaveCount(195);await page.getByRole('link',{name:'Master Controls',exact:true}).click();await expect(page.getByText(/195 of 195 linked titles loaded/)).toBeVisible();expect(upstream).toBe(195);expect(cacheReads).toBe(3);expect(reads).toBe(2);
+ await page.goto('/library?year=2010');await expect(page.locator('.poster-tile')).toHaveCount(195);await expect(page.getByLabel('Language',{exact:true}).locator('option[value="ko"]')).toHaveCount(1);
+ await page.getByRole('link',{name:'Master Controls',exact:true}).click();await expect(page.getByText(/195 of 195 linked titles loaded/)).toBeVisible();expect(cacheReads).toBe(6);expect(reads).toBe(4);expect(upstream).toBe(195);expect(details).toBe(0);expect(writes).toBe(0);
 });

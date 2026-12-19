@@ -9,7 +9,7 @@ The library is private after Hugging Face owner sign-in. It tracks personal view
 | Library (also / and /private) | /library |
 | Overview, Movies, TV series | /overview, /movies, /tv-series |
 | Watchlist, history, statistics | /watchlist, /viewing-history, /statistics |
-| Collections, Settings, Add titles | /collections, /settings, /add |
+| Collections, Master Controls, Add titles | /collections, /settings, /add |
 | Movie / series detail | /movies/{local-id}, /tv-series/{local-id} |
 | Tag / collection shelf | /tags/{encoded-label}, /collections/{encoded-label} |
 
@@ -35,7 +35,7 @@ Create a collection with its first title from Collections or use Add to collecti
 
 Four themes only: Charcoal (default), Plum, Sage, Sepia; local theme preference only. Icon-only cloud disclosure shows real connection, pending/conflict status and refresh. Translucent top-right action confirmations appear only after matching clean cloud acknowledgement, expire after 4.5 seconds, never shift layout. Warnings stay until dismissed/resolved. Private edits require connectivity and valid owner session. An already-open tab can show loaded records offline until known expiry; no new durable offline access. On expiry or rejected session the library locks and hides titles; pending drafts remain in the tab. Sign in again in another tab and Unlock library, do not close the original tab with pending edits.
 
-Settings includes export backup, import preview (JSON/CSV/XLSX), guided matching, sign out, sign out all devices, optional legacy vault export and About & credits. Backups are plaintext; keep private. See [operations](OPERATIONS.md) and [data contracts](DATA_CONTRACTS.md).
+Master Controls, at the right end of library navigation, opens Library management; its Analytics tab opens /statistics. Library management includes export backup, import preview (JSON/CSV/XLSX), guided matching, sign out, sign out all devices, optional legacy vault export and About & credits. Backups are plaintext; keep private. See [operations](OPERATIONS.md) and [data contracts](DATA_CONTRACTS.md).
 
 ## Metadata limitations
 
@@ -62,3 +62,7 @@ Delete collection is available on each named collection card. Confirm the member
 Personal ratings, favourites, rewatch, status and notes on existing clean records save directly with revision checks, without refreshing the entire catalogue. Routine clean refreshes do not disable editing. Bulk import completes on exact confirmed acknowledgements; incomplete writes still require reconciliation. Keep the tab open for pending edits; successful notifications are based on validated cloud acknowledgements, not optimistic UI changes.
 
 Details release year and recognised original language codes link to validated, bookmarkable library filters. Release year uses the owner value first, then the transient catalogue summary. Specials appear after regular seasons; cast toggle shares the heading row. Collection management and membership links sit together in the hero, replacing the sidebar card. Tag suggestions appear only while typing; comments precede collapsed metadata editing.
+
+Optional cloud metadata cache: when activated under ADR-012, existing linked titles are backfilled on the first authenticated visit, with loaded/total progress. Subsequent visits read unexpired summaries from D1 and fetch only missing/expired entries; new links use the same path. Master Controls > Library management > Catalogue metadata shows the activation state and provides an explicit refresh. If not activated, metadata remains transient as before. Full cast/details still load only when opening a title, images remain lazy, and personal data is unchanged.
+
+Analytics includes estimated watch time for All content, Movies, Drama and TV Series. Completed films count once using local or provider runtime. Completed series use known regular episode runtimes and the provider episode count and average runtime where available. Partial series count only recorded, resolvable watched episodes; specials count only when explicitly watched. Missing runtime or episode coverage is marked incomplete, and rewatches are not counted again. The estimates reuse the catalogue summary index without extra per-title requests or personal data writes.

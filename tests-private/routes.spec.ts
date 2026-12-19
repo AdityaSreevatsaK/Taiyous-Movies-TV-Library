@@ -61,7 +61,7 @@ test('short browser titles show authenticated detail names and follow navigation
  await page.getByRole('link',{name:'Movies',exact:true}).click();await expect(page).toHaveTitle('TMTVL - Movies');
  await page.getByRole('link',{name:'Open Fictional route film'}).click();await expect(page).toHaveTitle('TMTVL - Fictional route film');await page.reload();await expect(page).toHaveTitle('TMTVL - Fictional route film');
  await page.goBack();await expect(page).toHaveTitle('TMTVL - Movies');await page.goForward();await expect(page).toHaveTitle('TMTVL - Fictional route film');
- await page.goto('/tags/synthetic-label');await expect(page).toHaveTitle('TMTVL - Tags');await page.goto('/settings');await expect(page).toHaveTitle('TMTVL - Settings');
+ await page.goto('/tags/synthetic-label');await expect(page).toHaveTitle('TMTVL - Tags');await page.goto('/settings');await expect(page).toHaveTitle('TMTVL - Master Controls');
 });
 
 test('Add titles opens discovery and Excel import, then closes back to the originating shelf',async({page})=>{
@@ -70,4 +70,8 @@ test('Add titles opens discovery and Excel import, then closes back to the origi
  await expect(page.getByRole('heading',{name:'Import from Excel',exact:true})).toBeVisible();await expect(page.getByLabel('Choose Excel, CSV or JSON')).toBeVisible();await expect(page.getByRole('heading',{name:'Find your next film or series'})).toBeVisible();
  const close=page.getByRole('button',{name:'− Close add titles',exact:true});await expect(close).toHaveAttribute('aria-expanded','true');await close.click();await expect(page).toHaveURL(/\/movies\?filter=completed$/);await expect(page.getByLabel('Search',{exact:true})).toHaveValue('Fictional route film');await expect(page.getByLabel('Watch status')).toHaveValue('completed');await expect(page.getByRole('heading',{name:'Import from Excel'})).toHaveCount(0);await expect(add).toHaveAttribute('aria-expanded','false');expect(writes()).toBe(0);
  await page.goto('/add');await close.click();await expect(page).toHaveURL(/\/library$/);expect(writes()).toBe(0);
+});
+
+test('Master Controls is the final library navigation item and switches between management and analytics',async({page})=>{
+ const writes=await mock(page);await page.goto('/library');const nav=page.getByRole('navigation',{name:'Library sections'}),master=nav.getByRole('link',{name:'Master Controls',exact:true});await expect(nav.getByRole('link').last()).toHaveAccessibleName('Master Controls');await master.click();await expect(page).toHaveURL(/\/settings$/);const tabs=page.getByRole('navigation',{name:'Master Controls sections'});await expect(tabs.getByRole('link',{name:'Library management'})).toHaveAttribute('aria-current','page');await tabs.getByRole('link',{name:'Analytics'}).click();await expect(page).toHaveURL(/\/statistics$/);await expect(page.getByRole('region',{name:'Watch time'})).toBeVisible();await expect(tabs.getByRole('link',{name:'Analytics'})).toHaveAttribute('aria-current','page');await tabs.getByRole('link',{name:'Library management'}).click();await expect(page).toHaveURL(/\/settings$/);expect(writes()).toBe(0);
 });

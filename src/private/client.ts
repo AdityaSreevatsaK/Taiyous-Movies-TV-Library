@@ -32,9 +32,9 @@ export async function pull(receive:(record:RemoteRecord)=>Promise<unknown>):Prom
   let cursor:string|null='';
   let pages=0;
   do{
-    const response=await call('records?after='+encodeURIComponent(cursor));
+    const response=await call('records?limit=100&after='+encodeURIComponent(cursor));
     const data=await response.json() as {records:unknown[];next:string|null};
-    if(!Array.isArray(data.records)||data.records.length>20||(data.next!==null&&(typeof data.next!=='string'||data.next<=cursor)))throw new Error('Invalid record page');
+    if(!Array.isArray(data.records)||data.records.length>100||(data.next!==null&&(typeof data.next!=='string'||data.next<=cursor)))throw new Error('Invalid record page');
     for(const value of data.records)await receive(parseRemote(value));
     cursor=data.next;
     if(++pages>5000)throw new Error('Catalogue pagination limit exceeded');
@@ -68,9 +68,21 @@ export async function metadataSeason(id:string,season:number){
  return parseSeason(await (await call('metadata/season?'+new URLSearchParams({id,season:String(season)}))).json());
 }
 
-export async function metadataSummaries(keys:string[],signal:AbortSignal){
+export async function metadataSummaries(keys:string[],signal:AbortSignal,refresh=false){
  const {parseSummaries,summaryKeys}=await import('./catalogue-metadata');
  const checked=summaryKeys(keys.join(','));
- const response=await call('metadata/catalogue?'+new URLSearchParams({ids:checked.join(',')}),{signal});
+ const response=await call('metadata/catalogue?'+new URLSearchParams({ids:checked.join(','),...(refresh?{refresh:'1'}:{})}),{signal});
  return parseSummaries(await response.json(),checked);
+}
+
+/** Reads only persisted, unexpired provider summaries. No upstream requests. */
+export async function cachedMetadataSummaries(keys:string[],signal:AbortSignal){
+ const {parseSummaries,summaryKeys,CACHE_READ_BATCH}=await import('./catalogue-metadata');
+ const checked=summaryKeys(keys.join(','),CACHE_READ_BATCH);
+ const response=await call('metadata/catalogue-cache?'+new URLSearchParams({ids:checked.join(',')}),{signal});
+ const data=await response.json() as {enabled?:unknown;items?:unknown};
+ if(typeof data.enabled!=='boolean')throw Error('Invalid metadata cache status');
+ const items=parseSummaries(data,checked);
+ if(!data.enabled&&items.length)throw Error('Unexpected disabled cache contents');
+ return {enabled:data.enabled,items};
 }
