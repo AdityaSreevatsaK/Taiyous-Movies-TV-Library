@@ -2,7 +2,11 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: prioritised cover loading
+## Unreleased: watch-time display in days
+
+- Display watch-time totals in 24-hour days with exact hours and minutes on hover or focus. Preserve underlying minute totals and incomplete-data counts.
+
+## Prioritised cover loading (PR #42)
 
 - Prioritise the open title and visible shelf order for bounded metadata loading; publish a six-key initial cold batch before background batches. Eager first-row covers, responsive w185/w342 thumbnails, cached-summary detail poster fallback and unchanged authenticated no-store image proxy.
 

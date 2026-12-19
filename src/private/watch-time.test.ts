@@ -3,7 +3,7 @@ import {newPersonalRecord,recordViewing} from './records';
 import type {PersonalRecord} from './records';
 import type {CatalogueSummary} from './catalogue-metadata';
 import type {MovieEntry,TelevisionEntry,MovieProgress,TelevisionProgress} from '../domain/types';
-import {watchTime,durationLabel} from './watch-time';
+import {watchTime,durationLabel,dayDurationLabel} from './watch-time';
 
 const base={title:'Synthetic title',aliases:[],genres:[]};
 const movie=(id:string,runtimeMinutes?:number,status:MovieProgress['status']='completed'):PersonalRecord=>{
@@ -40,4 +40,8 @@ describe('watch time',()=>{
   const result=watchTime([series('301','watching'),series('302','completed')],index);
   expect(result.all).toEqual({minutes:0,estimatedMinutes:0,included:0,incomplete:1});
  });
+});
+
+it('formats watch time in 24-hour days while preserving exact hours and minutes',()=>{
+ expect(dayDurationLabel(67675)).toBe('47 days');expect(durationLabel(67675)).toBe('1,127h 55m');expect(dayDurationLabel(9659)).toBe('6.71 days');expect(dayDurationLabel(45578)).toBe('31.65 days');expect(dayDurationLabel(12438)).toBe('8.64 days');expect(dayDurationLabel(1440)).toBe('1 day');expect(dayDurationLabel(0)).toBe('0 days');expect(dayDurationLabel(1)).toBe('<0.01 days');
 });
