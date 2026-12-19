@@ -1,4 +1,5 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,type RefObject} from 'react';
+import {priorityBatch} from './metadata-priority';
 import {cachedMetadataSummaries,metadataSummaries} from './client';
 import {CACHE_READ_BATCH,SUMMARY_BATCH,summaryKey,type CatalogueSummary} from './catalogue-metadata';
 
@@ -6,7 +7,7 @@ type Index={scope:object|null;items:Map<string,CatalogueSummary>;failed:Set<stri
 const empty=()=>({items:new Map<string,CatalogueSummary>(),failed:new Set<string>(),forced:new Set<string>(),persistent:null});
 /** Hydrate from D1 first when approved; only missing/expired summaries call TMDB.
  * No browser durable storage and no per-tile lookups. */
-export function useCatalogueMetadata(scope:object|null,signature:string,enabled:boolean){
+export function useCatalogueMetadata(scope:object|null,signature:string,enabled:boolean,priority:RefObject<readonly string[]>){
  const cache=useRef<Index>({scope:null,...empty()});
  const [snapshot,setSnapshot]=useState<Index>(cache.current),[retry,setRetry]=useState(0);
  useEffect(()=>{
@@ -16,10 +17,12 @@ export function useCatalogueMetadata(scope:object|null,signature:string,enabled:
   const publish=()=>{if(!controller.signal.aborted&&cache.current===current)setSnapshot({...current,items:new Map(current.items),failed:new Set(current.failed),forced:new Set(current.forced)});};
   const keys=signature.split(',').filter(key=>!current.items.has(key)&&!current.failed.has(key));
   async function load(){
-   const warm=keys.filter(key=>!current.forced.has(key));
-   for(let i=0;i<warm.length&&!controller.signal.aborted&&current.persistent!==false;i+=CACHE_READ_BATCH){
+   const warm=new Set(keys.filter(key=>!current.forced.has(key)));
+   while(warm.size&&!controller.signal.aborted&&current.persistent!==false){
+    const batch=priorityBatch(warm,priority.current??[],CACHE_READ_BATCH);
+    for(const key of batch)warm.delete(key);
     try{
-     const result=await cachedMetadataSummaries(warm.slice(i,i+CACHE_READ_BATCH),controller.signal);
+     const result=await cachedMetadataSummaries(batch,controller.signal);
      if(controller.signal.aborted)return;
      current.persistent=result.enabled;
      for(const item of result.items)current.items.set(summaryKey(item),item);
@@ -30,9 +33,11 @@ export function useCatalogueMetadata(scope:object|null,signature:string,enabled:
      current.persistent=null;publish();break;
     }
    }
-   const missing=keys.filter(key=>!current.items.has(key));
-   for(let i=0;i<missing.length&&!controller.signal.aborted;i+=SUMMARY_BATCH){
-    const batch=missing.slice(i,i+SUMMARY_BATCH);
+   const missing=new Set(keys.filter(key=>!current.items.has(key)));
+   let first=true;
+   while(missing.size&&!controller.signal.aborted){
+    const batch=priorityBatch(missing,priority.current??[],first&&missing.size>SUMMARY_BATCH?6:SUMMARY_BATCH);
+    first=false;for(const key of batch)missing.delete(key);
     try{
      const items=await metadataSummaries(batch,controller.signal,batch.some(key=>current.forced.has(key)));
      if(controller.signal.aborted)return;
@@ -43,7 +48,7 @@ export function useCatalogueMetadata(scope:object|null,signature:string,enabled:
    }
   }
   void load();return()=>controller.abort();
- },[scope,signature,enabled,retry]);
+ },[scope,signature,enabled,retry,priority]);
  const current=scope&&snapshot.scope===scope?snapshot:null;
  const keys=signature?signature.split(','):[];
  const index=useMemo(()=>current?new Map([...current.items].map(([key,item])=>[key,item.genres] as const)):undefined,[current]);

@@ -41,3 +41,5 @@ Guided workbook imports are owner-only, client-side extraction and review. Never
 Keep spreadsheet review exception-first and compact; exact matching must not ignore contradictory supplied years/languages or ambiguous provider IDs. Preserve explicit bulk confirmation, private source notes, and no persistent provider metadata inside personal records.
 
 Continuous shelves and language filters hydrate the bounded optional provider cache before fetching missing summaries, with session-only reuse in the browser. Do not re-fetch on every route/filter change, write provider language to private records, infer Drama from the provider genre, or change stable movie/TV identifiers. An explicit owner series-category override is permitted.
+
+Prioritise current shelf cover metadata between bounded batches without restarting the session index on navigation/filter changes; publish the small initial batch promptly. Keep thumbnails on the owner-authenticated fixed-size no-store proxy, with no persistent artwork bytes or per-tile metadata lookup. Cache activation still requires retention clearance including runtime/episode-count summaries.

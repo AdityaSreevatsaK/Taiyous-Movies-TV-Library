@@ -211,3 +211,27 @@ test('195-title cold backfill and warm reload use D1 summaries, with zero warm T
  await page.goto('/library?year=2010');await expect(page.locator('.poster-tile')).toHaveCount(195);await expect(page.getByLabel('Language',{exact:true}).locator('option[value="ko"]')).toHaveCount(1);
  await page.getByRole('link',{name:'Master Controls',exact:true}).click();await expect(page.getByText(/195 of 195 linked titles loaded/)).toBeVisible();expect(cacheReads).toBe(6);expect(reads).toBe(4);expect(upstream).toBe(195);expect(details).toBe(0);expect(writes).toBe(0);
 });
+
+test('large cold catalogue requests first visible covers first and publishes them before the rest',async({page})=>{
+ const time='2026-11-29T00:00:00.000Z',annotations={rating:null,notes:'',seasonRatings:[],favourite:false};
+ const records=Array.from({length:30},(_,i)=>{const id='priority-'+String(i).padStart(2,'0');return {key:'movie:'+id,revision:1,value:{schemaVersion:2,entry:{kind:'movie',id,title:'Fictional priority '+String(i).padStart(2,'0'),aliases:[],genres:[],sourceIds:[{provider:'tmdb',id:String(90030-i)}]},progress:{kind:'movie',mediaId:id,status:'planned',watched:false,updatedAt:time},annotations,history:[]}};});
+ const batches:string[][]=[];let details=0,writes=0,release!:()=>void;const blocked=new Promise<void>(resolve=>{release=resolve;});
+ await page.route('**/api/private/**',async route=>{const req=route.request(),u=new URL(req.url());if(req.method()==='POST')writes++;
+  if(u.pathname.endsWith('/session'))return route.fulfill({json:{owner:'synthetic-owner'}});
+  if(u.pathname.endsWith('/records'))return route.fulfill({json:{records,next:null}});
+  if(u.pathname.endsWith('/metadata/catalogue-cache'))return route.fulfill({json:{enabled:false,items:[]}});
+  if(u.pathname.endsWith('/metadata/catalogue')){const keys=u.searchParams.get('ids')!.split(',');batches.push(keys);if(batches.length===2)await blocked;return route.fulfill({json:{items:keys.map(key=>({kind:'movie',id:key.split(':')[1],genres:[],poster:'/priority'+key.split(':')[1]+'.png'}))}});}
+  if(u.pathname.endsWith('/metadata/details'))details++;
+  if(u.pathname.endsWith('/metadata/poster'))return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jPfoAAAAASUVORK5CYII=','base64')});
+  return route.fulfill({status:404});
+ });
+ try{
+  await page.setViewportSize({width:390,height:844});await page.goto('/library');await expect(page.locator('.poster-tile')).toHaveCount(30);
+  await expect(page.locator('.poster-tile img')).toHaveCount(6);expect(batches[0]).toEqual(Array.from({length:6},(_,i)=>'movie:'+(90030-i)));
+  const first=page.locator('.poster-tile img').first();await expect(first).toHaveAttribute('loading','eager');await expect(first).toHaveAttribute('srcset',/size=thumbnail.*185w/);
+  await expect.poll(()=>first.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0)).toBe(true);
+  expect(details).toBe(0);expect(writes).toBe(0);
+ }finally{release();}
+ await expect(page.locator('.poster-tile img')).toHaveCount(30);await expect(page.locator('.poster-tile img').nth(6)).toHaveAttribute('loading','lazy');expect(batches.map(b=>b.length)).toEqual([6,24]);expect(new Set(batches.flat()).size).toBe(30);
+ await page.getByRole('link',{name:'Movies',exact:true}).click();await expect(page.locator('.poster-tile img')).toHaveCount(30);expect(batches).toHaveLength(2);expect(details).toBe(0);expect(writes).toBe(0);
+});

@@ -197,10 +197,10 @@ export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch
       if(!env.TMDB_READ_TOKEN?.trim())return respond({error:'Metadata provider not configured',code:'TMDB_TOKEN_MISSING'},503);
       if(path.endsWith('/poster')){
         const image=url.searchParams.get('path'),artworkSize=url.searchParams.get('size');
-        if(artworkSize!==null&&artworkSize!=='backdrop')return respond({error:'Invalid artwork size'},400);
+        if(artworkSize!==null&&artworkSize!=='backdrop'&&artworkSize!=='thumbnail')return respond({error:'Invalid artwork size'},400);
         const backdrop=artworkSize==='backdrop';
         if(!validPoster(image))return respond({error:'Invalid poster path'},400);
-        const upstream=await request('https://image.tmdb.org/t/p/'+(backdrop?'w1280':'w342')+image,{redirect:'manual',signal:AbortSignal.timeout(10000)});
+        const upstream=await request('https://image.tmdb.org/t/p/'+(backdrop?'w1280':artworkSize==='thumbnail'?'w185':'w342')+image,{redirect:'manual',signal:AbortSignal.timeout(10000)});
         const contentType=upstream.headers.get('Content-Type')??'';
         if(!upstream.ok||!['image/jpeg','image/png','image/webp'].includes(contentType)||!upstream.body){await upstream.body?.cancel().catch(()=>{});return respond({error:'Poster unavailable'},404);}
         const reader=upstream.body.getReader();let size=0;const chunks:Uint8Array[]=[];

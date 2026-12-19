@@ -2,7 +2,11 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: compact title controls and single category navigation
+## Unreleased: prioritised cover loading
+
+- Prioritise the open title and visible shelf order for bounded metadata loading; publish a six-key initial cold batch before background batches. Eager first-row covers, responsive w185/w342 thumbnails, cached-summary detail poster fallback and unchanged authenticated no-store image proxy.
+
+## Compact title controls and single category navigation (PR #41)
 
 - Remove repeated Drama, TV Series and Movies buttons from all shelves; retain scoped media filtering in More filters.
 - Join personal tag removal to its tag chip and tighten the card spacing. Stack favourite, collection action and memberships in a dedicated wide-screen hero column or a narrow-screen top row; keep links, focus and saved data unchanged.

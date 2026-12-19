@@ -188,3 +188,24 @@ it('gates persistent summaries, reads warm D1 metadata without upstream calls an
   expect(sqlite.prepare('SELECT COUNT(*) AS n FROM private_records').get().n).toBe(0);
  }finally{sqlite.close();}
 });
+
+it('serves only approved fixed-size artwork to a valid owner and retains no-store and response bounds',async()=>{
+ const {sqlite,db}=database();
+ const env={PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db,TMDB_TERMS_APPROVED:'true',TMDB_READ_TOKEN:'fake'};
+ const loginProvider=vi.fn(async url=>String(url).endsWith('/token')?Response.json({access_token:'synthetic-token'}):Response.json({sub:'owner-123'}));
+ const upstream=vi.fn(async()=>new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/jpeg'}}));
+ try{
+  const login=await privateApi(make('login'),env,loginProvider),state=new URL(login.headers.get('Location')).searchParams.get('state');
+  const accepted=await privateApi(make('callback?code=synthetic-code&state='+state,{headers:{Cookie:getCookie(login,'__Host-taiyou-screen-oauth')}}),env,loginProvider);
+  const headers={Cookie:getCookie(accepted,'__Host-taiyou-screen-session')};
+  const path='metadata/poster?path=%2Fsynthetic.jpg';
+  expect((await privateApi(make(path+'&size=thumbnail'),env,upstream)).status).toBe(401);
+  for(const size of ['original','https://evil.example','w185'])expect((await privateApi(make(path+'&size='+encodeURIComponent(size),{headers}),env,upstream)).status).toBe(400);
+  expect(upstream).not.toHaveBeenCalled();
+  for(const [suffix,expected] of [['&size=thumbnail','w185'],['','w342'],['&size=backdrop','w1280']]){
+   const res=await privateApi(make(path+suffix,{headers}),env,upstream);expect(res.status).toBe(200);expect(res.headers.get('Cache-Control')).toBe('private, no-store');expect(res.headers.get('Cross-Origin-Resource-Policy')).toBe('same-origin');expect(upstream.mock.lastCall[0]).toBe('https://image.tmdb.org/t/p/'+expected+'/synthetic.jpg');
+  }
+  upstream.mockImplementationOnce(async()=>new Response(new Uint8Array(1000001),{headers:{'Content-Type':'image/jpeg'}}));
+  expect((await privateApi(make(path+'&size=thumbnail',{headers}),env,upstream)).ok).toBe(false);
+ }finally{sqlite.close();}
+});
