@@ -2,7 +2,11 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
-## Unreleased: watch-time display in days
+## Unreleased: documentation reconciliation
+
+- Reconcile project state, release evidence, agent entry and canonical contracts through PR #43; establish ongoing scoped Control Centre synchronisation and evidence-based maintenance. No runtime changes.
+
+## Watch-time display in days (PR #43)
 
 - Display watch-time totals in 24-hour days with exact hours and minutes on hover or focus. Preserve underlying minute totals and incomplete-data counts.
 

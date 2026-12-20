@@ -34,7 +34,7 @@ CI also performs a digest-pinned, redacted reachable-history Gitleaks scan; pinn
 | Routes | All sections, stable direct title and scoped tag/collection links, refresh/history, restored shelf filters, validated login return and unavailable titles |
 | Presentation | Four palettes, keyboard skip/focus, native dialogs, no horizontal overflow at 320/375/390/768/1280px, narrow-gutter scenic hero, top-right favourite/collections, icons, toast positioning/expiry and no layout movement |
 
-Targeted palette contrast tests require text and primary foreground/background >=4.5:1 and control boundaries >=3:1. This is not full WCAG certification. Four upstream summary requests per batch and cancellation of browser batch requests, 24-title page; built JS <=400000 bytes and CSS <=70000 bytes. Do not increase budgets merely to pass CI. Inspect generated synthetic screenshots on UI changes.
+Targeted palette contrast tests require text and primary foreground/background >=4.5:1 and control boundaries >=3:1. This is not full WCAG certification. Four upstream summary requests per batch and cancellation of browser batch requests, continuous shelves; up to 24 summary identities per batch, six first for large cold loads; built JS <=400000 bytes and CSS <=70000 bytes. Do not increase budgets merely to pass CI. Inspect generated synthetic screenshots on UI changes.
 
 ## Release gates
 
@@ -58,7 +58,7 @@ Development-only poster and responsive CSS is loaded by the fictional demo chunk
 
 ## Catalogue request regression
 
-The 15-title synthetic catalogue must make one summary request, zero full detail requests and zero writes on the shelf; filtering and return navigation reuse the session index. Opening a title requests full details with cast once. Unit tests cover identity validation, partial failures, cache TTL, bounded concurrency and warm reuse. The live smoke checks anonymous denial for the new endpoint. Browser image loads are separate lazy requests, not metadata details. Cold worker isolates may need fresh upstream summaries.
+The 15-title synthetic catalogue must make one summary request, zero full detail requests and zero writes on the shelf; filtering and return navigation reuse the session index. Opening a title requests full details with cast once. Unit tests cover identity validation, partial failures, cache TTL, bounded concurrency and warm reuse. The live smoke checks anonymous denial for the new endpoint. Browser image loads are separate eager/lazy requests, not metadata details. Cold worker isolates may need fresh upstream summaries.
 
 Regression: Overview continues watching with one summary batch and zero details requests, reuses artwork across navigation, and shows the creator credit. Legacy XLSX synthetic multi-sheet fixture verifies extraction, explicit blank-status policy, TMDB search, no write before confirmation and personal notes preservation; standard workbook/formula rejection remains covered.
 
@@ -95,3 +95,5 @@ Master Controls regressions use its accessible navigation label, retain the /set
 Cover priority regression holds the second cold metadata response for a synthetic 30-title catalogue and checks that the first six alphabetically visible covers render first, with no per-title detail requests, no personal writes and no repeated fetch on route changes. Test responsive thumbnail selection attributes, eager/lazy behaviour, fixed-size poster validation, anonymous denial, no-store and oversized response rejection. Existing warm-cache batch and zero-upstream assertions remain.
 
 Watch-time display tests cover days rounding, zero and sub-day values, and the exact hours/minutes tooltip on hover and keyboard focus.
+
+Use checksum-valid synthetic image bytes; the cold-load test must verify actual decoding before releasing the second metadata batch. Do not replace it with DOM-only assertions. Keep exact day/hover/focus assertions. See [release evidence](RELEASE_CANDIDATE.md) for the current counts and known historical failures.
