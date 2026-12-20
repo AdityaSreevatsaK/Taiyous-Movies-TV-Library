@@ -1,6 +1,6 @@
 # Documentation index
 
-Last reconciled with implementation at master `e001831ea89994fc907739078dd166f53bf222de` (6 December 2026). Code, validators, tests and live GitHub evidence determine current behaviour; historical reports are not release instructions.
+Baseline reviewed 20 December 2026 IST at master `2cb3c7fd59f95fb25614d5ffbf43e8e6443e1162`. Current source, tests, workflow configuration and fresh deployment evidence take precedence over this dated checkpoint.
 
 | Area | Canonical document |
 | --- | --- |
@@ -9,6 +9,7 @@ Last reconciled with implementation at master `e001831ea89994fc907739078dd166f53
 | Persistent record, identity, API and import/export contracts | [Data contracts](DATA_CONTRACTS.md) |
 | Access, threat model and incident response | [Security](SECURITY.md) |
 | Deployment, configuration, recovery and acceptance | [Operations](OPERATIONS.md) |
+| Vision, evolution and feature maturity | [Current state](CURRENT_STATE.md) |
 | Current evidence and open work | [Release candidate](RELEASE_CANDIDATE.md), [Roadmap](ROADMAP.md), [Changelog](../CHANGELOG.md) |
 | Testing and visual conventions | [Testing](TESTING.md), [Design system](DESIGN_SYSTEM.md), [Branding](BRANDING.md) |
 | AI agent onboarding and PR practice | [Agent agreement](../AGENTS.md), [Contributing](../CONTRIBUTING.md), [Handover](SESSION_HANDOVER_PROMPT.md), [PR template](../.github/pull_request_template.md) |

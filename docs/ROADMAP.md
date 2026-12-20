@@ -1,16 +1,22 @@
 # Release roadmap
 
-## Implemented
+Use [current state](CURRENT_STATE.md) and [release evidence](RELEASE_CANDIDATE.md) for the implemented baseline and exact verification. Re-read current source and open PRs before acting.
 
-Owner-only D1 cloud tracker, HF OAuth, TMDB search/matching, four themes, cinematic title pages, manual additions and import/export, status/rating/favourites, read-only season overview, cast filmography links, collections, clickable tags and deep links, cloud conflict handling, floating notifications and security hardening through PR #26. See [changelog](../CHANGELOG.md), [catalogue guide](PRIVATE_CATALOGUE.md) and [release evidence](RELEASE_CANDIDATE.md).
+## Priority 1: actual owner acceptance
 
-## Outstanding verification and operations
+- Verify authenticated desktop/mobile startup, real provider posters/credits, search and rating/save, a reversible two-device edit, privacy lock and all-device revocation. Capture redacted network timings for cold/warm catalogue and first visible covers; no real records in CI.
+- Verify private backup/export and isolated restore, Cloudflare production binding/preview inventory, edge Access/rate limits, quotas, account MFA and branch protection. Final owner acceptance before v1.0.
 
-- Owner sign-in again after security release invalidates old sessions, actual TMDB poster/credits, real cross-device synchronisation and usability.
-- Investigate legacy production activation smoke HTTP 403 with Fetch Metadata compatibility; disabled-only readiness is not an enabled-service gate. See [release evidence](RELEASE_CANDIDATE.md). Do not disable auth checks or weaken guard to make the probe green.
-- Cloudflare Access/edge rate limits, quotas, preview inventory, account MFA, branch protection, private backup and isolated real D1 recovery. These are not verified/applied via GitHub.
-- Final owner acceptance before v1.0 label; full accessibility audit, independent penetration test and production performance metrics are not certified.
+## Priority 2: gated metadata efficiency
 
-## Deferred
+- Obtain explicit TMDB account/API retention clearance for all summary fields (including runtime and regular episode count), document expiry/purge/backup obligations, verify backup and disposable migration 0003, then obtain operator activation. See [operations](OPERATIONS.md) and [ADR-012](adr/012-expiring-provider-summary-cache.md). Until then, use transient summaries; do not assume production flag or schema from merged code.
+- Measure cover latency after PR #42; investigate compliant artwork caching only if needed, without bypassing owner auth or no-store/privacy requirements.
 
-Regional metadata provider expansion deferred at owner request; manual entries remain available. No playback/storage of video, public catalogue, additional themes, durable offline personal records, auto fuzzy matching, empty/nested collections, internal actor catalogue, global atomic duplicate prevention, or cross-media runtime/auth integration. No schema migration, sibling changes or external settings modifications without approval.
+## Priority 3: maintenance
+
+- Reconcile legacy readiness/activation/preview workflows with the current deployment contract; keep canonical CI and live smoke. The old disabled probe is not an enabled-service test; correct any browser-navigation mismatch rather than weakening auth. Review storage quotas/artefact retention and obsolete runs safely.
+- Continue usability and accessibility checks, dependency maintenance and scoped performance improvements. Independent penetration test and full accessibility certification remain outside current verification.
+
+## Deferred / non-goals
+
+Regional provider expansion, durable offline editing, additional themes, video storage/playback, public catalogue, shared OAuth/runtime, cross-media search/collections, automatic fuzzy matching, empty/nested collections, internal actor catalogue and global atomic duplicate prevention are not implemented or not in scope. Legacy episode progress is retained but no episode checklist in production. No unapproved migration, external configuration change or paid capacity.

@@ -6,7 +6,7 @@ A private, personal film and television tracker with a cinematic, responsive cat
 
 ## Features
 
-- Poster-first library, overview, movies, TV series, watchlist, viewing history, collections and statistics.
+- Poster-first library, overview, Drama, Movies, TV Series, watchlist, viewing history, collections and Master Controls (Analytics and Library management).
 - TMDB discovery across movies and series, manual additions and explicit linking of existing titles. A confirmation dialog accepts status, rating (1–10), favourite and notes; Skip & add uses defaults.
 - Full-width scenic title banners, synopsis, runtime, cast links to external TMDB filmographies, and read-only season/episode counts. Existing legacy episode tracking data remains preserved, not exposed as an episode checklist.
 - Personal tags and genres in one alphabetical linked list; collection creation with a first title, searchable membership picker and linked collection shelves.
@@ -16,7 +16,7 @@ A private, personal film and television tracker with a cinematic, responsive cat
 
 ## Architecture and privacy
 
-React 18, TypeScript and Vite on Cloudflare Pages; same-origin Pages Functions; Cloudflare D1 is the sole durable store for new personal records. Full TMDB details and artwork bytes remain transient. The optional, separately gated D1 cache retains only expiring catalogue summaries; the browser reads them before fetching missing summaries. Provider identifiers and owner-entered fields remain in personal records. See [ADR-012](docs/adr/012-expiring-provider-summary-cache.md). The browser keeps current records and unsaved edits in memory. The device-local theme and temporary same-tab return route are not catalogue storage. No video hosting, streaming, public catalogue, shared OAuth session or runtime dependency on sibling libraries. See [architecture](docs/ARCHITECTURE.md), [data contracts](docs/DATA_CONTRACTS.md), [security](docs/SECURITY.md) and [operations](docs/OPERATIONS.md).
+React 18, TypeScript and Vite on Cloudflare Pages; same-origin Pages Functions; Cloudflare D1 is the sole durable store for new personal records. Full TMDB details and artwork bytes remain transient. The optional, separately gated D1 cache retains only expiring catalogue summaries (including aggregate runtime and episode count); production activation is not verified; the browser reads them before fetching missing summaries. Provider identifiers and owner-entered fields remain in personal records. See [ADR-012](docs/adr/012-expiring-provider-summary-cache.md). The browser keeps current records and unsaved edits in memory. The device-local theme and temporary same-tab return route are not catalogue storage. No video hosting, streaming, public catalogue, shared OAuth session or runtime dependency on sibling libraries. See [architecture](docs/ARCHITECTURE.md), [data contracts](docs/DATA_CONTRACTS.md), [security](docs/SECURITY.md) and [operations](docs/OPERATIONS.md).
 
 ## Local development
 
@@ -57,7 +57,7 @@ Production: Cloudflare Pages Git integration, `master`, Node 22, `npm run build`
 
 ## Status
 
-The security release [PR #26](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/pull/26) is merged and the current master CI and anonymous production security smoke passed. Actual owner sign-in after session invalidation, real provider delivery, edge-level protection and isolated backup recovery remain to be verified. No v1.0 final certification is claimed. See [release evidence](docs/RELEASE_CANDIDATE.md) and [changelog](CHANGELOG.md).
+See [current project state](docs/CURRENT_STATE.md) for feature maturity, history and priorities, and [release evidence](docs/RELEASE_CANDIDATE.md) for the verified PR #43 baseline (20 December 2026 IST). Synthetic CI and anonymous production smoke passed; real authenticated provider performance, backup/restore and account-level controls remain separate acceptance. No final v1.0 certification is claimed.
 
 For large title lists, see [bulk research and import](docs/BULK_IMPORT.md). The manual workflow prepares a reviewable file, not a direct database write. Startup reuses the active owner session or attempts HF OAuth once, with a themed loading screen and manual fallback.
 

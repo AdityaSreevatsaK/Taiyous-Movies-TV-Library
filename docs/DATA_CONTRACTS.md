@@ -9,7 +9,7 @@ Production persists `PersonalRecord` v2, defined in [records.ts](../src/private/
 | schemaVersion | 2 |
 | entry | movie or tv; opaque local id, title, aliases, saved genres; optional releaseYear, synopsis, sourceIds, artwork provenance; movie runtimeMinutes or TV seasons/episodes |
 | progress | kind and mediaId must match entry; explicit status and updatedAt; film watched and optional watchDates; TV watchedEpisodeIds |
-| annotations | rating integer 1–10 or null, favourite boolean, optional rewatch boolean (absent means false), notes up to 10000 characters, seasonRatings up to 100 (TV only), optional collections and personalTags |
+| annotations | rating integer 1–10 or null, favourite boolean, optional rewatch boolean (absent means false), notes up to 10000 characters, seasonRatings up to 100 (TV only), optional collections, personalTags and TV-only seriesCategory |
 | history | Up to 10000 distinct viewing events, each opaque id and civil date YYYY-MM-DD or null; optional episodeId for TV only |
 
 Movie statuses: planned, completed, dropped. TV statuses: planned, watching, completed, paused, dropped. New records are planned/unrated, not favourite, empty notes/history; explicit completed film sets watched true. No inferred date or episode events. Legacy season ratings, slots and checked IDs are preserved even if absent from live provider results. Current UI does not expose episode tracking edits.
@@ -36,21 +36,22 @@ All routes below use /api/private prefix. Enabled owner session required except 
 | GET /readiness | Disabled-only configuration/schema probe, special request header |
 | GET /login, /callback | Owner OAuth navigation; signed state, PKCE and one-time verified owner consumption |
 | GET /session | Owner and expiry |
-| GET /records?after=… | Paginated remote records |
+| GET /records?after=…&limit=100 | Paginated remote records (legacy default 20, opt-in up to 100) |
 | POST /records | Revision-guarded operation and applied/conflict result |
 | POST /logout, /logout-all | Revoke current or all owner sessions |
 | GET /metadata | kind + q search |
-| GET /metadata/catalogue | Up to 24 unique comma-separated `movie:id`/`tv:id` keys; partial `{items:[{kind,id,genres,poster?,originalLanguage?}]}`; owner-only, no-store, no writes |
+| GET /metadata/catalogue | Up to 24 unique comma-separated `movie:id`/`tv:id` keys; partial `{items:[{kind,id,genres,poster?,originalLanguage?,year?,runtime?,episodeCount?}]}`; owner-only, no-store, optional derived-cache writes when approved; never personal writes |
+| GET /metadata/catalogue-cache | Up to 80 keys; returns enabled flag and unexpired summaries only, no upstream lookup; gated by both terms flags |
 | GET /metadata/details | kind + id, optional include=cast |
 | GET /metadata/season | provider id + season number |
-| GET /metadata/poster | validated path, optional backdrop size |
+| GET /metadata/poster | validated path, fixed w342 default, size=thumbnail w185 or size=backdrop w1280; bounded, no-store |
 | GET /metadata/logo | fixed provider attribution asset |
 
 See [server.ts](../src/private/server.ts) for exact parsing/statuses. Auth failure 401; forbidden 403; disabled service 503; auth throttling 429. No public records endpoint.
 
 ## Import and export
 
-JSON backup is `{schemaVersion: 2, records: PersonalRecord[]}` (up to 10000 records and 20 million input characters). Export is plaintext; keep private. Import preview merges only new records, checks local identity, normalized kind/title/year and provider identity; tombstones reserve IDs and differences are skipped, not automatically merged. CSV headers require title, kind (movie/tv), optional year, rating, status, watch_date, notes. XLSX supports standard title/kind worksheets or a separate guided legacy Name-header multi-sheet flow (up to 1,000 extracted titles, 20 visible sheets); formulas, unsafe archives/relationships and legacy XLS rejected. See [csv.ts](../src/private/csv.ts), [xlsx.ts](../src/private/xlsx.ts), [import-merge.ts](../src/private/import-merge.ts). No production migration in latest release. Schema changes require reviewed ADR, compatibility tests, backup and isolated restore; do not reapply initial SQL to existing database.
+JSON backup is `{schemaVersion: 2, records: PersonalRecord[]}` (up to 10000 records and 20 million input characters). Export is plaintext; keep private. Import preview merges only new records, checks local identity, normalized kind/title/year and provider identity; tombstones reserve IDs and differences are skipped, not automatically merged. CSV headers require title, kind (movie/tv), optional year, rating, status, watch_date, notes. XLSX supports standard title/kind worksheets or a separate guided legacy Name-header multi-sheet flow (up to 1,000 extracted titles, 20 visible sheets); formulas, unsafe archives/relationships and legacy XLS rejected. See [csv.ts](../src/private/csv.ts), [xlsx.ts](../src/private/xlsx.ts), [import-merge.ts](../src/private/import-merge.ts). Migration 0003 is additive and separately gated; no production execution is inferred from merge. Schema changes require reviewed ADR, compatibility tests, backup and isolated restore; do not reapply initial SQL to existing database.
 
 TMDB search candidates may include validated `originalLanguage` (provider language code) and `originalTitle` for transient visual import matching. Neither is persisted as provider metadata; source notes and owner-entered fields remain unchanged.
 
@@ -58,4 +59,4 @@ The optional `annotations.rewatch` flag is strictly boolean, independent of rati
 
 Optional owner annotation `seriesCategory` is `drama` or `tv`, for TV records only. Missing values preserve existing records and backup/CAS compatibility. Inference uses original owner language notes or transient provider language, with explicit owner category taking precedence. No schema migration or durable provider-language write.
 
-Optional migration 0003 creates a separate owner/provider-key summary cache (genre labels, year, language and poster reference; 30-day expiry). Cache reads accept at most 80 distinct IDs; upstream fills at most 24. Personal record schemas and backups are unchanged. See ADR-012 for activation and retention gates.
+Optional migration 0003 creates a separate owner/provider-key summary cache (genre labels, year, language, poster reference, aggregate runtime and regular episode count; 30-day expiry). Cache reads accept at most 80 distinct IDs; upstream fills at most 24. Personal record schemas and backups are unchanged. See ADR-012 for activation and retention gates.

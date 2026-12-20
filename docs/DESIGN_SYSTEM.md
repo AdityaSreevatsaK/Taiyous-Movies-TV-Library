@@ -24,6 +24,8 @@ Adapted from Novel Library PRs [#159](https://github.com/AdityaSreevatsaK/Taiyou
 
 ## Performance
 
-Keep JS <=400000 and CSS <=70000 bytes; remove unused styles instead of raising limits by default. Responsive images and lazy loading, bounded catalogue summary requests (24 identities, four upstream workers per batch), cancellation, page 24 titles, no durable provider cache or excessive background requests. See [testing](TESTING.md) and [catalogue guide](PRIVATE_CATALOGUE.md).
+Keep JS <=400000 and CSS <=70000 bytes; remove unused styles instead of raising limits by default. Responsive images and lazy loading, bounded catalogue summary requests (24 identities, four upstream workers per batch), cancellation, continuous shelves, first six pending summaries before remaining batches of at most 24, responsive authenticated thumbnails and no persistent artwork; optional summary cache only under ADR-012. See [testing](TESTING.md) and [catalogue guide](PRIVATE_CATALOGUE.md).
 
 Browser chrome uses the transparent theme-aware SVG favicon and short `TMTVL - …` route labels. Detail titles use the authenticated record name, with generic fallbacks while locked/loading; keep the existing header and installation assets unchanged.
+
+Use main navigation as the single Drama/Movies/TV Series selector; only scoped shelves need the optional Media type advanced filter. Master Controls is rightmost, with Analytics and Library management. Show estimated watch time in days and exact hours/minutes on hover/focus. Keep metadata/notes at the end, cast collapsed and specials last.
