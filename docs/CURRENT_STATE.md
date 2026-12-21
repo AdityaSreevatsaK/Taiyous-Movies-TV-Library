@@ -37,3 +37,5 @@ React/TypeScript/Vite, Node 22+, Cloudflare Pages Git integration on master, sam
 ## Priorities and coordination
 
 [Roadmap](ROADMAP.md) owns outstanding work; [release evidence](RELEASE_CANDIDATE.md) owns run IDs and historical failures. Actual owner acceptance and measured cover latency, compliant gated metadata caching, recovery/edge controls and safe CI housekeeping are priorities. Keep free-tier operation, do not copy personal records or credentials into source or coordination. The [Engineering Control Centre](https://github.com/AdityaSreevatsaK/Engineering-Control-Centre) is the private coordination plane; update relevant non-sensitive records after material changes via its PR/CI process. Source remains authoritative. See [AGENTS.md](../AGENTS.md).
+
+Actions storage policy and inventory are maintained separately in [Actions housekeeping](ACTIONS_HOUSEKEEPING.md). Retired initial workflow definitions are not current release gates; retain source scripts and historical evidence. Recheck CI and host evidence before declaring any housekeeping release deployed.
