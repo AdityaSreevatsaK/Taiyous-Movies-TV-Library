@@ -19,7 +19,7 @@ npm audit --omit=dev --audit-level=high
 npm audit
 ```
 
-CI also performs a digest-pinned, redacted reachable-history Gitleaks scan; pinned action revisions; synthetic desktop/mobile screenshot capture (successful PR previews only, one-day retention; optional failure evidence seven days). No owner credentials, paid API requests or real personal records.
+CI also performs a digest-pinned, redacted reachable-history Gitleaks scan; pinned action revisions; synthetic desktop/mobile screenshot capture (successful visual-relevant PR previews only, one-day retention; no docs-only uploads; optional failure evidence seven days). No owner credentials, paid API requests or real personal records.
 
 ## Required coverage
 
