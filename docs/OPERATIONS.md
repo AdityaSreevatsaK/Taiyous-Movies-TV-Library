@@ -27,12 +27,9 @@ Use short-lived branch, reviewed exact passing PR head, synthetic evidence, squa
 | --- | --- |
 | Verify Movies and TV | PR and master: secret scan, quality, demo/private Chromium and Firefox/WebKit scroll-spine suites |
 | Live library smoke | Enabled production: release fingerprint, anonymous read/write denial, invalid callback |
-| Initial production readiness (disabled) | Historical disabled-service setup only; fails by design when enabled |
-| Production activation smoke | Historical enabled-service login initiation probe; currently failed HTTP 403; needs navigation-compatible probe, do not weaken auth |
-| Disabled Cloudflare preview smoke | Historical feature/private-tracker-foundation branch only |
 | Prepare bulk library import | Manual public metadata-only preparation; one-day artefact, no D1 writes |
 
-The two initial workflows trigger when their own files/scripts change on master and allow manual dispatch. They are not current deployment gates; investigate failures rather than ignore them. Workflow retirement/retention is separate from this documentation-only change. Do not run disabled readiness on the enabled site or disable the site to satisfy it. Actual owner sign-in remains required even when canonical live smoke passes.
+The legacy disabled-readiness, activation and preview workflow definitions are retired in the housekeeping release; their historical scripts and evidence remain for diagnosis, not routine execution. Do not run disabled readiness against enabled production or weaken OAuth to satisfy the legacy probe. Actual owner sign-in remains required. See [Actions housekeeping](ACTIONS_HOUSEKEEPING.md) for current storage policy and guarded manual cleanup.
 
 ## Owner acceptance and recovery
 

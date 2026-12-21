@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {eligibleArtifact,eligibleRun} from './actions-housekeeping.mjs';
+const m={id:1,name:'movies-tv-synthetic-previews',bytes:123,createdAt:'2026-12-18T00:00:00Z',runId:2,headSha:'sha'};
+const a={id:1,name:m.name,size_in_bytes:123,created_at:m.createdAt,expired:false,workflow_run:{id:2,head_sha:'sha'}};
+const r={id:2,head_sha:'sha',head_branch:'feature/closed',status:'completed'},now=Date.parse('2026-12-21T18:11:00Z');
+test('only matching completed aged artefact is eligible',()=>{assert.equal(eligibleArtifact(a,m,r,new Set(),now),true);for(const bad of [{...a,name:'reviewable-library-import'},{...a,id:3},{...a,size_in_bytes:1},{...a,expired:true},{...a,created_at:'2026-12-21T00:00:00Z'}])assert.equal(eligibleArtifact(bad,m,r,new Set(),now),false);assert.equal(eligibleArtifact(a,m,{...r,status:'in_progress'},new Set(),now),false);assert.equal(eligibleArtifact(a,m,r,new Set(['feature/closed']),now),false);assert.equal(eligibleArtifact(a,m,r,new Set(['sha']),now),false);assert.equal(eligibleArtifact(a,m,r,new Set(),Date.parse('2026-12-18T12:00:00Z')),false);});
+test('failure diagnostics keep seven days',()=>{const f={...m,name:'movies-tv-browser-failure'},fa={...a,name:f.name};assert.equal(eligibleArtifact(fa,f,r,new Set(),now),false);assert.equal(eligibleArtifact(fa,f,r,new Set(),Date.parse('2026-12-26T00:00:00Z')),true);});
+test('only exact obsolete completed workflow run without artefacts is eligible',()=>{const x={...r,workflow_id:422649442};const y={id:2,workflow:422649442};assert.equal(eligibleRun(x,y,new Set(),[]),true);assert.equal(eligibleRun(x,y,new Set(),[{}]),false);assert.equal(eligibleRun(x,y,new Set(['sha']),[]),false);assert.equal(eligibleRun({...x,workflow_id:1},y,new Set(),[]),false);assert.equal(eligibleRun({...x,status:'queued'},y,new Set(),[]),false);});

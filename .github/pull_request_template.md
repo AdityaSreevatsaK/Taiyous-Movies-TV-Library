@@ -15,4 +15,5 @@ Describe expected behaviour, affected modules and owner-authorised scope. Identi
 ## Documentation and release
 - [ ] Canonical docs, ADR/contract changes, changelog and relevant agent guidance updated
 - [ ] Historical notes labelled, no speculative release claims
+- [ ] Review Actions artefact/cache retention and duplicate executions; retain required evidence and report actual cleanup separately from estimates
 - [ ] Record PR SHA, CI and post-merge live verification separately; state remaining owner acceptance

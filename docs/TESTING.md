@@ -19,7 +19,7 @@ npm audit --omit=dev --audit-level=high
 npm audit
 ```
 
-CI also performs a digest-pinned, redacted reachable-history Gitleaks scan; pinned action revisions; synthetic desktop/mobile screenshot capture. No owner credentials, paid API requests or real personal records.
+CI also performs a digest-pinned, redacted reachable-history Gitleaks scan; pinned action revisions; synthetic desktop/mobile screenshot capture (successful PR previews only, one-day retention; optional failure evidence seven days). No owner credentials, paid API requests or real personal records.
 
 ## Required coverage
 
@@ -97,3 +97,5 @@ Cover priority regression holds the second cold metadata response for a syntheti
 Watch-time display tests cover days rounding, zero and sub-day values, and the exact hours/minutes tooltip on hover and keyboard focus.
 
 Use checksum-valid synthetic image bytes; the cold-load test must verify actual decoding before releasing the second metadata batch. Do not replace it with DOM-only assertions. Keep exact day/hover/focus assertions. See [release evidence](RELEASE_CANDIDATE.md) for the current counts and known historical failures.
+
+Actions housekeeping policy is tested with `node --test scripts/actions-housekeeping.test.mjs` in the quality gate. No remote writes occur in CI. See [runbook](ACTIONS_HOUSEKEEPING.md) for the separate manual inventory/apply procedure.

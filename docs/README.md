@@ -13,6 +13,7 @@ Baseline reviewed 20 December 2026 IST at master `2cb3c7fd59f95fb25614d5ffbf43e8
 | Current evidence and open work | [Release candidate](RELEASE_CANDIDATE.md), [Roadmap](ROADMAP.md), [Changelog](../CHANGELOG.md) |
 | Testing and visual conventions | [Testing](TESTING.md), [Design system](DESIGN_SYSTEM.md), [Branding](BRANDING.md) |
 | AI agent onboarding and PR practice | [Agent agreement](../AGENTS.md), [Contributing](../CONTRIBUTING.md), [Handover](SESSION_HANDOVER_PROMPT.md), [PR template](../.github/pull_request_template.md) |
+| Actions storage, retention and cleanup | [Actions housekeeping](ACTIONS_HOUSEKEEPING.md) |
 | Decisions and owner settings | [Decisions](DECISIONS.md), [Repository settings](REPOSITORY_SETTINGS.md) |
 | Legacy vault recovery only | [Private offline](PRIVATE_OFFLINE.md) |
 

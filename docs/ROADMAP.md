@@ -14,7 +14,7 @@ Use [current state](CURRENT_STATE.md) and [release evidence](RELEASE_CANDIDATE.m
 
 ## Priority 3: maintenance
 
-- Reconcile legacy readiness/activation/preview workflows with the current deployment contract; keep canonical CI and live smoke. The old disabled probe is not an enabled-service test; correct any browser-navigation mismatch rather than weakening auth. Review storage quotas/artefact retention and obsolete runs safely.
+- Maintain [Actions housekeeping](ACTIONS_HOUSEKEEPING.md): retired legacy workflow definitions, preserve historical evidence, apply reviewed storage cleanup using authorised operator access, and verify actual reclaimed bytes. Keep canonical CI and live smoke; real owner authentication remains an acceptance gate.
 - Continue usability and accessibility checks, dependency maintenance and scoped performance improvements. Independent penetration test and full accessibility certification remain outside current verification.
 
 ## Deferred / non-goals

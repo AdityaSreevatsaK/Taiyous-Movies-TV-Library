@@ -26,3 +26,7 @@ Historical reports remain in Git. Recheck exact current head before relying on a
 ## Outstanding acceptance
 
 Actual owner sign-in, real TMDB delivery/timing, two-device sync, isolated D1 backup/restore, production cache flag/migration and provider retention clearance, Cloudflare edge/account settings, preview inventory and physical device usability remain unverified in this checkpoint. Anonymous smoke and synthetic security tests are not penetration testing or full WCAG certification. No final v1.0 label until owner acceptance. See [roadmap](ROADMAP.md) and [operations](OPERATIONS.md).
+
+## Documentation and Actions housekeeping
+
+[PR #44](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/pull/44) merged as `7ea9b9bd8698c199708acf0de648beb6cc9d745b`; [master CI](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/actions/runs/50611785274) and [live smoke](https://github.com/AdityaSreevatsaK/Taiyous-Movies-TV-Library/actions/runs/50611785243) passed. For the subsequent housekeeping candidate, see [inventory and policy](ACTIONS_HOUSEKEEPING.md); historical probe scripts and cited logs are retained. No production settings or personal records changed.

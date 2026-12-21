@@ -102,3 +102,7 @@ Initial fictional tracker, distinct movie/TV domain contracts and synthetic chec
 ## Bulk import and startup (pending release)
 
 Reviewable bulk metadata preparation, owner-confirmed existing app import, themed bootstrap and bounded automatic HF login. No D1 credentials in Actions or change to server authentication.
+
+## Actions storage housekeeping
+
+- Retire obsolete initial readiness, activation and preview workflow definitions while preserving historical scripts and cited evidence. Limit synthetic previews to PRs (one day), failure diagnostics to seven days, preserve manual import output, remove redundant npm cache saves, and keep required tests and live smoke intact. Add a guarded, operator-run historical cleanup utility and standing instructions.
