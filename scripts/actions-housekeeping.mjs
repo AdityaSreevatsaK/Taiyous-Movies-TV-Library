@@ -1,4 +1,4 @@
-// Manual operator only. No CI token, no automatic execution, no external credentials stored.
+// Owner-authorised manual or one-time isolated cleanup. No permanent write workflow or credentials stored.
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';

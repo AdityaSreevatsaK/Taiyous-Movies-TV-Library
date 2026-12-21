@@ -12,7 +12,7 @@ Reviewed allowlist: 112 expendable artefacts, 424485613 bytes. Preserve newest m
 
 ## Workflow disposition
 
-Retain Verify Movies and TV (150 historical runs), Live library smoke (33), and manual Prepare bulk library import (no observed runs). Retire three initial workflow definitions (disabled readiness: 2 runs; activation: 3; fixed disabled preview: 2, branch absent). The original scripts and historical evidence remain; the disabled-only and non-navigation OAuth probes are not appropriate enabled-production gates. Bootstrap lockfile and scaffold (3 and 7 runs respectively) already absent from current source. Keep exact required quality, secret and browser jobs, all browser engines, audit, build and live smoke; no changes to Cloudflare Git deployment, branch protection or application code. Retained concurrency already cancels superseded CI/smoke; bulk preparation serialises its job. Remove automatic npm cache writes from three jobs to avoid new storage accumulation; measure CI duration if revisiting. No new paid services, schedules or elevated workflow permissions.
+Retain Verify Movies and TV (150 historical runs), Live library smoke (33), and manual Prepare bulk library import (no observed runs). Retire three initial workflow definitions (disabled readiness: 2 runs; activation: 3; fixed disabled preview: 2, branch absent). The original scripts and historical evidence remain; the disabled-only and non-navigation OAuth probes are not appropriate enabled-production gates. Bootstrap lockfile and scaffold (3 and 7 runs respectively) already absent from current source. Keep exact required quality, secret and browser jobs, all browser engines, audit, build and live smoke; no changes to Cloudflare Git deployment, branch protection or application code. Retained concurrency already cancels superseded CI/smoke; bulk preparation serialises its job. Remove automatic npm cache writes from three jobs to avoid new storage accumulation; measure CI duration if revisiting. No new paid services, schedules or elevated permanent workflow permissions.
 
 ## Retention
 
@@ -20,7 +20,7 @@ Successful PR previews: 1 day, optional; no routine master upload. Browser failu
 
 ## Guarded cleanup (operator)
 
-No deletion endpoint or cache management is exposed by the current connector. Do not introduce a privileged workflow solely to bypass it. The reviewed fixed-ID manifest and script perform a dry-run by default; use authenticated GitHub CLI with narrowly scoped Actions write access and Node 22, from the reviewed source checkout:
+No deletion endpoint or cache management is exposed by the current connector. For explicit owner-authorised housekeeping only, a reviewed temporary branch workflow may use the native, short-lived repository GITHUB_TOKEN with Actions write and contents read, a fixed allowlist and no external credentials. No standing write workflow is permitted; remove the temporary definition after execution and verify the result. The same script is available for an authenticated local operator. The reviewed fixed-ID manifest and script perform a dry-run by default; use authenticated GitHub CLI with narrowly scoped Actions write access and Node 22, from the reviewed source checkout:
 
 ```sh
 node scripts/actions-housekeeping.mjs
@@ -32,4 +32,4 @@ The script rechecks exact name, size, timestamp, source run/head and age, comple
 
 ## Standing responsibility
 
-At material release/CI change and periodic maintenance, inspect current workflows, runs, artefacts and caches with pagination, open PRs and required checks; preserve rollback, recovery and audit evidence. Record before/after counts, bytes, IDs, retention, actual CI and deletion outcomes, and access gaps. No paid capacity, broad permissions, automatic destructive jobs or deletion of essential records. Reconcile material findings with the Engineering Control Centre under its existing scoped PR/CI process.
+At material release/CI change and periodic maintenance, inspect current workflows, runs, artefacts and caches with pagination, open PRs and required checks; preserve rollback, recovery and audit evidence. Record before/after counts, bytes, IDs, retention, actual CI and deletion outcomes, and access gaps. No paid capacity, broad permissions, scheduled destructive jobs or deletion of essential records. A one-time owner-authorised, fixed-ID cleanup job must be isolated, reviewed and retired; never use it for cross-repo or arbitrary-input deletion. Reconcile material findings with the Engineering Control Centre under its existing scoped PR/CI process.
