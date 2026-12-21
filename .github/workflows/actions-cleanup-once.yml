@@ -13,23 +13,24 @@ jobs:
   cleanup:
     if: github.repository == 'AdityaSreevatsaK/Taiyous-Movies-TV-Library' && github.ref == 'refs/heads/chore/actions-cleanup-once-20261221'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '22'
-      - name: Test fixed-ID selection guards
-        run: node --test scripts/actions-housekeeping.test.mjs
-      - name: Inventory caches without exposing arbitrary keys
+      - name: Verify master no longer writes npm caches and remove exact reviewed cache
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api --paginate --slurp 'repos/AdityaSreevatsaK/Taiyous-Movies-TV-Library/actions/caches?per_page=100' > "$RUNNER_TEMP/caches-before.json"
-          node --input-type=module -e 'import fs from "node:fs"; const rows=JSON.parse(fs.readFileSync(process.argv[1],"utf8")).flatMap(p=>p.actions_caches); console.log(JSON.stringify({cacheCount:rows.length,bytes:rows.reduce((s,x)=>s+x.size_in_bytes,0),npmCaches:rows.filter(x=>x.key.startsWith("node-cache-")).map(x=>({id:x.id,ref:x.ref,bytes:x.size_in_bytes,lastAccessed:x.last_accessed_at})),otherCount:rows.filter(x=>!x.key.startsWith("node-cache-")).length}));' "$RUNNER_TEMP/caches-before.json"
-      - name: Apply reviewed artifact and obsolete-run allowlist
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/actions-housekeeping.mjs --apply
+          set -euo pipefail
+          repo='AdityaSreevatsaK/Taiyous-Movies-TV-Library'
+          for file in ci.yml live-library-smoke.yml prepare-bulk-import.yml; do
+            gh api "repos/$repo/contents/.github/workflows/$file?ref=master" --jq '.content' | base64 -d > "$RUNNER_TEMP/$file"
+            if grep -Eq 'cache: *npm|actions/cache@' "$RUNNER_TEMP/$file"; then
+              echo 'Cache writer still exists on master; aborting.'; exit 1
+            fi
+          done
+          gh api --paginate --slurp "repos/$repo/actions/caches?per_page=100" > "$RUNNER_TEMP/before.json"
+          jq -e '[.[].actions_caches[] | select(.id==11269817560 and .ref=="refs/heads/master" and .size_in_bytes==21095815 and (.key|startswith("node-cache-")))] | length==1' "$RUNNER_TEMP/before.json" >/dev/null
+          gh api --method DELETE "repos/$repo/actions/caches/11269817560"
+          echo 'Deleted cache 11269817560 (21095815 bytes).'
+          gh api --paginate --slurp "repos/$repo/actions/caches?per_page=100" > "$RUNNER_TEMP/after.json"
+          jq -e '[.[].actions_caches[] | select(.id==11269817560)] | length==0' "$RUNNER_TEMP/after.json" >/dev/null
+          jq -c '[.[].actions_caches[]] | {remainingCaches:length,remainingBytes:(map(.size_in_bytes)|add // 0)}' "$RUNNER_TEMP/after.json"
