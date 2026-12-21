@@ -51,6 +51,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
@@ -66,8 +68,18 @@ jobs:
         run: npx playwright test --config=playwright.private.config.ts
       - name: Verify native scroll spine in Firefox and WebKit
         run: npx playwright test --config=playwright.scroll-spine.config.ts
-      - name: Attach synthetic layout previews for PR review only
+      - name: Determine visual review scope
         if: success() && github.event_name == 'pull_request'
+        id: visuals
+        shell: bash
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- src public index.html package.json package-lock.json vite.config.ts tests tests-private playwright.config.ts playwright.private.config.ts playwright.scroll-spine.config.ts; then
+            echo 'needed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'needed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Attach synthetic layout previews for PR review only
+        if: success() && github.event_name == 'pull_request' && steps.visuals.outputs.needed == 'true'
         continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
