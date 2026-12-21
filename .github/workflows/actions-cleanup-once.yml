@@ -1,0 +1,35 @@
+name: One-time reviewed Actions cleanup
+on:
+  push:
+    branches: [chore/actions-cleanup-once-20261221]
+    paths: ['.github/workflows/actions-cleanup-once.yml']
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: one-time-reviewed-actions-cleanup
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    if: github.repository == 'AdityaSreevatsaK/Taiyous-Movies-TV-Library' && github.ref == 'refs/heads/chore/actions-cleanup-once-20261221'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Test fixed-ID selection guards
+        run: node --test scripts/actions-housekeeping.test.mjs
+      - name: Inventory caches without exposing arbitrary keys
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate --slurp 'repos/AdityaSreevatsaK/Taiyous-Movies-TV-Library/actions/caches?per_page=100' > "$RUNNER_TEMP/caches-before.json"
+          node --input-type=module -e 'import fs from "node:fs"; const rows=JSON.parse(fs.readFileSync(process.argv[1],"utf8")).flatMap(p=>p.actions_caches); console.log(JSON.stringify({cacheCount:rows.length,bytes:rows.reduce((s,x)=>s+x.size_in_bytes,0),npmCaches:rows.filter(x=>x.key.startsWith("node-cache-")).map(x=>({id:x.id,ref:x.ref,bytes:x.size_in_bytes,lastAccessed:x.last_accessed_at})),otherCount:rows.filter(x=>!x.key.startsWith("node-cache-")).length}));' "$RUNNER_TEMP/caches-before.json"
+      - name: Apply reviewed artifact and obsolete-run allowlist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/actions-housekeeping.mjs --apply
