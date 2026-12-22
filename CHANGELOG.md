@@ -2,6 +2,12 @@
 
 This is a milestone ledger, not a claim of formal semantic releases. PRs and workflow evidence remain authoritative. Package version remains 0.0.0; v1.0 final awaits owner acceptance.
 
+## Unreleased: draft safety and sign-in errors
+
+- Keep unsaved form text in memory across other saves, navigation and the privacy lock, for the same account only. Require a choice when the saved value changed meanwhile. No browser storage or record contract changes.
+- Show a plain message and Try again after a failed or cancelled sign-in instead of raw JSON. State, PKCE, owner checks and API responses are unchanged.
+- Stop persisting checkout credentials in the remaining read-only CI and live smoke jobs.
+
 ## Unreleased: documentation reconciliation
 
 - Reconcile project state, release evidence, agent entry and canonical contracts through PR #43; establish ongoing scoped Control Centre synchronisation and evidence-based maintenance. No runtime changes.

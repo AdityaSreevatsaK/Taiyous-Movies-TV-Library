@@ -35,6 +35,8 @@ Create a collection with its first title from Collections or use Add to collecti
 
 Four themes only: Charcoal (default), Plum, Sage, Sepia; local theme preference only. Icon-only cloud disclosure shows real connection, pending/conflict status and refresh. Translucent top-right action confirmations appear only after matching clean cloud acknowledgement, expire after 4.5 seconds, never shift layout. Warnings stay until dismissed/resolved. Private edits require connectivity and valid owner session. An already-open tab can show loaded records offline until known expiry; no new durable offline access. On expiry or rejected session the library locks and hides titles; pending drafts remain in the tab. Sign in again in another tab and Unlock library, do not close the original tab with pending edits.
 
+Text typed but not saved in comments, title details, a new tag, a new collection name or the Add title dialog is kept in this tab's memory across other saves, navigation and the privacy lock. It is hidden while locked and never written to browser storage. It is discarded on sign-out, an account change, a successful save, closing its dialog, or closing or reloading the tab (the browser warns first). If the saved value changes elsewhere meanwhile, the form shows it and blocks saving until you choose **Use saved version** or **Keep my text**.
+
 Master Controls, at the right end of library navigation, opens Library management; its Analytics tab opens /statistics. Library management includes export backup, import preview (JSON/CSV/XLSX), guided matching, sign out, sign out all devices, optional legacy vault export and About & credits. Backups are plaintext; keep private. See [operations](OPERATIONS.md) and [data contracts](DATA_CONTRACTS.md).
 
 ## Metadata limitations
@@ -43,7 +45,7 @@ TMDB is the only provider. Regional coverage can be incomplete; use manual entri
 
 ## Bulk research and startup
 
-Use the [bulk-import guide](BULK_IMPORT.md) to prepare researched title batches, then review and apply via the authenticated import preview. Public workflow inputs are not private; use local preparation for personal lists. On startup a full-screen palette-aware symbol/title screen covers session discovery and initial catalogue loading. If the session is absent, one automatic top-level HF OAuth navigation is attempted per tab; existing provider login may make it seamless, but HF may require sign-in or consent. Explicit sign-out opts out until manual sign-in. A failed attempt shows the manual fallback. No authentication checks or session expiry were relaxed.
+Use the [bulk-import guide](BULK_IMPORT.md) to prepare researched title batches, then review and apply via the authenticated import preview. Public workflow inputs are not private; use local preparation for personal lists. On startup a full-screen palette-aware symbol/title screen covers session discovery and initial catalogue loading. If the session is absent, one automatic top-level HF OAuth navigation is attempted per tab; existing provider login may make it seamless, but HF may require sign-in or consent. Explicit sign-out opts out until manual sign-in. A failed or cancelled attempt returns to the library with a short explanation and **Try again**, and never restarts automatically. No authentication checks or session expiry were relaxed.
 
 ### Guided spreadsheet import
 

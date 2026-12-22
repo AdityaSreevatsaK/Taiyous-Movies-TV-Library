@@ -34,7 +34,7 @@ All routes below use /api/private prefix. Enabled owner session required except 
 | Method and path | Purpose |
 | --- | --- |
 | GET /readiness | Disabled-only configuration/schema probe, special request header |
-| GET /login, /callback | Owner OAuth navigation; signed state, PKCE and one-time verified owner consumption |
+| GET /login, /callback | Owner OAuth navigation; signed state, PKCE and one-time verified owner consumption. A failed callback navigation redirects to /private?sign-in= with a fixed code; other clients receive the JSON status |
 | GET /session | Owner and expiry |
 | GET /records?after=…&limit=100 | Paginated remote records (legacy default 20, opt-in up to 100) |
 | POST /records | Revision-guarded operation and applied/conflict result |

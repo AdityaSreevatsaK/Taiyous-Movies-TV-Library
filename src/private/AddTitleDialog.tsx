@@ -4,20 +4,25 @@ import type {MetadataCandidate} from './tmdb';
 import {type PersonalRecord} from './records';
 import {defaultInitialDetails,initialRecord,movieStatuses,seriesStatuses,type InitialDetails} from './initial-details';
 import {Artwork} from './Artwork';
+import type {DraftStore} from './drafts';
+import {useDraftForm} from './DraftForm';
 import {ratingLabel,ratingSummary} from './ratings';
 import {sourceSeriesCategory,languageLabel} from './series-category';
 
-export function AddTitleDialog({entry,candidate,canSave,onSave,onCancel}:{entry:VideoEntry;candidate:MetadataCandidate;canSave:boolean;onSave:(record:PersonalRecord)=>Promise<void>;onCancel:()=>void}){
+export function AddTitleDialog({drafts,entry,candidate,canSave,onSave,onCancel}:{drafts:DraftStore;entry:VideoEntry;candidate:MetadataCandidate;canSave:boolean;onSave:(record:PersonalRecord)=>Promise<void>;onCancel:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null),locked=useRef(false);
- const [details,setDetails]=useState<InitialDetails>({...defaultInitialDetails}),[saving,setSaving]=useState(false),[error,setError]=useState('');
+ // Each selection gets a new entry ID, so key the draft by provider identity.
+ const form=useDraftForm(drafts,candidate.kind+':'+candidate.id,'add',{details:JSON.stringify(defaultInitialDetails)});
+ const details=JSON.parse(form.values.details) as InitialDetails;
+ const [saving,setSaving]=useState(false),[error,setError]=useState('');
  useEffect(()=>{const element=dialog.current;if(!element)return;const previous=document.activeElement;element.showModal();return()=>{element.close();if(previous instanceof HTMLElement&&previous.isConnected)previous.focus();};},[]);
  const statuses=entry.kind==='movie'?movieStatuses:seriesStatuses;
- const set=<K extends keyof InitialDetails>(key:K,value:InitialDetails[K])=>setDetails(current=>({...current,[key]:value}));
- function cancel(){if(!locked.current)onCancel();}
+ const set=<K extends keyof InitialDetails>(key:K,value:InitialDetails[K])=>form.set('details',JSON.stringify({...details,[key]:value}));
+ function cancel(){if(!locked.current){form.clear();onCancel();}}
  async function submit(skip:boolean){
   if(locked.current||!canSave)return;
   locked.current=true;setSaving(true);setError('');
-  try{await onSave(initialRecord(entry,skip?defaultInitialDetails:details));}
+  try{await onSave(initialRecord(entry,skip?defaultInitialDetails:details));form.clear();}
   catch(e){setError(e instanceof Error?e.message:'Unable to add this title');}
   finally{locked.current=false;setSaving(false);}
  }

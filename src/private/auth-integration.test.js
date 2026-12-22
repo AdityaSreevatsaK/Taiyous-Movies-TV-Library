@@ -209,3 +209,42 @@ it('serves only approved fixed-size artwork to a valid owner and retains no-stor
   expect((await privateApi(make(path+'&size=thumbnail',{headers}),env,upstream)).ok).toBe(false);
  }finally{sqlite.close();}
 });
+
+describe('callback failures seen by a browser',()=>{
+  const env=db=>({PRIVATE_ENABLED:'true',PRIVATE_ORIGIN:origin,HF_CLIENT_ID:'client',HF_CLIENT_SECRET:'secret',HF_OWNER_SUBJECT:'owner-123',TV_DB:db});
+  const navigate={'Sec-Fetch-Mode':'navigate','Sec-Fetch-Site':'cross-site','CF-Connecting-IP':'192.0.2.50'};
+  const expectFailure=(response,code)=>{
+    expect(response.status).toBe(303);expect(response.headers.get('Location')).toBe('/private?sign-in='+code);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');expect(response.headers.getSetCookie()).toEqual([]);
+  };
+  it('redirects to a fixed path without reflecting provider parameters or contacting the provider',async()=>{
+    const {sqlite,db}=database(),provider=vi.fn();
+    try{
+      const cancelled='callback?error=access_denied&error_description=Provider%20text&redirect=https%3A%2F%2Fevil.example&state=x';
+      expectFailure(await privateApi(make(cancelled,{headers:navigate}),env(db),provider),'cancelled');
+      expectFailure(await privateApi(make('callback?error=%3Cscript%3E&state=x',{headers:navigate}),env(db),provider),'expired');
+      expectFailure(await privateApi(make('callback?code=x&state='+'a'.repeat(64),{headers:{Accept:'text/html,*/*','CF-Connecting-IP':'192.0.2.50'}}),env(db),provider),'expired');
+      const json=await privateApi(make(cancelled,{headers:{...navigate,'Sec-Fetch-Mode':'cors',Accept:'text/html'}}),env(db),provider);
+      expect(json.status).toBe(400);expect(await json.json()).toEqual({error:'Invalid login attempt'});expect(json.headers.get('Content-Security-Policy')).toContain('sandbox');
+      expect(provider).not.toHaveBeenCalled();
+      // Session and other API denials stay JSON even for a navigation.
+      expect((await privateApi(make('session',{headers:navigate}),env(db),provider)).status).toBe(401);
+    }finally{sqlite.close();}
+  });
+  it('maps provider, owner, throttle and unexpected failures and issues no session',async()=>{
+    const {sqlite,db}=database();
+    const attempt=async(provider,ip)=>{
+      const login=await privateApi(make('login',{headers:{'CF-Connecting-IP':ip}}),env(db),provider),state=new URL(login.headers.get('Location')).searchParams.get('state');
+      return privateApi(make('callback?code=synthetic-code&state='+state,{headers:{...navigate,'CF-Connecting-IP':ip,Cookie:getCookie(login,'__Host-taiyou-screen-oauth')}}),env(db),provider);
+    };
+    try{
+      expectFailure(await attempt(async()=>new Response('Provider detail',{status:400}),'192.0.2.51'),'failed');
+      expectFailure(await attempt(async url=>String(url).endsWith('/token')?Response.json({access_token:'synthetic-token'}):Response.json({sub:'another-subject'}),'192.0.2.51'),'owner');
+      expectFailure(await attempt(async()=>{throw new Error('Synthetic network failure');},'192.0.2.51'),'unavailable');
+      const headers={...navigate,'CF-Connecting-IP':'192.0.2.52'};
+      for(let i=0;i<20;i++)await privateApi(make('callback',{headers}),env(db));
+      expectFailure(await privateApi(make('callback',{headers}),env(db)),'busy');
+      expect(sqlite.prepare('SELECT COUNT(*) AS count FROM private_sessions').get().count).toBe(0);
+    }finally{sqlite.close();}
+  });
+});
