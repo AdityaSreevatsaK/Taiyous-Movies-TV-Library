@@ -5,6 +5,7 @@ import {searchMetadata,MetadataProviderError} from './tmdb';
 import {getDetails,getSeason,validPoster} from './enrichment';
 import {catalogueMetadata,summaryKeys,summaryKey,CACHE_READ_BATCH} from './catalogue-metadata';
 import {ProviderSummaryCache} from './provider-summary-cache';
+import {signInFailureUrl,type SignInFailure} from './sign-in-failure';
 import { checkedValue, parseRemote, type WriteOperation } from './sync';
 
 export interface PrivateEnv {
@@ -52,6 +53,15 @@ function redirect(location:string,cookies:string[]):Response {
   const h=new Headers({Location:location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});
   for(const c of cookies) h.append('Set-Cookie',c);
   return new Response(null,{status:303,headers:h});
+}
+/** A person returning from the provider gets a readable page in the app; other clients keep the JSON response. */
+function callbackFailure(req:Request,url:URL,response:Response):Response {
+  const mode=req.headers.get('Sec-Fetch-Mode');
+  const navigation=mode===null?(req.headers.get('Accept')??'').includes('text/html'):mode==='navigate';
+  if(response.status<400||!navigation) return response;
+  // The provider error is only compared with one fixed value, never copied into the redirect.
+  const code:SignInFailure=response.status===400?(url.searchParams.get('error')==='access_denied'?'cancelled':'expired'):response.status===401?'failed':response.status===403?'owner':response.status===429?'busy':'unavailable';
+  return redirect(signInFailureUrl(code),[]);
 }
 function config(env:PrivateEnv,url:URL):Config|null {
   if(!env.TV_DB||!env.HF_CLIENT_ID||!env.HF_CLIENT_SECRET||!env.HF_OWNER_SUBJECT||env.HF_OWNER_SUBJECT.length>200||env.PRIVATE_ORIGIN!==url.origin||url.protocol!=='https:') return null;
@@ -115,7 +125,11 @@ function operation(input:unknown):WriteOperation {
   return {...o,value:checkedValue(o.key,o.value)};
 }
 export async function privateApi(req:Request,env:PrivateEnv,request:typeof fetch=fetch):Promise<Response> {
-  const url=new URL(req.url),c=config(env,url);
+  const url=new URL(req.url),response=await handle(req,url,env,request);
+  return req.method==='GET'&&url.pathname.replace(/\/$/,'')==='/api/private/callback'?callbackFailure(req,url,response):response;
+}
+async function handle(req:Request,url:URL,env:PrivateEnv,request:typeof fetch):Promise<Response> {
+  const c=config(env,url);
   const path=url.pathname.replace(/\/$/,'');
   // Pre-activation probe is intentionally restricted to the exact configured origin,
   // the explicitly disabled state and an operator-supplied same-origin request header.
