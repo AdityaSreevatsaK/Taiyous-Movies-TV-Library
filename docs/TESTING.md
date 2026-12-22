@@ -40,6 +40,8 @@ Targeted palette contrast tests require text and primary foreground/background >
 
 Verify Movies and TV must pass at exact combined PR head (quality, secrets and browser). Review the diff, merge only within owner-authorised scope, then verify master CI and separate Live library smoke. The canonical production smoke checks deployed entry fingerprint, ten shell paths, headers, seven anonymous read denials, three anonymous mutation denials and invalid OAuth callback. No authenticated data or actual owner writes. The disabled readiness and historical activation checks are not equivalent to current live smoke; see [operations](OPERATIONS.md) and [release evidence](RELEASE_CANDIDATE.md) for their failures and intended scope.
 
+Draft and sign-in regressions (`drafts.test.ts`, `drafts.spec.ts`, `sign-in-failure.test.ts`, `auth-integration.test.js`) cover text surviving another save, navigation and the lock; no draft text in the locked page or browser storage; review of a record changed elsewhere; discard on account change; fixed callback failure codes without reflected parameters; unchanged JSON for other clients; and no automatic sign-in loop.
+
 ## Limitations
 
 Synthetic tests do not certify real OAuth callback, TMDB delivery, real D1 restore, live device timing, full accessibility or complete security. Actual owner sign-in, two-device sync and edge controls remain acceptance actions. Preserve exact run evidence in release documentation; no suppression or invented tests. Historical validation details are available in Git and the dated reports.
